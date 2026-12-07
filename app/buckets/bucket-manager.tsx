@@ -6,6 +6,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { allowsAccountChildren, type AccountTreeItem } from "@/lib/booking-account-policy";
 import { isEligibleBucketAccount, type BucketItem } from "@/lib/bucket-policy";
 import { groupTemplateHierarchy } from "@/lib/template-hierarchy";
+import { transactionsHref } from "@/lib/bucket-param";
 import { createBucket, updateBucket, deleteBucket, reorderBuckets } from "./actions";
 
 const inputClass = "mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
@@ -132,10 +133,10 @@ export function BucketManager({ buckets, accounts }: { buckets: BucketItem[]; ac
             <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr>{["Reihenfolge", "Name", "Währung", "Notizen", "Aktionen"].map((label) => <th scope="col" key={label} className="px-4 py-3 font-medium">{label}</th>)}</tr></thead>
             <tbody>{buckets.map((bucket, index) => <tr key={bucket.id} className="border-t border-slate-100 align-top hover:bg-slate-50">
               <td className="px-4 py-3"><div className="flex gap-2"><button disabled={busy || index === 0} onClick={() => move(index, -1)} aria-label={bucket.name + " nach oben"} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-30">↑</button><button disabled={busy || index === buckets.length - 1} onClick={() => move(index, 1)} aria-label={bucket.name + " nach unten"} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-30">↓</button></div></td>
-              <th scope="row" className="px-4 py-3 text-left font-medium"><span className="block max-w-52 truncate" title={bucket.name}>{bucket.name}</span>{bucket.bookingAccount.isArchived && <span className="text-xs font-normal text-slate-500">Archiviert</span>}</th>
+              <th scope="row" className="px-4 py-3 text-left font-medium"><Link href={transactionsHref(bucket, buckets)} className="block max-w-52 truncate text-emerald-700 hover:underline" title={`Transaktionen von ${bucket.name} anzeigen`}>{bucket.name}</Link>{bucket.bookingAccount.isArchived && <span className="text-xs font-normal text-slate-500">Archiviert</span>}</th>
               <td className="px-4 py-3">{bucket.currency}</td>
               <td className="px-4 py-3 text-slate-600">{bucket.notes ? <details className="max-w-52"><summary className="cursor-pointer truncate" title={bucket.notes}>{bucket.notes}</summary><p className="mt-2 whitespace-pre-wrap break-words">{bucket.notes}</p></details> : "—"}</td>
-              <td className="px-4 py-3"><div className="flex gap-3 whitespace-nowrap"><Link href={`/imports?bucket=${bucket.id}`} className="font-semibold text-emerald-700 hover:underline">CSV-Import</Link><button disabled={busy} onClick={() => { setEditor(bucket); setError(""); setNotice(""); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="font-semibold text-emerald-700 hover:underline disabled:opacity-50">Bearbeiten</button><button disabled={busy} onClick={() => remove(bucket)} className="text-red-700 hover:underline disabled:opacity-50">Löschen</button></div></td>
+              <td className="px-4 py-3"><div className="flex gap-3 whitespace-nowrap"><Link href={transactionsHref(bucket, buckets)} className="font-semibold text-emerald-700 hover:underline">Transaktionen</Link><Link href={`/imports?bucket=${bucket.id}`} className="font-semibold text-emerald-700 hover:underline">CSV-Import</Link><button disabled={busy} onClick={() => { setEditor(bucket); setError(""); setNotice(""); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="font-semibold text-emerald-700 hover:underline disabled:opacity-50">Bearbeiten</button><button disabled={busy} onClick={() => remove(bucket)} className="text-red-700 hover:underline disabled:opacity-50">Löschen</button></div></td>
             </tr>)}</tbody>
           </table>
         </div>}

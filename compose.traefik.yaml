@@ -1,0 +1,29 @@
+services:
+  app:
+    networks:
+      - default
+      - web
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "web"
+
+      traefik.http.routers.myfinances-app.rule: "Host(`finanzen.mausberg.net`)"
+      traefik.http.routers.myfinances-app.entrypoints: "websecure"
+      traefik.http.routers.myfinances-app.tls: "true"
+      traefik.http.routers.myfinances-app.tls.certresolver: "myresolver"
+      traefik.http.routers.myfinances-app.service: "myfinances-app"
+
+      traefik.http.services.myfinances-app.loadbalancer.server.port: "3000"
+
+      traefik.http.routers.myfinances-app-http.rule: "Host(`finanzen.mausberg.net`)"
+      traefik.http.routers.myfinances-app-http.entrypoints: "web"
+      traefik.http.routers.myfinances-app-http.middlewares: "myfinances-app-https"
+      traefik.http.routers.myfinances-app-http.service: "myfinances-app"
+      traefik.http.middlewares.myfinances-app-https.redirectscheme.scheme: "https"
+
+networks:
+  default:
+    name: myfinances_default
+  web:
+    external: true
+    name: web

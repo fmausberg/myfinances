@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { lockBucket, recalculateBalances } from "@/lib/balance-service";
 import {
   MAX_FILE_BYTES, columnLabel, detectDelimiter, detectHeaderRow, isBlankRow, mapRows, parseCsv, validateMapping,
   type CsvMapping, type ImportIssue, type MappedRow,
@@ -135,6 +136,7 @@ export async function executeOwnedImport(ownerId: string, id: string, input: unk
   issues.sort((a, b) => a.line - b.line);
 
   return prisma.$transaction(async (tx) => {
+    await lockBucket(tx, record.bucketId);
     // Claiming the PENDING row first makes a double submit fail instead of importing twice.
     const claimed = await tx.transactionImport.updateMany({
       where: { id: record.id, ownerId, status: "PENDING" },
@@ -149,6 +151,8 @@ export async function executeOwnedImport(ownerId: string, id: string, input: unk
     const duplicateCount = issues.filter((issue) => issue.kind === "duplicate").length + data.length - importedCount;
     const errorCount = issues.length - issues.filter((issue) => issue.kind === "duplicate").length;
     const stored: StoredMapping = { ...mapping, headers };
+    // New bookings shift the difference of the next balance checkpoint after them.
+    await recalculateBalances(tx, record.bucketId);
     return tx.transactionImport.update({
       where: { id: record.id },
       data: { mapping: stored, importedCount, duplicateCount, errorCount, issues },
@@ -162,8 +166,10 @@ export async function deleteOwnedImport(ownerId: string, id: string) {
   return prisma.$transaction(async (tx) => {
     const record = await tx.transactionImport.findFirst({ where: { id, ownerId }, select: { id: true, bucketId: true } });
     if (!record) throw new ImportError("Import nicht gefunden oder kein Zugriff.");
+    await lockBucket(tx, record.bucketId);
     const { count } = await tx.transaction.deleteMany({ where: { importId: record.id, bucketId: record.bucketId } });
     await tx.transactionImport.delete({ where: { id: record.id } });
+    await recalculateBalances(tx, record.bucketId);
     return count;
   }, { timeout: 60000 });
 }

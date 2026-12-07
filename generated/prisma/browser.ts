@@ -77,3 +77,8 @@ export type Transaction = Prisma.TransactionModel
  * 
  */
 export type TransactionImport = Prisma.TransactionImportModel
+/**
+ * Model BalanceCheckpoint
+ * 
+ */
+export type BalanceCheckpoint = Prisma.BalanceCheckpointModel

@@ -408,7 +408,8 @@ export const ModelName = {
   BookingAccountTemplate: 'BookingAccountTemplate',
   BookingAccount: 'BookingAccount',
   Transaction: 'Transaction',
-  TransactionImport: 'TransactionImport'
+  TransactionImport: 'TransactionImport',
+  BalanceCheckpoint: 'BalanceCheckpoint'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -424,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "rateLimit" | "partner" | "partnerUserLink" | "bucket" | "bookingAccountTemplate" | "bookingAccount" | "transaction" | "transactionImport"
+    modelProps: "user" | "session" | "account" | "verification" | "rateLimit" | "partner" | "partnerUserLink" | "bucket" | "bookingAccountTemplate" | "bookingAccount" | "transaction" | "transactionImport" | "balanceCheckpoint"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1316,6 +1317,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    BalanceCheckpoint: {
+      payload: Prisma.$BalanceCheckpointPayload<ExtArgs>
+      fields: Prisma.BalanceCheckpointFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BalanceCheckpointFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BalanceCheckpointFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>
+        }
+        findFirst: {
+          args: Prisma.BalanceCheckpointFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BalanceCheckpointFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>
+        }
+        findMany: {
+          args: Prisma.BalanceCheckpointFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>[]
+        }
+        create: {
+          args: Prisma.BalanceCheckpointCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>
+        }
+        createMany: {
+          args: Prisma.BalanceCheckpointCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BalanceCheckpointCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>[]
+        }
+        delete: {
+          args: Prisma.BalanceCheckpointDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>
+        }
+        update: {
+          args: Prisma.BalanceCheckpointUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>
+        }
+        deleteMany: {
+          args: Prisma.BalanceCheckpointDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BalanceCheckpointUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BalanceCheckpointUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>[]
+        }
+        upsert: {
+          args: Prisma.BalanceCheckpointUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BalanceCheckpointPayload>
+        }
+        aggregate: {
+          args: Prisma.BalanceCheckpointAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBalanceCheckpoint>
+        }
+        groupBy: {
+          args: Prisma.BalanceCheckpointGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BalanceCheckpointGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BalanceCheckpointCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BalanceCheckpointCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1557,6 +1632,21 @@ export const TransactionImportScalarFieldEnum = {
 } as const
 
 export type TransactionImportScalarFieldEnum = (typeof TransactionImportScalarFieldEnum)[keyof typeof TransactionImportScalarFieldEnum]
+
+
+export const BalanceCheckpointScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  bucketId: 'bucketId',
+  date: 'date',
+  balance: 'balance',
+  note: 'note',
+  adjustmentId: 'adjustmentId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BalanceCheckpointScalarFieldEnum = (typeof BalanceCheckpointScalarFieldEnum)[keyof typeof BalanceCheckpointScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1957,6 +2047,7 @@ export type GlobalOmitConfig = {
   bookingAccount?: Prisma.BookingAccountOmit
   transaction?: Prisma.TransactionOmit
   transactionImport?: Prisma.TransactionImportOmit
+  balanceCheckpoint?: Prisma.BalanceCheckpointOmit
 }
 
 /* Types for Logging */

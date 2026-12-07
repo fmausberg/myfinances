@@ -62,7 +62,8 @@ export const ModelName = {
   BookingAccountTemplate: 'BookingAccountTemplate',
   BookingAccount: 'BookingAccount',
   Transaction: 'Transaction',
-  TransactionImport: 'TransactionImport'
+  TransactionImport: 'TransactionImport',
+  BalanceCheckpoint: 'BalanceCheckpoint'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -283,6 +284,21 @@ export const TransactionImportScalarFieldEnum = {
 } as const
 
 export type TransactionImportScalarFieldEnum = (typeof TransactionImportScalarFieldEnum)[keyof typeof TransactionImportScalarFieldEnum]
+
+
+export const BalanceCheckpointScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  bucketId: 'bucketId',
+  date: 'date',
+  balance: 'balance',
+  note: 'note',
+  adjustmentId: 'adjustmentId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BalanceCheckpointScalarFieldEnum = (typeof BalanceCheckpointScalarFieldEnum)[keyof typeof BalanceCheckpointScalarFieldEnum]
 
 
 export const SortOrder = {

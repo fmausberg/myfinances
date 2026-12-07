@@ -53,7 +53,8 @@ export type BookingAccountType = (typeof BookingAccountType)[keyof typeof Bookin
 export const TransactionSource = {
   MANUAL: 'MANUAL',
   FILE_IMPORT: 'FILE_IMPORT',
-  API_IMPORT: 'API_IMPORT'
+  API_IMPORT: 'API_IMPORT',
+  BALANCE_ADJUSTMENT: 'BALANCE_ADJUSTMENT'
 } as const
 
 export type TransactionSource = (typeof TransactionSource)[keyof typeof TransactionSource]

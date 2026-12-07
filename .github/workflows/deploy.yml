@@ -1,0 +1,125 @@
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-myfinances-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish app image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          push: true
+          tags: ghcr.io/fmausberg/myfinances-app:${{ github.sha }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+
+      - name: Build and publish migration image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: migrate
+          push: true
+          tags: ghcr.io/fmausberg/myfinances-migrate:${{ github.sha }}
+          cache-from: type=gha,scope=migrate
+          cache-to: type=gha,mode=max,scope=migrate
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out compose files
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            compose.yaml
+            compose.traefik.yaml
+          sparse-checkout-cone-mode: false
+
+      - name: Deploy images on server
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          ssh_cmd=(ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST")
+
+          # The server needs no git checkout: only the compose files are copied.
+          scp -i ~/.ssh/deploy_key compose.yaml compose.traefik.yaml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+
+          "${ssh_cmd[@]}" "DEPLOY_PATH='$DEPLOY_PATH' IMAGE_TAG='$IMAGE_TAG' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          compose() {
+            docker compose --env-file "$DEPLOY_PATH/.env.docker" -f compose.yaml -f compose.traefik.yaml -p myfinances "$@"
+          }
+
+          compose pull app migrate
+
+          # Back up the database before migrations run; keep the 14 newest dumps.
+          if [ -n "$(compose ps --status running -q db)" ]; then
+            mkdir -p backups
+            compose exec -T db pg_dump -U myfinances -d myfinances -Fc > "backups/myfinances-$(date -u +%Y%m%dT%H%M%SZ)-${IMAGE_TAG:0:7}.dump"
+            ls -1t backups/myfinances-*.dump | tail -n +15 | xargs -r rm --
+          fi
+
+          # Fails if the migration fails (app depends on its successful completion).
+          compose up -d --no-build
+
+          # Fail the workflow unless the app reports healthy (DB reachable) within ~2 minutes.
+          for attempt in $(seq 1 24); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q app)")"
+            [ "$status" = healthy ] && break
+            if [ "$attempt" = 24 ]; then
+              compose logs --tail=100 migrate app
+              exit 1
+            fi
+            sleep 5
+          done
+
+          # Remove unused images of this project only.
+          used_ids="$(docker ps -aq | xargs -r docker inspect --format '{{.Image}}' | sort -u)"
+          for repo in ghcr.io/fmausberg/myfinances-app ghcr.io/fmausberg/myfinances-migrate; do
+            docker image ls "$repo" --format '{{.ID}} {{.Repository}}:{{.Tag}}' |
+            while read -r image_id image_ref; do
+              [ -n "$image_id" ] || continue
+              [ "$image_ref" = "$repo:$IMAGE_TAG" ] && continue
+              grep -Fxq "$image_id" <<<"$used_ids" && continue
+              docker image rm "$image_ref"
+            done
+          done
+          REMOTE

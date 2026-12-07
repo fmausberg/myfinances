@@ -72,6 +72,18 @@ Deletion explicitly confirms removal of the bucket AND its personal account (als
 
 There are currently no financial-entry, booking, or balance models. No balances are displayed, and no such models were added. Before introducing financial entries, add dependency checks in the bucket service to block currency changes and deletion when entries exist; do not add cascading deletion of financial history.
 
+## Transactions
+
+`/transactions` lists the transactions of exactly one of the signed-in user's buckets, newest first, 100 per page. There is no "all buckets" view: without a `bucket` parameter the page redirects to the first bucket. The bucket dropdown switches buckets and writes the bucket into the URL (`?bucket=Girokonto`); the bucket's number is used instead when its name is not unique among the user's buckets or is purely numeric (`lib/bucket-param.ts`). Bucket names in `/buckets` link to this view. The page also shows the sum of the bucket's transactions. Clicking a row opens `/transactions/[id]` with all fields (value date, reference, bank transaction ID, source with a link to the import) and the original CSV columns stored in `importData`. All queries are scoped to buckets owned by the user.
+
+## Balance checkpoints
+
+A balance checkpoint (`BalanceCheckpoint`) states a bucket's end-of-day balance on a date (all bookings dated that day are included); at most one per bucket and day. "Saldo erfassen" on `/transactions` creates one; it is edited or deleted on the detail page of its adjustment booking.
+
+Every checkpoint owns exactly one system transaction with `source = BALANCE_ADJUSTMENT` that is never edited by hand. `recalculateBalances` in `lib/balance-service.ts` sets it to `balance(k) - balance(k-1) - Σ regular bookings in (date(k-1), date(k)]`. For the first checkpoint `balance(0) = 0`, so its adjustment is the bucket's opening balance, derived retroactively from all earlier bookings and dated the day before the earliest booking. Because each adjustment is anchored to the previous stated balance, a new or changed booking only changes the adjustment of the next checkpoint; zero adjustments are kept. The running balance on every checkpoint date therefore equals the stated balance.
+
+Recalculation runs in the same database transaction as every change that affects it (checkpoint create/update/delete, import execution and undo) under a per-bucket PostgreSQL advisory lock (`lockBucket`). Future code that creates, edits, or deletes bookings must use `withBalanceRecalculation`. The transaction list shows a running balance and highlights checkpoints: opening balance (blue), matching (green), difference booked (amber).
+
 ## CSV import
 
 `/imports` uploads a bank export (`.csv`/`.txt`, max. 5 MB) for a chosen active bucket; buckets also link to it directly. The upload is stored immediately as a `TransactionImport` with status `PENDING`, including the decoded file content (UTF-8, falling back to Windows-1252), so the mapping can be done or resumed later and every row remains traceable.
@@ -82,12 +94,16 @@ Executing an import re-validates the mapping on the server, imports all valid ro
 
 ## Deployment and validation
 
-Set the three environment variables for the deployment, use an HTTPS `BETTER_AUTH_URL`, run `npm run db:deploy`, then `npm run build` and `npm start`. Keep the secret stable across instances. Better Auth uses secure cookies in production. Configure your trusted reverse proxy to overwrite client IP headers so rate limits cannot be bypassed by spoofing headers.
+Production runs at https://finanzen.mausberg.net on the Strato server as Docker Compose project `myfinances` (PostgreSQL, one-shot Prisma migration, standalone Next.js app) behind the existing Traefik. Every push to `master`/`main` builds both images in GitHub Actions, publishes them to GHCR, backs up the database, and deploys via SSH (`.github/workflows/deploy.yml`). One-time server/GitHub setup, data transfer, backups, and restores: [docs/deployment.md](docs/deployment.md). `/api/health` checks the database connection.
+
+Without Docker: set the three environment variables, use an HTTPS `BETTER_AUTH_URL`, run `npm run db:deploy`, then `npm run build` and `npm start`. Keep the secret stable across instances. Better Auth uses secure cookies in production. Configure your trusted reverse proxy to overwrite client IP headers so rate limits cannot be bypassed by spoofing headers.
 
 Do not run tests, lint checks, or builds after changes unless explicitly requested.
 With the app running, `npm run test:auth` tests registration, password hashing, duplicate/invalid credentials, session protection, origin rejection, rate limiting, and logout against the configured database; it removes its own test user afterward. Run only against a development/test database.
 
 `npm run test:buckets` runs database integration checks for both creation modes, independent positions, permissions, invalid inputs, foreign ownership, editing/archiving, deletion, and concurrent account assignment. It creates isolated fixture users/accounts/templates and removes them afterward; use a development/test database.
+
+`npm run test:balances` checks adjustment and opening-balance calculation, end-of-day semantics, re-anchoring after edits/deletion, validation, ownership, import/undo integration, and concurrent bookings against the database; it removes its fixtures afterward.
 
 `npm run test:imports` checks CSV parsing (quotes, metadata blocks, amounts, dates, encodings, mapping validation) and the import lifecycle against the database: ownership, error/duplicate reporting, re-import, fingerprint deduplication, concurrent execution, and undo. It removes its fixtures afterward.
 

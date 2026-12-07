@@ -146,20 +146,21 @@ enum BookingAccountType {
 }
 
 model Bucket {
-  id               String              @id @default(cuid())
-  number           Int                 @unique @default(autoincrement())
-  name             String
-  currency         String              @default("EUR") @db.VarChar(3)
-  notes            String?
-  position         Int                 @default(0)
-  ownerId          String
-  owner            User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  bookingAccountId String              @unique
-  bookingAccount   BookingAccount      @relation(fields: [bookingAccountId], references: [id], onDelete: Restrict)
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-  transactions     Transaction[]
-  imports          TransactionImport[]
+  id                 String              @id @default(cuid())
+  number             Int                 @unique @default(autoincrement())
+  name               String
+  currency           String              @default("EUR") @db.VarChar(3)
+  notes              String?
+  position           Int                 @default(0)
+  ownerId            String
+  owner              User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  bookingAccountId   String              @unique
+  bookingAccount     BookingAccount      @relation(fields: [bookingAccountId], references: [id], onDelete: Restrict)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  transactions       Transaction[]
+  imports            TransactionImport[]
+  balanceCheckpoints BalanceCheckpoint[]
 
   @@index([ownerId])
 }
@@ -215,28 +216,32 @@ enum TransactionSource {
   MANUAL
   FILE_IMPORT
   API_IMPORT
+  // System booking derived from a BalanceCheckpoint; never edited by hand.
+  // Must stay last: list ordering relies on it sorting after regular bookings of the same day.
+  BALANCE_ADJUSTMENT
 }
 
 model Transaction {
-  id               String             @id @default(cuid())
-  number           Int                @unique @default(autoincrement())
-  bucketId         String
-  bucket           Bucket             @relation(fields: [bucketId], references: [id], onDelete: Restrict)
-  amount           Decimal            @db.Decimal(19, 2)
-  occurredAt       DateTime
-  importData       Json?              @db.JsonB
-  valueDate        DateTime?
-  description      String?
-  counterpartyName String?
-  counterpartyId   String?
-  counterparty     Partner?           @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
-  reference        String?
-  source           TransactionSource  @default(MANUAL)
-  externalId       String?
-  importId         String?
-  import           TransactionImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                String             @id @default(cuid())
+  number            Int                @unique @default(autoincrement())
+  bucketId          String
+  bucket            Bucket             @relation(fields: [bucketId], references: [id], onDelete: Restrict)
+  amount            Decimal            @db.Decimal(19, 2)
+  occurredAt        DateTime
+  importData        Json?              @db.JsonB
+  valueDate         DateTime?
+  description       String?
+  counterpartyName  String?
+  counterpartyId    String?
+  counterparty      Partner?           @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
+  reference         String?
+  source            TransactionSource  @default(MANUAL)
+  externalId        String?
+  importId          String?
+  import            TransactionImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+  balanceCheckpoint BalanceCheckpoint?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@unique([bucketId, externalId])
   @@index([bucketId, occurredAt])
@@ -276,4 +281,25 @@ model TransactionImport {
 
   @@index([ownerId, createdAt])
   @@index([bucketId])
+}
+
+// End-of-day balance of a bucket (includes all bookings of that date). Each one
+// owns exactly one BALANCE_ADJUSTMENT transaction holding the difference to the
+// expected balance: balance - previous balance - regular bookings in between.
+// For the first checkpoint the adjustment is the bucket's opening balance and is
+// dated the day before the earliest booking. See lib/balance-service.ts.
+model BalanceCheckpoint {
+  id           String      @id @default(cuid())
+  number       Int         @unique @default(autoincrement())
+  bucketId     String
+  bucket       Bucket      @relation(fields: [bucketId], references: [id], onDelete: Restrict)
+  date         DateTime
+  balance      Decimal     @db.Decimal(19, 2)
+  note         String?
+  adjustmentId String      @unique
+  adjustment   Transaction @relation(fields: [adjustmentId], references: [id], onDelete: Restrict)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([bucketId, date])
 }

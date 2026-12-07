@@ -1,0 +1,57 @@
+name: myfinances
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: myfinances
+      POSTGRES_USER: myfinances
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myfinances -d myfinances"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    image: ghcr.io/fmausberg/myfinances-migrate:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://myfinances:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/myfinances
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    image: ghcr.io/fmausberg/myfinances-app:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    init: true
+    ports:
+      # Host port 3000 is taken by event-management on the same server.
+      - "127.0.0.1:${APP_PORT:-3001}:3000"
+    environment:
+      DATABASE_URL: postgresql://myfinances:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/myfinances
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env.docker}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set the public HTTPS URL in .env.docker}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  postgres_data:

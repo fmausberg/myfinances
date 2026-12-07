@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { NavigationIconName } from "@/lib/navigation/model";
 
 const paths: Record<NavigationIconName | "coins" | "panel" | "logout", ReactNode> = {
+  transactions: <><path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" /></>,
   wallet: <><path d="M4 7a2 2 0 0 1 2-2h12v4" /><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M16 13.5h2" /></>,
   accounts: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9h3M7 13h3M7 17h3M13 9h4M13 13h4M13 17h4" /></>,
   users: <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v3" /></>,
