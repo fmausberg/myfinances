@@ -6,6 +6,7 @@ import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { transactionsHref } from "@/lib/bucket-param";
 import { EditCheckpoint } from "../checkpoint-form";
+import { EditTransaction } from "../transaction-form";
 
 export const metadata: Metadata = { title: "Transaktion | My Finances" };
 
@@ -16,13 +17,13 @@ const SOURCES = { MANUAL: "Manuell", FILE_IMPORT: "CSV-Import", API_IMPORT: "API
 export default async function TransactionPage({ params }: PageProps<"/transactions/[id]">) {
   const { user } = await requireSession();
   const { id } = await params;
-  const [transaction, buckets] = await Promise.all([
+  const [transaction, buckets, partners] = await Promise.all([
     prisma.transaction.findFirst({
       where: { id, bucket: { ownerId: user.id } },
       select: {
         number: true, amount: true, occurredAt: true, valueDate: true, description: true,
         counterpartyName: true, reference: true, source: true, externalId: true, importData: true,
-        createdAt: true, bucketId: true,
+        createdAt: true, updatedAt: true, bucketId: true,
         bucket: { select: { name: true, currency: true } },
         counterparty: { select: { name: true } },
         import: { select: { id: true, fileName: true } },
@@ -30,6 +31,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
       },
     }),
     prisma.bucket.findMany({ where: { ownerId: user.id }, select: { id: true, number: true, name: true } }),
+    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { name: true } }),
   ]);
   if (!transaction) notFound();
 
@@ -78,6 +80,19 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
               backHref={backHref}
             />
           </div>
+        </Collapsible>}
+
+        {transaction.source === "MANUAL" && <Collapsible title="Buchung bearbeiten">
+          <EditTransaction
+            key={`${transaction.updatedAt.toISOString()}`}
+            transaction={{
+              id, date: transaction.occurredAt.toISOString().slice(0, 10), amount: transaction.amount.toFixed(2),
+              counterpartyName: transaction.counterpartyName, description: transaction.description, reference: transaction.reference,
+            }}
+            currency={transaction.bucket.currency}
+            partners={[...new Set(partners.map((partner) => partner.name))]}
+            backHref={backHref}
+          />
         </Collapsible>}
 
         <Collapsible title="Details" open>

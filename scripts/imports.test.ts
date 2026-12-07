@@ -80,9 +80,7 @@ test("CSV parsing and value normalization", async (t) => {
     assert.equal(typeof validateMapping({ ...base, columns: { ...base.columns, occurredAt: null } }, 3), "string");
     const shared = validateMapping({ ...base, columns: { ...base.columns, valueDate: 1, description: 2, reference: 2 } }, 3);
     assert.equal(typeof shared, "object", "one column may feed several fields");
-    const paypal = "Datum;Hinweis;Brutto
-03.11.2026;Spotify Abo;-9,99
-";
+    const paypal = "Datum;Hinweis;Brutto\n03.11.2026;Spotify Abo;-9,99\n";
     const paypalMapping: CsvMapping = { ...base, columns: { amount: 2, occurredAt: 0, valueDate: 0, counterpartyName: null, description: 1, reference: 1, externalId: null } };
     const [paypalRow] = mapRows(parseCsv(paypal, ";"), paypalMapping);
     assert(paypalRow.ok);

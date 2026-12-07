@@ -7,6 +7,7 @@ import { bucketParam, resolveBucketParam } from "@/lib/bucket-param";
 import { BucketFilter } from "./bucket-filter";
 import { TransactionTable, type TransactionRow } from "./transaction-table";
 import { NewCheckpoint } from "./checkpoint-form";
+import { NewTransaction } from "./transaction-form";
 
 export const metadata: Metadata = { title: "Transaktionen | My Finances" };
 
@@ -46,7 +47,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
   // Newest first. Within a day the end-of-day balance adjustment comes first
   // (BALANCE_ADJUSTMENT is the last enum value), matching the running balance.
   const orderBy = [{ occurredAt: "desc" }, { source: "desc" }, { number: "desc" }] as const;
-  const [total, sum, newerOnPreviousPages, firstCheckpoint, transactions] = await Promise.all([
+  const [total, sum, newerOnPreviousPages, firstCheckpoint, transactions, partners] = await Promise.all([
     prisma.transaction.count({ where }),
     prisma.transaction.aggregate({ where, _sum: { amount: true } }),
     page > 1 ? prisma.transaction.aggregate({ where, orderBy: [...orderBy], take: (page - 1) * PAGE_SIZE, _sum: { amount: true } }) : null,
@@ -61,6 +62,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
         balanceCheckpoint: { select: { id: true, balance: true, note: true } },
       },
     }),
+    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { name: true } }),
   ]);
   const currentBalance = sum._sum.amount?.toNumber() ?? 0;
   // Running balance after each row = current balance minus everything newer.
@@ -69,6 +71,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     const row: TransactionRow = {
       id: item.id, amount: item.amount.toFixed(2), occurredAt: item.occurredAt.toISOString(),
       description: item.description, counterpartyName: item.counterpartyName,
+      manual: item.source === "MANUAL",
       balanceAfter: balanceAfter.toFixed(2),
       checkpoint: item.balanceCheckpoint ? {
         balance: item.balanceCheckpoint.balance.toFixed(2), note: item.balanceCheckpoint.note,
@@ -97,12 +100,14 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
             </p>
           </div>
           <BucketFilter options={bucketOptions(buckets)} value={bucketParam(selected, buckets)} />
+          <NewTransaction key={"t-" + selected.id} bucketId={selected.id} currency={selected.currency}
+            partners={[...new Set(partners.map((partner) => partner.name))]} disabled={selected.bookingAccount.isArchived} />
           <NewCheckpoint key={selected.id} bucketId={selected.id} currency={selected.currency} />
         </div>
         {rows.length === 0
           ? <section className="mt-8 rounded-xl border border-dashed border-slate-300 p-10 text-center">
             <h2 className="font-semibold">Keine Transaktionen</h2>
-            <p className="mt-2 text-sm text-slate-600">Importiere Umsätze über den <Link href="/imports" className="font-medium text-emerald-700 underline">CSV-Import</Link> oder erfasse einen Saldo.</p>
+            <p className="mt-2 text-sm text-slate-600">Erfasse eine Buchung, importiere Umsätze über den <Link href="/imports" className="font-medium text-emerald-700 underline">CSV-Import</Link> oder erfasse einen Saldo.</p>
           </section>
           : <TransactionTable rows={rows} currency={selected.currency} />}
         {pages > 1 && <nav aria-label="Seiten" className="mt-6 flex items-center justify-between text-sm">

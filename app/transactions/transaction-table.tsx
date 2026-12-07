@@ -10,6 +10,8 @@ export type TransactionRow = {
   occurredAt: string;
   description: string | null;
   counterpartyName: string | null;
+  /** Entered by hand (source MANUAL), editable on the detail page. */
+  manual: boolean;
   /** Bucket balance after this booking (running balance). */
   balanceAfter: string;
   /** Set when this row is the adjustment booking of a balance checkpoint. */
@@ -55,7 +57,7 @@ export function TransactionTable({ rows, currency }: { rows: TransactionRow[]; c
           // The whole row navigates on click; the date link keeps it keyboard- and middle-click-accessible.
           return <tr key={row.id} onClick={open} className="cursor-pointer border-t border-slate-100 align-top hover:bg-emerald-50/60">
             <td className="whitespace-nowrap px-4 py-2.5">{date}</td>
-            <td className="px-4 py-2.5">{row.counterpartyName ?? "—"}</td>
+            <td className="px-4 py-2.5">{row.counterpartyName ?? "—"}{row.manual && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">manuell</span>}</td>
             <td className="max-w-md px-4 py-2.5 text-slate-600"><span className="line-clamp-2">{row.description ?? "—"}</span></td>
             <td className={`whitespace-nowrap px-4 py-2.5 text-right font-medium tabular-nums ${amount < 0 ? "text-red-700" : "text-emerald-700"}`}>{money.format(amount)}</td>
             <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-slate-500">{money.format(Number(row.balanceAfter))}</td>

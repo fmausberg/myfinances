@@ -1,0 +1,88 @@
+import "server-only";
+import { prisma } from "@/lib/prisma";
+import { parseAmount, parseDate } from "@/lib/csv-import";
+import { withBalanceRecalculation } from "@/lib/balance-service";
+
+/** Validation or access error whose message can be shown to the user as is. */
+export class TransactionError extends Error {}
+
+function read(form: FormData, key: string) {
+  const value = form.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * Reads the fields of a manual booking. The amount is entered without sign;
+ * the direction ("out" = Ausgabe, "in" = Einnahme) decides the sign.
+ */
+function readTransaction(form: FormData) {
+  const date = parseDate(read(form, "date"), "YYYY-MM-DD");
+  if (!date) throw new TransactionError("Bitte gib ein gültiges Datum an.");
+  const direction = read(form, "direction");
+  if (direction !== "in" && direction !== "out") throw new TransactionError("Bitte wähle Ausgabe oder Einnahme.");
+  const rawAmount = read(form, "amount");
+  if (/^[+-]|[+-]$/.test(rawAmount)) throw new TransactionError("Bitte gib den Betrag ohne Vorzeichen an und wähle Ausgabe oder Einnahme.");
+  const amount = parseAmount(rawAmount, rawAmount.includes(",") ? "," : ".");
+  if (amount === null) throw new TransactionError("Bitte gib den Betrag als Zahl mit höchstens zwei Nachkommastellen an, z. B. 12,50.");
+  if (!/[1-9]/.test(amount)) throw new TransactionError("Der Betrag darf nicht 0 sein.");
+  return {
+    occurredAt: date,
+    amount: direction === "out" ? "-" + amount : amount,
+    counterpartyName: read(form, "counterpartyName").slice(0, 200) || null,
+    description: read(form, "description").slice(0, 1000) || null,
+    reference: read(form, "reference").slice(0, 200) || null,
+  };
+}
+
+/** Links the booking to an owned partner when the entered name matches exactly one (case-insensitive). */
+async function matchPartner(ownerId: string, name: string | null) {
+  if (!name) return null;
+  const partners = await prisma.partner.findMany({
+    where: { ownerId, name: { equals: name, mode: "insensitive" } },
+    select: { id: true },
+    take: 2,
+  });
+  return partners.length === 1 ? partners[0].id : null;
+}
+
+async function ownedManualTransaction(ownerId: string, id: string) {
+  const transaction = await prisma.transaction.findFirst({
+    where: { id, bucket: { ownerId } },
+    select: { id: true, bucketId: true, source: true },
+  });
+  if (!transaction) throw new TransactionError("Buchung nicht gefunden oder kein Zugriff.");
+  if (transaction.source !== "MANUAL") throw new TransactionError("Nur manuell erfasste Buchungen können bearbeitet oder gelöscht werden.");
+  return transaction;
+}
+
+export async function createOwnedTransaction(ownerId: string, form: FormData) {
+  const bucketId = read(form, "bucketId");
+  const data = readTransaction(form);
+  const bucket = await prisma.bucket.findFirst({
+    where: { id: bucketId, ownerId, bookingAccount: { ownerId } },
+    select: { id: true, bookingAccount: { select: { isArchived: true } } },
+  });
+  if (!bucket) throw new TransactionError("Bucket nicht gefunden oder kein Zugriff.");
+  if (bucket.bookingAccount.isArchived) throw new TransactionError("In archivierte Buckets kann nicht gebucht werden.");
+  const counterpartyId = await matchPartner(ownerId, data.counterpartyName);
+  return withBalanceRecalculation(bucket.id, (tx) =>
+    tx.transaction.create({
+      data: { ...data, bucketId: bucket.id, counterpartyId, source: "MANUAL" },
+      select: { id: true },
+    }),
+  );
+}
+
+export async function updateOwnedTransaction(ownerId: string, id: string, form: FormData) {
+  const data = readTransaction(form);
+  const transaction = await ownedManualTransaction(ownerId, id);
+  const counterpartyId = await matchPartner(ownerId, data.counterpartyName);
+  return withBalanceRecalculation(transaction.bucketId, (tx) =>
+    tx.transaction.update({ where: { id: transaction.id }, data: { ...data, counterpartyId }, select: { id: true } }),
+  );
+}
+
+export async function deleteOwnedTransaction(ownerId: string, id: string) {
+  const transaction = await ownedManualTransaction(ownerId, id);
+  return withBalanceRecalculation(transaction.bucketId, (tx) => tx.transaction.delete({ where: { id: transaction.id } }));
+}
