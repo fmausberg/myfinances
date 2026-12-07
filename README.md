@@ -94,7 +94,7 @@ Executing an import re-validates the mapping on the server, imports all valid ro
 
 ## Deployment and validation
 
-Production runs at https://finanzen.mausberg.net on the Strato server as Docker Compose project `myfinances` (PostgreSQL, one-shot Prisma migration, standalone Next.js app) behind the existing Traefik. Every push to `master`/`main` builds both images in GitHub Actions, publishes them to GHCR, backs up the database, and deploys via SSH (`.github/workflows/deploy.yml`). One-time server/GitHub setup, data transfer, backups, and restores: [docs/deployment.md](docs/deployment.md). `/api/health` checks the database connection.
+Production runs at https://finanzen.mausberg.net on the Strato server as Docker Compose project `myfinances` (PostgreSQL, one-shot Prisma migration, standalone Next.js app) behind the existing Traefik. Every push to `main` builds both images in GitHub Actions, publishes them to GHCR, backs up the database, and deploys via SSH (`.github/workflows/deploy.yml`). One-time server/GitHub setup, data transfer, backups, and restores: [docs/deployment.md](docs/deployment.md). `/api/health` checks the database connection.
 
 Without Docker: set the three environment variables, use an HTTPS `BETTER_AUTH_URL`, run `npm run db:deploy`, then `npm run build` and `npm start`. Keep the secret stable across instances. Better Auth uses secure cookies in production. Configure your trusted reverse proxy to overwrite client IP headers so rate limits cannot be bypassed by spoofing headers.
 

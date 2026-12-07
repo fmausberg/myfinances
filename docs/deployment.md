@@ -10,7 +10,7 @@ Event-Management. Aufbau analog zu `event-management`:
 | `migrate` | `ghcr.io/fmausberg/myfinances-migrate:<sha>` | führt einmalig `prisma migrate deploy` aus und beendet sich |
 | `app` | `ghcr.io/fmausberg/myfinances-app:<sha>` | Next.js-Server (`standalone`), startet nur nach erfolgreicher Migration |
 
-## Ablauf bei jedem Push auf `master` (oder `main`)
+## Ablauf bei jedem Push auf `main`
 
 `.github/workflows/deploy.yml`:
 
@@ -44,9 +44,8 @@ Strato-Servers setzen. Traefik holt das Zertifikat über den Resolver
 Als Deploy-Benutzer (derselbe wie beim Event-Management):
 
 ```sh
-sudo mkdir -p /opt/docker/myfinances
-sudo chown "$USER" /opt/docker/myfinances
-cd /opt/docker/myfinances
+mkdir -p /home/server/apps/myfinances
+cd /home/server/apps/myfinances
 openssl rand -hex 32   # -> POSTGRES_PASSWORD
 openssl rand -hex 32   # -> BETTER_AUTH_SECRET
 nano .env.docker
@@ -86,17 +85,17 @@ Unter **Settings → Secrets and variables → Actions**:
 | Secret | `DEPLOY_SSH_KEY` | privater SSH-Schlüssel des Deploy-Benutzers (kann derselbe wie beim Event-Management sein) |
 | Variable | `DEPLOY_HOST` | Hostname/IP des Strato-Servers |
 | Variable | `DEPLOY_USER` | Deploy-Benutzer |
-| Variable | `DEPLOY_PATH` | `/opt/docker/myfinances` |
+| Variable | `DEPLOY_PATH` | `/home/server/apps/myfinances` |
 
 Secrets und Variablen sind pro Repository; die Werte aus dem Event-Management
 müssen hier erneut eingetragen werden.
 
 ### 5. Erster Deploy
 
-Auf `master` pushen oder den Workflow manuell starten. Danach auf dem Server:
+Auf `main` pushen oder den Workflow manuell starten. Danach auf dem Server:
 
 ```sh
-cd /opt/docker/myfinances
+cd /home/server/apps/myfinances
 docker compose --env-file .env.docker -f compose.yaml -f compose.traefik.yaml -p myfinances ps -a
 curl --fail https://finanzen.mausberg.net/api/health
 ```
@@ -121,10 +120,10 @@ dem ersten Deploy bzw. bei gestoppter App:
 ```sh
 # lokal
 pg_dump -Fc "postgresql://postgres:postgres@localhost:5432/myfinances" > myfinances.dump
-scp myfinances.dump user@server:/opt/docker/myfinances/
+scp myfinances.dump user@server:/home/server/apps/myfinances/
 
 # Server
-cd /opt/docker/myfinances
+cd /home/server/apps/myfinances
 C="docker compose --env-file .env.docker -f compose.yaml -f compose.traefik.yaml -p myfinances"
 $C up -d db
 $C stop app
@@ -138,7 +137,7 @@ Migrationen an.
 ## Backups wiederherstellen
 
 ```sh
-cd /opt/docker/myfinances
+cd /home/server/apps/myfinances
 C="docker compose --env-file .env.docker -f compose.yaml -f compose.traefik.yaml -p myfinances"
 $C stop app
 $C exec -T db pg_restore -U myfinances -d myfinances --clean --if-exists --no-owner < backups/<datei>.dump
