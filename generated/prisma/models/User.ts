@@ -254,6 +254,7 @@ export type UserWhereInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkListRelationFilter
   buckets?: Prisma.BucketListRelationFilter
   bookingAccounts?: Prisma.BookingAccountListRelationFilter
+  transactionImports?: Prisma.TransactionImportListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -272,6 +273,7 @@ export type UserOrderByWithRelationInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkOrderByRelationAggregateInput
   buckets?: Prisma.BucketOrderByRelationAggregateInput
   bookingAccounts?: Prisma.BookingAccountOrderByRelationAggregateInput
+  transactionImports?: Prisma.TransactionImportOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -293,6 +295,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   receivedPartnerLinks?: Prisma.PartnerUserLinkListRelationFilter
   buckets?: Prisma.BucketListRelationFilter
   bookingAccounts?: Prisma.BookingAccountListRelationFilter
+  transactionImports?: Prisma.TransactionImportListRelationFilter
 }, "id" | "number" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -343,6 +346,7 @@ export type UserCreateInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -361,6 +365,7 @@ export type UserUncheckedCreateInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketUncheckedCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUpdateInput = {
@@ -378,6 +383,7 @@ export type UserUpdateInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -396,6 +402,7 @@ export type UserUncheckedUpdateInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUncheckedUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -594,6 +601,20 @@ export type UserUpdateOneRequiredWithoutBookingAccountsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutBookingAccountsInput, Prisma.UserUpdateWithoutBookingAccountsInput>, Prisma.UserUncheckedUpdateWithoutBookingAccountsInput>
 }
 
+export type UserCreateNestedOneWithoutTransactionImportsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTransactionImportsInput, Prisma.UserUncheckedCreateWithoutTransactionImportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTransactionImportsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutTransactionImportsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTransactionImportsInput, Prisma.UserUncheckedCreateWithoutTransactionImportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTransactionImportsInput
+  upsert?: Prisma.UserUpsertWithoutTransactionImportsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTransactionImportsInput, Prisma.UserUpdateWithoutTransactionImportsInput>, Prisma.UserUncheckedUpdateWithoutTransactionImportsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   number?: number
@@ -609,6 +630,7 @@ export type UserCreateWithoutSessionsInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -626,6 +648,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketUncheckedCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -658,6 +681,7 @@ export type UserUpdateWithoutSessionsInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -675,6 +699,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUncheckedUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -692,6 +717,7 @@ export type UserCreateWithoutAccountsInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -709,6 +735,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketUncheckedCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -741,6 +768,7 @@ export type UserUpdateWithoutAccountsInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -758,6 +786,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUncheckedUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutOwnedPartnersInput = {
@@ -775,6 +804,7 @@ export type UserCreateWithoutOwnedPartnersInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutOwnedPartnersInput = {
@@ -792,6 +822,7 @@ export type UserUncheckedCreateWithoutOwnedPartnersInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketUncheckedCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutOwnedPartnersInput = {
@@ -824,6 +855,7 @@ export type UserUpdateWithoutOwnedPartnersInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOwnedPartnersInput = {
@@ -841,6 +873,7 @@ export type UserUncheckedUpdateWithoutOwnedPartnersInput = {
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUncheckedUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutReceivedPartnerLinksInput = {
@@ -858,6 +891,7 @@ export type UserCreateWithoutReceivedPartnerLinksInput = {
   ownedPartners?: Prisma.PartnerCreateNestedManyWithoutOwnerInput
   buckets?: Prisma.BucketCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutReceivedPartnerLinksInput = {
@@ -875,6 +909,7 @@ export type UserUncheckedCreateWithoutReceivedPartnerLinksInput = {
   ownedPartners?: Prisma.PartnerUncheckedCreateNestedManyWithoutOwnerInput
   buckets?: Prisma.BucketUncheckedCreateNestedManyWithoutOwnerInput
   bookingAccounts?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutReceivedPartnerLinksInput = {
@@ -907,6 +942,7 @@ export type UserUpdateWithoutReceivedPartnerLinksInput = {
   ownedPartners?: Prisma.PartnerUpdateManyWithoutOwnerNestedInput
   buckets?: Prisma.BucketUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReceivedPartnerLinksInput = {
@@ -924,6 +960,7 @@ export type UserUncheckedUpdateWithoutReceivedPartnerLinksInput = {
   ownedPartners?: Prisma.PartnerUncheckedUpdateManyWithoutOwnerNestedInput
   buckets?: Prisma.BucketUncheckedUpdateManyWithoutOwnerNestedInput
   bookingAccounts?: Prisma.BookingAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutBucketsInput = {
@@ -941,6 +978,7 @@ export type UserCreateWithoutBucketsInput = {
   ownedPartners?: Prisma.PartnerCreateNestedManyWithoutOwnerInput
   receivedPartnerLinks?: Prisma.PartnerUserLinkCreateNestedManyWithoutLinkedUserInput
   bookingAccounts?: Prisma.BookingAccountCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutBucketsInput = {
@@ -958,6 +996,7 @@ export type UserUncheckedCreateWithoutBucketsInput = {
   ownedPartners?: Prisma.PartnerUncheckedCreateNestedManyWithoutOwnerInput
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedCreateNestedManyWithoutLinkedUserInput
   bookingAccounts?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutBucketsInput = {
@@ -990,6 +1029,7 @@ export type UserUpdateWithoutBucketsInput = {
   ownedPartners?: Prisma.PartnerUpdateManyWithoutOwnerNestedInput
   receivedPartnerLinks?: Prisma.PartnerUserLinkUpdateManyWithoutLinkedUserNestedInput
   bookingAccounts?: Prisma.BookingAccountUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBucketsInput = {
@@ -1007,6 +1047,7 @@ export type UserUncheckedUpdateWithoutBucketsInput = {
   ownedPartners?: Prisma.PartnerUncheckedUpdateManyWithoutOwnerNestedInput
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedUpdateManyWithoutLinkedUserNestedInput
   bookingAccounts?: Prisma.BookingAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutBookingAccountsInput = {
@@ -1024,6 +1065,7 @@ export type UserCreateWithoutBookingAccountsInput = {
   ownedPartners?: Prisma.PartnerCreateNestedManyWithoutOwnerInput
   receivedPartnerLinks?: Prisma.PartnerUserLinkCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutBookingAccountsInput = {
@@ -1041,6 +1083,7 @@ export type UserUncheckedCreateWithoutBookingAccountsInput = {
   ownedPartners?: Prisma.PartnerUncheckedCreateNestedManyWithoutOwnerInput
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedCreateNestedManyWithoutLinkedUserInput
   buckets?: Prisma.BucketUncheckedCreateNestedManyWithoutOwnerInput
+  transactionImports?: Prisma.TransactionImportUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutBookingAccountsInput = {
@@ -1073,6 +1116,7 @@ export type UserUpdateWithoutBookingAccountsInput = {
   ownedPartners?: Prisma.PartnerUpdateManyWithoutOwnerNestedInput
   receivedPartnerLinks?: Prisma.PartnerUserLinkUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBookingAccountsInput = {
@@ -1090,6 +1134,94 @@ export type UserUncheckedUpdateWithoutBookingAccountsInput = {
   ownedPartners?: Prisma.PartnerUncheckedUpdateManyWithoutOwnerNestedInput
   receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedUpdateManyWithoutLinkedUserNestedInput
   buckets?: Prisma.BucketUncheckedUpdateManyWithoutOwnerNestedInput
+  transactionImports?: Prisma.TransactionImportUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutTransactionImportsInput = {
+  id?: string
+  number?: number
+  name: string
+  email: string
+  emailVerifiedAt?: Date | string | null
+  image?: string | null
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  ownedPartners?: Prisma.PartnerCreateNestedManyWithoutOwnerInput
+  receivedPartnerLinks?: Prisma.PartnerUserLinkCreateNestedManyWithoutLinkedUserInput
+  buckets?: Prisma.BucketCreateNestedManyWithoutOwnerInput
+  bookingAccounts?: Prisma.BookingAccountCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutTransactionImportsInput = {
+  id?: string
+  number?: number
+  name: string
+  email: string
+  emailVerifiedAt?: Date | string | null
+  image?: string | null
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  ownedPartners?: Prisma.PartnerUncheckedCreateNestedManyWithoutOwnerInput
+  receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedCreateNestedManyWithoutLinkedUserInput
+  buckets?: Prisma.BucketUncheckedCreateNestedManyWithoutOwnerInput
+  bookingAccounts?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutTransactionImportsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutTransactionImportsInput, Prisma.UserUncheckedCreateWithoutTransactionImportsInput>
+}
+
+export type UserUpsertWithoutTransactionImportsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutTransactionImportsInput, Prisma.UserUncheckedUpdateWithoutTransactionImportsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutTransactionImportsInput, Prisma.UserUncheckedCreateWithoutTransactionImportsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutTransactionImportsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutTransactionImportsInput, Prisma.UserUncheckedUpdateWithoutTransactionImportsInput>
+}
+
+export type UserUpdateWithoutTransactionImportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  ownedPartners?: Prisma.PartnerUpdateManyWithoutOwnerNestedInput
+  receivedPartnerLinks?: Prisma.PartnerUserLinkUpdateManyWithoutLinkedUserNestedInput
+  buckets?: Prisma.BucketUpdateManyWithoutOwnerNestedInput
+  bookingAccounts?: Prisma.BookingAccountUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutTransactionImportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  ownedPartners?: Prisma.PartnerUncheckedUpdateManyWithoutOwnerNestedInput
+  receivedPartnerLinks?: Prisma.PartnerUserLinkUncheckedUpdateManyWithoutLinkedUserNestedInput
+  buckets?: Prisma.BucketUncheckedUpdateManyWithoutOwnerNestedInput
+  bookingAccounts?: Prisma.BookingAccountUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 
@@ -1104,6 +1236,7 @@ export type UserCountOutputType = {
   receivedPartnerLinks: number
   buckets: number
   bookingAccounts: number
+  transactionImports: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1113,6 +1246,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   receivedPartnerLinks?: boolean | UserCountOutputTypeCountReceivedPartnerLinksArgs
   buckets?: boolean | UserCountOutputTypeCountBucketsArgs
   bookingAccounts?: boolean | UserCountOutputTypeCountBookingAccountsArgs
+  transactionImports?: boolean | UserCountOutputTypeCountTransactionImportsArgs
 }
 
 /**
@@ -1167,6 +1301,13 @@ export type UserCountOutputTypeCountBookingAccountsArgs<ExtArgs extends runtime.
   where?: Prisma.BookingAccountWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountTransactionImportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TransactionImportWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1184,6 +1325,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   receivedPartnerLinks?: boolean | Prisma.User$receivedPartnerLinksArgs<ExtArgs>
   buckets?: boolean | Prisma.User$bucketsArgs<ExtArgs>
   bookingAccounts?: boolean | Prisma.User$bookingAccountsArgs<ExtArgs>
+  transactionImports?: boolean | Prisma.User$transactionImportsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1231,6 +1373,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   receivedPartnerLinks?: boolean | Prisma.User$receivedPartnerLinksArgs<ExtArgs>
   buckets?: boolean | Prisma.User$bucketsArgs<ExtArgs>
   bookingAccounts?: boolean | Prisma.User$bookingAccountsArgs<ExtArgs>
+  transactionImports?: boolean | Prisma.User$transactionImportsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1245,6 +1388,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     receivedPartnerLinks: Prisma.$PartnerUserLinkPayload<ExtArgs>[]
     buckets: Prisma.$BucketPayload<ExtArgs>[]
     bookingAccounts: Prisma.$BookingAccountPayload<ExtArgs>[]
+    transactionImports: Prisma.$TransactionImportPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1656,6 +1800,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   receivedPartnerLinks<T extends Prisma.User$receivedPartnerLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$receivedPartnerLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PartnerUserLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   buckets<T extends Prisma.User$bucketsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$bucketsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BucketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bookingAccounts<T extends Prisma.User$bookingAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$bookingAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  transactionImports<T extends Prisma.User$transactionImportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$transactionImportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TransactionImportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2228,6 +2373,30 @@ export type User$bookingAccountsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.BookingAccountScalarFieldEnum | Prisma.BookingAccountScalarFieldEnum[]
+}
+
+/**
+ * User.transactionImports
+ */
+export type User$transactionImportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TransactionImport
+   */
+  select?: Prisma.TransactionImportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TransactionImport
+   */
+  omit?: Prisma.TransactionImportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TransactionImportInclude<ExtArgs> | null
+  where?: Prisma.TransactionImportWhereInput
+  orderBy?: Prisma.TransactionImportOrderByWithRelationInput | Prisma.TransactionImportOrderByWithRelationInput[]
+  cursor?: Prisma.TransactionImportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TransactionImportScalarFieldEnum | Prisma.TransactionImportScalarFieldEnum[]
 }
 
 /**

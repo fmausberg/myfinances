@@ -35,6 +35,7 @@ export default async function BucketsPage() {
             <Link href="/">Mein Konto</Link><Link href="/partners">Partner</Link>
             <Link href="/booking-accounts">Buchungskonten</Link>
             <Link href="/buckets" aria-current="page" className="font-semibold text-emerald-700">Buckets</Link>
+            <Link href="/imports">Import</Link>
             <SignOutButton />
           </nav>
         </header>

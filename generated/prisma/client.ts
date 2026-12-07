@@ -96,3 +96,8 @@ export type BookingAccount = Prisma.BookingAccountModel
  * 
  */
 export type Transaction = Prisma.TransactionModel
+/**
+ * Model TransactionImport
+ * 
+ */
+export type TransactionImport = Prisma.TransactionImportModel

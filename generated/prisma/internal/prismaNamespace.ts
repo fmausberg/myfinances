@@ -407,7 +407,8 @@ export const ModelName = {
   Bucket: 'Bucket',
   BookingAccountTemplate: 'BookingAccountTemplate',
   BookingAccount: 'BookingAccount',
-  Transaction: 'Transaction'
+  Transaction: 'Transaction',
+  TransactionImport: 'TransactionImport'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -423,7 +424,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "rateLimit" | "partner" | "partnerUserLink" | "bucket" | "bookingAccountTemplate" | "bookingAccount" | "transaction"
+    modelProps: "user" | "session" | "account" | "verification" | "rateLimit" | "partner" | "partnerUserLink" | "bucket" | "bookingAccountTemplate" | "bookingAccount" | "transaction" | "transactionImport"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1241,6 +1242,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    TransactionImport: {
+      payload: Prisma.$TransactionImportPayload<ExtArgs>
+      fields: Prisma.TransactionImportFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TransactionImportFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TransactionImportFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>
+        }
+        findFirst: {
+          args: Prisma.TransactionImportFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TransactionImportFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>
+        }
+        findMany: {
+          args: Prisma.TransactionImportFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>[]
+        }
+        create: {
+          args: Prisma.TransactionImportCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>
+        }
+        createMany: {
+          args: Prisma.TransactionImportCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TransactionImportCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>[]
+        }
+        delete: {
+          args: Prisma.TransactionImportDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>
+        }
+        update: {
+          args: Prisma.TransactionImportUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>
+        }
+        deleteMany: {
+          args: Prisma.TransactionImportDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TransactionImportUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TransactionImportUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>[]
+        }
+        upsert: {
+          args: Prisma.TransactionImportUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TransactionImportPayload>
+        }
+        aggregate: {
+          args: Prisma.TransactionImportAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTransactionImport>
+        }
+        groupBy: {
+          args: Prisma.TransactionImportGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TransactionImportGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TransactionImportCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TransactionImportCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1453,11 +1528,35 @@ export const TransactionScalarFieldEnum = {
   reference: 'reference',
   source: 'source',
   externalId: 'externalId',
+  importId: 'importId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
+
+
+export const TransactionImportScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  ownerId: 'ownerId',
+  bucketId: 'bucketId',
+  fileName: 'fileName',
+  fileSize: 'fileSize',
+  encoding: 'encoding',
+  content: 'content',
+  status: 'status',
+  mapping: 'mapping',
+  importedCount: 'importedCount',
+  duplicateCount: 'duplicateCount',
+  errorCount: 'errorCount',
+  issues: 'issues',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TransactionImportScalarFieldEnum = (typeof TransactionImportScalarFieldEnum)[keyof typeof TransactionImportScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1669,6 +1768,20 @@ export type ListEnumTransactionSourceFieldRefInput<$PrismaModel> = FieldRefInput
 
 
 /**
+ * Reference to a field of type 'TransactionImportStatus'
+ */
+export type EnumTransactionImportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TransactionImportStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'TransactionImportStatus[]'
+ */
+export type ListEnumTransactionImportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TransactionImportStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -1843,6 +1956,7 @@ export type GlobalOmitConfig = {
   bookingAccountTemplate?: Prisma.BookingAccountTemplateOmit
   bookingAccount?: Prisma.BookingAccountOmit
   transaction?: Prisma.TransactionOmit
+  transactionImport?: Prisma.TransactionImportOmit
 }
 
 /* Types for Logging */

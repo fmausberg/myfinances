@@ -61,7 +61,8 @@ export const ModelName = {
   Bucket: 'Bucket',
   BookingAccountTemplate: 'BookingAccountTemplate',
   BookingAccount: 'BookingAccount',
-  Transaction: 'Transaction'
+  Transaction: 'Transaction',
+  TransactionImport: 'TransactionImport'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -253,11 +254,35 @@ export const TransactionScalarFieldEnum = {
   reference: 'reference',
   source: 'source',
   externalId: 'externalId',
+  importId: 'importId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
+
+
+export const TransactionImportScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  ownerId: 'ownerId',
+  bucketId: 'bucketId',
+  fileName: 'fileName',
+  fileSize: 'fileSize',
+  encoding: 'encoding',
+  content: 'content',
+  status: 'status',
+  mapping: 'mapping',
+  importedCount: 'importedCount',
+  duplicateCount: 'duplicateCount',
+  errorCount: 'errorCount',
+  issues: 'issues',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TransactionImportScalarFieldEnum = (typeof TransactionImportScalarFieldEnum)[keyof typeof TransactionImportScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -57,3 +57,11 @@ export const TransactionSource = {
 } as const
 
 export type TransactionSource = (typeof TransactionSource)[keyof typeof TransactionSource]
+
+
+export const TransactionImportStatus = {
+  PENDING: 'PENDING',
+  COMPLETED: 'COMPLETED'
+} as const
+
+export type TransactionImportStatus = (typeof TransactionImportStatus)[keyof typeof TransactionImportStatus]

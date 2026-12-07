@@ -72,6 +72,14 @@ Deletion explicitly confirms removal of the bucket AND its personal account (als
 
 There are currently no financial-entry, booking, or balance models. No balances are displayed, and no such models were added. Before introducing financial entries, add dependency checks in the bucket service to block currency changes and deletion when entries exist; do not add cascading deletion of financial history.
 
+## CSV import
+
+`/imports` uploads a bank export (`.csv`/`.txt`, max. 5 MB) for a chosen active bucket; buckets also link to it directly. The upload is stored immediately as a `TransactionImport` with status `PENDING`, including the decoded file content (UTF-8, falling back to Windows-1252), so the mapping can be done or resumed later and every row remains traceable.
+
+`/imports/[id]` detects delimiter, header row (metadata lines above the table are skipped), date format, and decimal separator, and suggests a column mapping from common German/English header names. If the bucket's last completed import had the identical header row, its mapping is reused. Required: amount plus booking date or value date (value date alone is also used as booking date). Optional: counterparty name, description, reference, and bank transaction ID. One file column may be assigned to several fields (e.g. PayPal's single date as booking and value date, or its note as description and reference). A sign-inversion option covers exports where expenses are positive. The live preview of the first ten rows uses the same parser (`lib/csv-import.ts`) as the server import.
+
+Executing an import re-validates the mapping on the server, imports all valid rows, and skips invalid ones. Duplicates are detected via `externalId` (unique per bucket): the bank's transaction ID if mapped, otherwise a `fp:` fingerprint of dates, amount, counterparty, description, reference, and the occurrence number within the file, so overlapping exports are recognized while identical bookings in one file stay separate. Every skipped row (error or duplicate) is stored with line number, reason, and raw values and listed on the result page. The raw row is kept in `Transaction.importData`. A status claim in the same database transaction prevents double execution. Deleting an import discards a pending upload or undoes a completed one by deleting exactly its transactions.
+
 ## Deployment and validation
 
 Set the three environment variables for the deployment, use an HTTPS `BETTER_AUTH_URL`, run `npm run db:deploy`, then `npm run build` and `npm start`. Keep the secret stable across instances. Better Auth uses secure cookies in production. Configure your trusted reverse proxy to overwrite client IP headers so rate limits cannot be bypassed by spoofing headers.
@@ -80,5 +88,7 @@ Do not run tests, lint checks, or builds after changes unless explicitly request
 With the app running, `npm run test:auth` tests registration, password hashing, duplicate/invalid credentials, session protection, origin rejection, rate limiting, and logout against the configured database; it removes its own test user afterward. Run only against a development/test database.
 
 `npm run test:buckets` runs database integration checks for both creation modes, independent positions, permissions, invalid inputs, foreign ownership, editing/archiving, deletion, and concurrent account assignment. It creates isolated fixture users/accounts/templates and removes them afterward; use a development/test database.
+
+`npm run test:imports` checks CSV parsing (quotes, metadata blocks, amounts, dates, encodings, mapping validation) and the import lifecycle against the database: ownership, error/duplicate reporting, re-import, fingerprint deduplication, concurrent execution, and undo. It removes its fixtures afterward.
 
 Integration follows the [Better Auth Prisma adapter](https://better-auth.com/docs/adapters/prisma) and [Next.js integration](https://better-auth.com/docs/integrations/next) documentation.
