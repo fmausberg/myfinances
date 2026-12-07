@@ -48,7 +48,7 @@ Template codes remain unique, circular parent relationships are rejected in a se
 
 ### Standard chart of accounts (seed)
 
-The default templates live in `prisma/seed-data/booking-account-templates.ts`. `npm run db:seed` (`prisma/seed.ts`) inserts them only when the template table is empty; once any template exists (archived ones included), the seed does nothing and the admin UI is the source of truth. The Docker `migrate` image runs `prisma migrate deploy` followed by the seed, so a fresh deployment starts with the standard chart. Personal accounts such as individual banks are not templates and are not seeded.
+The default templates live in `prisma/seed-data/booking-account-templates.ts`. `npm run db:seed` (`prisma/seed.ts`) inserts them only when the template table is empty; once any template exists (archived ones included), the seed does nothing and the admin UI is the source of truth. The Docker `migrate` image runs `prisma migrate deploy` followed by the seed, so a fresh deployment starts with the standard chart. Databases that existed before the seed are covered too: when any user initializes their booking account tree while the template table is still empty, the same insert logic (`lib/standard-chart-of-accounts.ts`) runs first, in the same serializable transaction. Personal accounts such as individual banks are not templates and are not seeded.
 
 The internal template code is not exposed in the UI or sent to the client. Each create/update assigns it from the trimmed name on the server; duplicate names are reported as a name conflict.
 

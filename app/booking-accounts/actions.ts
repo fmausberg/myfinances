@@ -8,9 +8,12 @@ import type { ActionResult } from "@/lib/action-result";
 import { accountTreeSelect } from "@/lib/booking-account-data";
 import { allowsAccountChildren, isAccountDescendant } from "@/lib/booking-account-policy";
 import { nextPosition } from "@/lib/list-position";
+import { seedStandardTemplatesIfEmpty } from "@/lib/standard-chart-of-accounts";
 
 const path = "/booking-accounts";
 const transactionOptions = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 } as const;
+// Initialization may first insert the whole standard chart, then copy it.
+const initializeTransactionOptions = { ...transactionOptions, timeout: 60000 } as const;
 
 function failure(error: unknown): ActionResult {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -30,6 +33,9 @@ export async function initializeBookingAccounts(): Promise<ActionResult> {
       if (await tx.bookingAccount.count({ where: { ownerId: user.id } })) {
         return { success: true };
       }
+      // A database without any templates (e.g. deployed before the seed existed)
+      // gets the standard chart first; existing templates are never touched.
+      await seedStandardTemplatesIfEmpty(tx);
       const templates = await tx.bookingAccountTemplate.findMany({
         orderBy: [{ position: "asc" }, { number: "asc" }],
       });
@@ -80,7 +86,7 @@ export async function initializeBookingAccounts(): Promise<ActionResult> {
         accountIds.set(template.id, account.id);
       }
       return { success: true };
-    }, transactionOptions);
+    }, initializeTransactionOptions);
     if (result.error) return result;
   } catch (error) {
     return failure(error);

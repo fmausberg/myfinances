@@ -22,6 +22,8 @@ RUN BETTER_AUTH_SECRET=build-only-placeholder-not-a-real-secret-000 \
 
 # Dedicated image for schema deployment; never run dev migrations on the server.
 FROM dependencies AS migrate
+# prisma/seed.ts shares its insert logic with the app.
+COPY lib/standard-chart-of-accounts.ts ./lib/
 USER node
 # The seed only fills an empty template table, so it is safe on every deploy.
 CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && ./node_modules/.bin/prisma db seed"]
