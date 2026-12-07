@@ -23,7 +23,8 @@ RUN BETTER_AUTH_SECRET=build-only-placeholder-not-a-real-secret-000 \
 # Dedicated image for schema deployment; never run dev migrations on the server.
 FROM dependencies AS migrate
 USER node
-CMD ["./node_modules/.bin/prisma", "migrate", "deploy"]
+# The seed only fills an empty template table, so it is safe on every deploy.
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && ./node_modules/.bin/prisma db seed"]
 
 FROM base AS runner
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0

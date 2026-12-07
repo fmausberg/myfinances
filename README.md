@@ -46,6 +46,10 @@ Registration assigns `USER`, and the role field cannot be supplied through publi
 
 Template codes remain unique, circular parent relationships are rejected in a serializable transaction, and database restrictions prevent deleting referenced templates. Such templates can be archived instead. Template changes do not rewrite existing user booking accounts.
 
+### Standard chart of accounts (seed)
+
+The default templates live in `prisma/seed-data/booking-account-templates.ts`. `npm run db:seed` (`prisma/seed.ts`) inserts them only when the template table is empty; once any template exists (archived ones included), the seed does nothing and the admin UI is the source of truth. The Docker `migrate` image runs `prisma migrate deploy` followed by the seed, so a fresh deployment starts with the standard chart. Personal accounts such as individual banks are not templates and are not seeded.
+
 The internal template code is not exposed in the UI or sent to the client. Each create/update assigns it from the trimmed name on the server; duplicate names are reported as a name conflict.
 
 Templates expose `position` in the create/edit form (default `0`, validated as a PostgreSQL signed integer). Both the table and parent selector preserve statement/type grouping and parent-child hierarchy, ordering siblings by ascending position, then number.

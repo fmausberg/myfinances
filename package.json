@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
+    "db:seed": "prisma db seed",
     "typecheck": "next typegen && tsc --noEmit",
     "test:auth": "node scripts/test-auth.mjs",
     "test:buckets": "node --conditions=react-server --import tsx --test scripts/buckets.test.ts",
