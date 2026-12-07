@@ -123,7 +123,7 @@ export function AccountManager({ accounts }: { accounts: AccountTreeItem[] }) {
   }
   return (
     <>
-      <h1 className="mt-12 text-3xl font-semibold">Meine Buchungskonten</h1>
+      <h1 className="text-3xl font-semibold">Meine Buchungskonten</h1>
       <p className="mt-2 text-slate-600">Dein persönlicher Kontenbaum, gegliedert nach Bilanz und Erfolgsrechnung.</p>
       {error && <p role="alert" className="mt-5 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-5 text-sm text-emerald-700">{notice}</p>}

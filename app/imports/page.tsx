@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { SignOutButton } from "@/components/sign-out-button";
 import { UploadForm } from "./upload-form";
 
 export const metadata: Metadata = { title: "CSV-Import | My Finances" };
@@ -33,16 +32,7 @@ export default async function ImportsPage({ searchParams }: PageProps<"/imports"
   return (
     <main className="flex-1 bg-slate-50 px-6 py-10 text-slate-900">
       <div className="mx-auto max-w-5xl">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="text-xl font-bold tracking-tight">My Finances</Link>
-          <nav aria-label="Hauptnavigation" className="flex flex-wrap items-center gap-5 text-sm">
-            <Link href="/">Mein Konto</Link><Link href="/partners">Partner</Link>
-            <Link href="/booking-accounts">Buchungskonten</Link><Link href="/buckets">Buckets</Link>
-            <Link href="/imports" aria-current="page" className="font-semibold text-emerald-700">Import</Link>
-            <SignOutButton />
-          </nav>
-        </header>
-        <div className="mt-12">
+        <div>
           <h1 className="text-3xl font-semibold">CSV-Import</h1>
           <p className="mt-2 text-slate-600">Lade einen Umsatz-Export deiner Bank hoch, ordne die Spalten zu und übernimm die Buchungen in einen Bucket.</p>
         </div>

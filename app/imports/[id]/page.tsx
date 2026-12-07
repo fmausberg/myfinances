@@ -9,7 +9,6 @@ import {
   type CsvMapping, type ImportIssue,
 } from "@/lib/csv-import";
 import type { StoredMapping } from "@/lib/transaction-import-service";
-import { SignOutButton } from "@/components/sign-out-button";
 import { ImportWizard } from "./import-wizard";
 import { DeleteImportButton } from "./delete-import-button";
 
@@ -111,16 +110,7 @@ export default async function ImportPage({ params }: PageProps<"/imports/[id]">)
   return (
     <main className="flex-1 bg-slate-50 px-6 py-10 text-slate-900">
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="text-xl font-bold tracking-tight">My Finances</Link>
-          <nav aria-label="Hauptnavigation" className="flex flex-wrap items-center gap-5 text-sm">
-            <Link href="/">Mein Konto</Link><Link href="/partners">Partner</Link>
-            <Link href="/booking-accounts">Buchungskonten</Link><Link href="/buckets">Buckets</Link>
-            <Link href="/imports" aria-current="page" className="font-semibold text-emerald-700">Import</Link>
-            <SignOutButton />
-          </nav>
-        </header>
-        <div className="mt-12 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <Link href="/imports" className="text-sm text-emerald-700 hover:underline">← Alle Importe</Link>
             <h1 className="mt-2 break-all text-3xl font-semibold">{record.fileName}</h1>

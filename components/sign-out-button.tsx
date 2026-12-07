@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { NavigationIcon } from "./navigation-icon";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -17,10 +18,13 @@ export function SignOutButton() {
       router.replace("/login");
       router.refresh();
     } catch {
-      setError("Unable to log out. Please try again.");
+      setError("Abmelden fehlgeschlagen. Bitte versuche es erneut.");
     } finally {
       setPending(false);
     }
   }
-  return <div><button onClick={signOut} disabled={pending} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-50">{pending ? "Logging out…" : "Log out"}</button>{error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}</div>;
+  return <>
+    <button type="button" onClick={signOut} disabled={pending} aria-label="Abmelden" title={error || "Abmelden"} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-emerald-700 disabled:opacity-50"><NavigationIcon name="logout" /></button>
+    {error && <p role="alert" className="sr-only">{error}</p>}
+  </>;
 }
