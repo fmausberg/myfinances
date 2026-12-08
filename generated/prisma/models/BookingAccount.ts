@@ -289,6 +289,7 @@ export type BookingAccountWhereInput = {
   parent?: Prisma.XOR<Prisma.BookingAccountNullableScalarRelationFilter, Prisma.BookingAccountWhereInput> | null
   children?: Prisma.BookingAccountListRelationFilter
   bucket?: Prisma.XOR<Prisma.BucketNullableScalarRelationFilter, Prisma.BucketWhereInput> | null
+  journalLines?: Prisma.JournalLineListRelationFilter
 }
 
 export type BookingAccountOrderByWithRelationInput = {
@@ -310,6 +311,7 @@ export type BookingAccountOrderByWithRelationInput = {
   parent?: Prisma.BookingAccountOrderByWithRelationInput
   children?: Prisma.BookingAccountOrderByRelationAggregateInput
   bucket?: Prisma.BucketOrderByWithRelationInput
+  journalLines?: Prisma.JournalLineOrderByRelationAggregateInput
 }
 
 export type BookingAccountWhereUniqueInput = Prisma.AtLeast<{
@@ -335,6 +337,7 @@ export type BookingAccountWhereUniqueInput = Prisma.AtLeast<{
   parent?: Prisma.XOR<Prisma.BookingAccountNullableScalarRelationFilter, Prisma.BookingAccountWhereInput> | null
   children?: Prisma.BookingAccountListRelationFilter
   bucket?: Prisma.XOR<Prisma.BucketNullableScalarRelationFilter, Prisma.BucketWhereInput> | null
+  journalLines?: Prisma.JournalLineListRelationFilter
 }, "id" | "number" | "ownerId_templateId">
 
 export type BookingAccountOrderByWithAggregationInput = {
@@ -393,6 +396,7 @@ export type BookingAccountCreateInput = {
   parent?: Prisma.BookingAccountCreateNestedOneWithoutChildrenInput
   children?: Prisma.BookingAccountCreateNestedManyWithoutParentInput
   bucket?: Prisma.BucketCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountUncheckedCreateInput = {
@@ -411,6 +415,7 @@ export type BookingAccountUncheckedCreateInput = {
   updatedAt?: Date | string
   children?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutParentInput
   bucket?: Prisma.BucketUncheckedCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountUpdateInput = {
@@ -428,6 +433,7 @@ export type BookingAccountUpdateInput = {
   parent?: Prisma.BookingAccountUpdateOneWithoutChildrenNestedInput
   children?: Prisma.BookingAccountUpdateManyWithoutParentNestedInput
   bucket?: Prisma.BucketUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateInput = {
@@ -446,6 +452,7 @@ export type BookingAccountUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.BookingAccountUncheckedUpdateManyWithoutParentNestedInput
   bucket?: Prisma.BucketUncheckedUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountCreateManyInput = {
@@ -731,6 +738,20 @@ export type BookingAccountUncheckedUpdateManyWithoutParentNestedInput = {
   deleteMany?: Prisma.BookingAccountScalarWhereInput | Prisma.BookingAccountScalarWhereInput[]
 }
 
+export type BookingAccountCreateNestedOneWithoutJournalLinesInput = {
+  create?: Prisma.XOR<Prisma.BookingAccountCreateWithoutJournalLinesInput, Prisma.BookingAccountUncheckedCreateWithoutJournalLinesInput>
+  connectOrCreate?: Prisma.BookingAccountCreateOrConnectWithoutJournalLinesInput
+  connect?: Prisma.BookingAccountWhereUniqueInput
+}
+
+export type BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingAccountCreateWithoutJournalLinesInput, Prisma.BookingAccountUncheckedCreateWithoutJournalLinesInput>
+  connectOrCreate?: Prisma.BookingAccountCreateOrConnectWithoutJournalLinesInput
+  upsert?: Prisma.BookingAccountUpsertWithoutJournalLinesInput
+  connect?: Prisma.BookingAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookingAccountUpdateToOneWithWhereWithoutJournalLinesInput, Prisma.BookingAccountUpdateWithoutJournalLinesInput>, Prisma.BookingAccountUncheckedUpdateWithoutJournalLinesInput>
+}
+
 export type BookingAccountCreateWithoutOwnerInput = {
   id?: string
   number?: number
@@ -746,6 +767,7 @@ export type BookingAccountCreateWithoutOwnerInput = {
   parent?: Prisma.BookingAccountCreateNestedOneWithoutChildrenInput
   children?: Prisma.BookingAccountCreateNestedManyWithoutParentInput
   bucket?: Prisma.BucketCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountUncheckedCreateWithoutOwnerInput = {
@@ -763,6 +785,7 @@ export type BookingAccountUncheckedCreateWithoutOwnerInput = {
   updatedAt?: Date | string
   children?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutParentInput
   bucket?: Prisma.BucketUncheckedCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountCreateOrConnectWithoutOwnerInput = {
@@ -825,6 +848,7 @@ export type BookingAccountCreateWithoutBucketInput = {
   template?: Prisma.BookingAccountTemplateCreateNestedOneWithoutBookingAccountsInput
   parent?: Prisma.BookingAccountCreateNestedOneWithoutChildrenInput
   children?: Prisma.BookingAccountCreateNestedManyWithoutParentInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountUncheckedCreateWithoutBucketInput = {
@@ -842,6 +866,7 @@ export type BookingAccountUncheckedCreateWithoutBucketInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   children?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutParentInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountCreateOrConnectWithoutBucketInput = {
@@ -874,6 +899,7 @@ export type BookingAccountUpdateWithoutBucketInput = {
   template?: Prisma.BookingAccountTemplateUpdateOneWithoutBookingAccountsNestedInput
   parent?: Prisma.BookingAccountUpdateOneWithoutChildrenNestedInput
   children?: Prisma.BookingAccountUpdateManyWithoutParentNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateWithoutBucketInput = {
@@ -891,6 +917,7 @@ export type BookingAccountUncheckedUpdateWithoutBucketInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.BookingAccountUncheckedUpdateManyWithoutParentNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountCreateWithoutTemplateInput = {
@@ -908,6 +935,7 @@ export type BookingAccountCreateWithoutTemplateInput = {
   parent?: Prisma.BookingAccountCreateNestedOneWithoutChildrenInput
   children?: Prisma.BookingAccountCreateNestedManyWithoutParentInput
   bucket?: Prisma.BucketCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountUncheckedCreateWithoutTemplateInput = {
@@ -925,6 +953,7 @@ export type BookingAccountUncheckedCreateWithoutTemplateInput = {
   updatedAt?: Date | string
   children?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutParentInput
   bucket?: Prisma.BucketUncheckedCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountCreateOrConnectWithoutTemplateInput = {
@@ -968,6 +997,7 @@ export type BookingAccountCreateWithoutChildrenInput = {
   template?: Prisma.BookingAccountTemplateCreateNestedOneWithoutBookingAccountsInput
   parent?: Prisma.BookingAccountCreateNestedOneWithoutChildrenInput
   bucket?: Prisma.BucketCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountUncheckedCreateWithoutChildrenInput = {
@@ -985,6 +1015,7 @@ export type BookingAccountUncheckedCreateWithoutChildrenInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   bucket?: Prisma.BucketUncheckedCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountCreateOrConnectWithoutChildrenInput = {
@@ -1007,6 +1038,7 @@ export type BookingAccountCreateWithoutParentInput = {
   template?: Prisma.BookingAccountTemplateCreateNestedOneWithoutBookingAccountsInput
   children?: Prisma.BookingAccountCreateNestedManyWithoutParentInput
   bucket?: Prisma.BucketCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountUncheckedCreateWithoutParentInput = {
@@ -1024,6 +1056,7 @@ export type BookingAccountUncheckedCreateWithoutParentInput = {
   updatedAt?: Date | string
   children?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutParentInput
   bucket?: Prisma.BucketUncheckedCreateNestedOneWithoutBookingAccountInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutBookingAccountInput
 }
 
 export type BookingAccountCreateOrConnectWithoutParentInput = {
@@ -1061,6 +1094,7 @@ export type BookingAccountUpdateWithoutChildrenInput = {
   template?: Prisma.BookingAccountTemplateUpdateOneWithoutBookingAccountsNestedInput
   parent?: Prisma.BookingAccountUpdateOneWithoutChildrenNestedInput
   bucket?: Prisma.BucketUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateWithoutChildrenInput = {
@@ -1078,6 +1112,7 @@ export type BookingAccountUncheckedUpdateWithoutChildrenInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   bucket?: Prisma.BucketUncheckedUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUpsertWithWhereUniqueWithoutParentInput = {
@@ -1094,6 +1129,93 @@ export type BookingAccountUpdateWithWhereUniqueWithoutParentInput = {
 export type BookingAccountUpdateManyWithWhereWithoutParentInput = {
   where: Prisma.BookingAccountScalarWhereInput
   data: Prisma.XOR<Prisma.BookingAccountUpdateManyMutationInput, Prisma.BookingAccountUncheckedUpdateManyWithoutParentInput>
+}
+
+export type BookingAccountCreateWithoutJournalLinesInput = {
+  id?: string
+  number?: number
+  name: string
+  type: $Enums.BookingAccountType
+  description?: string | null
+  isArchived?: boolean
+  isPostable?: boolean
+  position?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutBookingAccountsInput
+  template?: Prisma.BookingAccountTemplateCreateNestedOneWithoutBookingAccountsInput
+  parent?: Prisma.BookingAccountCreateNestedOneWithoutChildrenInput
+  children?: Prisma.BookingAccountCreateNestedManyWithoutParentInput
+  bucket?: Prisma.BucketCreateNestedOneWithoutBookingAccountInput
+}
+
+export type BookingAccountUncheckedCreateWithoutJournalLinesInput = {
+  id?: string
+  number?: number
+  name: string
+  type: $Enums.BookingAccountType
+  description?: string | null
+  isArchived?: boolean
+  isPostable?: boolean
+  position?: number
+  ownerId: string
+  templateId?: string | null
+  parentId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  children?: Prisma.BookingAccountUncheckedCreateNestedManyWithoutParentInput
+  bucket?: Prisma.BucketUncheckedCreateNestedOneWithoutBookingAccountInput
+}
+
+export type BookingAccountCreateOrConnectWithoutJournalLinesInput = {
+  where: Prisma.BookingAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookingAccountCreateWithoutJournalLinesInput, Prisma.BookingAccountUncheckedCreateWithoutJournalLinesInput>
+}
+
+export type BookingAccountUpsertWithoutJournalLinesInput = {
+  update: Prisma.XOR<Prisma.BookingAccountUpdateWithoutJournalLinesInput, Prisma.BookingAccountUncheckedUpdateWithoutJournalLinesInput>
+  create: Prisma.XOR<Prisma.BookingAccountCreateWithoutJournalLinesInput, Prisma.BookingAccountUncheckedCreateWithoutJournalLinesInput>
+  where?: Prisma.BookingAccountWhereInput
+}
+
+export type BookingAccountUpdateToOneWithWhereWithoutJournalLinesInput = {
+  where?: Prisma.BookingAccountWhereInput
+  data: Prisma.XOR<Prisma.BookingAccountUpdateWithoutJournalLinesInput, Prisma.BookingAccountUncheckedUpdateWithoutJournalLinesInput>
+}
+
+export type BookingAccountUpdateWithoutJournalLinesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumBookingAccountTypeFieldUpdateOperationsInput | $Enums.BookingAccountType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPostable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutBookingAccountsNestedInput
+  template?: Prisma.BookingAccountTemplateUpdateOneWithoutBookingAccountsNestedInput
+  parent?: Prisma.BookingAccountUpdateOneWithoutChildrenNestedInput
+  children?: Prisma.BookingAccountUpdateManyWithoutParentNestedInput
+  bucket?: Prisma.BucketUpdateOneWithoutBookingAccountNestedInput
+}
+
+export type BookingAccountUncheckedUpdateWithoutJournalLinesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumBookingAccountTypeFieldUpdateOperationsInput | $Enums.BookingAccountType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPostable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  children?: Prisma.BookingAccountUncheckedUpdateManyWithoutParentNestedInput
+  bucket?: Prisma.BucketUncheckedUpdateOneWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountCreateManyOwnerInput = {
@@ -1125,6 +1247,7 @@ export type BookingAccountUpdateWithoutOwnerInput = {
   parent?: Prisma.BookingAccountUpdateOneWithoutChildrenNestedInput
   children?: Prisma.BookingAccountUpdateManyWithoutParentNestedInput
   bucket?: Prisma.BucketUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateWithoutOwnerInput = {
@@ -1142,6 +1265,7 @@ export type BookingAccountUncheckedUpdateWithoutOwnerInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.BookingAccountUncheckedUpdateManyWithoutParentNestedInput
   bucket?: Prisma.BucketUncheckedUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateManyWithoutOwnerInput = {
@@ -1188,6 +1312,7 @@ export type BookingAccountUpdateWithoutTemplateInput = {
   parent?: Prisma.BookingAccountUpdateOneWithoutChildrenNestedInput
   children?: Prisma.BookingAccountUpdateManyWithoutParentNestedInput
   bucket?: Prisma.BucketUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateWithoutTemplateInput = {
@@ -1205,6 +1330,7 @@ export type BookingAccountUncheckedUpdateWithoutTemplateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.BookingAccountUncheckedUpdateManyWithoutParentNestedInput
   bucket?: Prisma.BucketUncheckedUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateManyWithoutTemplateInput = {
@@ -1251,6 +1377,7 @@ export type BookingAccountUpdateWithoutParentInput = {
   template?: Prisma.BookingAccountTemplateUpdateOneWithoutBookingAccountsNestedInput
   children?: Prisma.BookingAccountUpdateManyWithoutParentNestedInput
   bucket?: Prisma.BucketUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateWithoutParentInput = {
@@ -1268,6 +1395,7 @@ export type BookingAccountUncheckedUpdateWithoutParentInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.BookingAccountUncheckedUpdateManyWithoutParentNestedInput
   bucket?: Prisma.BucketUncheckedUpdateOneWithoutBookingAccountNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutBookingAccountNestedInput
 }
 
 export type BookingAccountUncheckedUpdateManyWithoutParentInput = {
@@ -1292,10 +1420,12 @@ export type BookingAccountUncheckedUpdateManyWithoutParentInput = {
 
 export type BookingAccountCountOutputType = {
   children: number
+  journalLines: number
 }
 
 export type BookingAccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   children?: boolean | BookingAccountCountOutputTypeCountChildrenArgs
+  journalLines?: boolean | BookingAccountCountOutputTypeCountJournalLinesArgs
 }
 
 /**
@@ -1313,6 +1443,13 @@ export type BookingAccountCountOutputTypeDefaultArgs<ExtArgs extends runtime.Typ
  */
 export type BookingAccountCountOutputTypeCountChildrenArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.BookingAccountWhereInput
+}
+
+/**
+ * BookingAccountCountOutputType without action
+ */
+export type BookingAccountCountOutputTypeCountJournalLinesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.JournalLineWhereInput
 }
 
 
@@ -1335,6 +1472,7 @@ export type BookingAccountSelect<ExtArgs extends runtime.Types.Extensions.Intern
   parent?: boolean | Prisma.BookingAccount$parentArgs<ExtArgs>
   children?: boolean | Prisma.BookingAccount$childrenArgs<ExtArgs>
   bucket?: boolean | Prisma.BookingAccount$bucketArgs<ExtArgs>
+  journalLines?: boolean | Prisma.BookingAccount$journalLinesArgs<ExtArgs>
   _count?: boolean | Prisma.BookingAccountCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["bookingAccount"]>
 
@@ -1399,6 +1537,7 @@ export type BookingAccountInclude<ExtArgs extends runtime.Types.Extensions.Inter
   parent?: boolean | Prisma.BookingAccount$parentArgs<ExtArgs>
   children?: boolean | Prisma.BookingAccount$childrenArgs<ExtArgs>
   bucket?: boolean | Prisma.BookingAccount$bucketArgs<ExtArgs>
+  journalLines?: boolean | Prisma.BookingAccount$journalLinesArgs<ExtArgs>
   _count?: boolean | Prisma.BookingAccountCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BookingAccountIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1420,6 +1559,7 @@ export type $BookingAccountPayload<ExtArgs extends runtime.Types.Extensions.Inte
     parent: Prisma.$BookingAccountPayload<ExtArgs> | null
     children: Prisma.$BookingAccountPayload<ExtArgs>[]
     bucket: Prisma.$BucketPayload<ExtArgs> | null
+    journalLines: Prisma.$JournalLinePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1834,6 +1974,7 @@ export interface Prisma__BookingAccountClient<T, Null = never, ExtArgs extends r
   parent<T extends Prisma.BookingAccount$parentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingAccount$parentArgs<ExtArgs>>): Prisma.Prisma__BookingAccountClient<runtime.Types.Result.GetResult<Prisma.$BookingAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   children<T extends Prisma.BookingAccount$childrenArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingAccount$childrenArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bucket<T extends Prisma.BookingAccount$bucketArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingAccount$bucketArgs<ExtArgs>>): Prisma.Prisma__BucketClient<runtime.Types.Result.GetResult<Prisma.$BucketPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  journalLines<T extends Prisma.BookingAccount$journalLinesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingAccount$journalLinesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2355,6 +2496,30 @@ export type BookingAccount$bucketArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   include?: Prisma.BucketInclude<ExtArgs> | null
   where?: Prisma.BucketWhereInput
+}
+
+/**
+ * BookingAccount.journalLines
+ */
+export type BookingAccount$journalLinesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the JournalLine
+   */
+  select?: Prisma.JournalLineSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the JournalLine
+   */
+  omit?: Prisma.JournalLineOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JournalLineInclude<ExtArgs> | null
+  where?: Prisma.JournalLineWhereInput
+  orderBy?: Prisma.JournalLineOrderByWithRelationInput | Prisma.JournalLineOrderByWithRelationInput[]
+  cursor?: Prisma.JournalLineWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.JournalLineScalarFieldEnum | Prisma.JournalLineScalarFieldEnum[]
 }
 
 /**

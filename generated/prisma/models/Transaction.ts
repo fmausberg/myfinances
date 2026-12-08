@@ -308,6 +308,7 @@ export type TransactionWhereInput = {
   counterparty?: Prisma.XOR<Prisma.PartnerNullableScalarRelationFilter, Prisma.PartnerWhereInput> | null
   import?: Prisma.XOR<Prisma.TransactionImportNullableScalarRelationFilter, Prisma.TransactionImportWhereInput> | null
   balanceCheckpoint?: Prisma.XOR<Prisma.BalanceCheckpointNullableScalarRelationFilter, Prisma.BalanceCheckpointWhereInput> | null
+  journal?: Prisma.XOR<Prisma.JournalNullableScalarRelationFilter, Prisma.JournalWhereInput> | null
 }
 
 export type TransactionOrderByWithRelationInput = {
@@ -331,6 +332,7 @@ export type TransactionOrderByWithRelationInput = {
   counterparty?: Prisma.PartnerOrderByWithRelationInput
   import?: Prisma.TransactionImportOrderByWithRelationInput
   balanceCheckpoint?: Prisma.BalanceCheckpointOrderByWithRelationInput
+  journal?: Prisma.JournalOrderByWithRelationInput
 }
 
 export type TransactionWhereUniqueInput = Prisma.AtLeast<{
@@ -358,6 +360,7 @@ export type TransactionWhereUniqueInput = Prisma.AtLeast<{
   counterparty?: Prisma.XOR<Prisma.PartnerNullableScalarRelationFilter, Prisma.PartnerWhereInput> | null
   import?: Prisma.XOR<Prisma.TransactionImportNullableScalarRelationFilter, Prisma.TransactionImportWhereInput> | null
   balanceCheckpoint?: Prisma.XOR<Prisma.BalanceCheckpointNullableScalarRelationFilter, Prisma.BalanceCheckpointWhereInput> | null
+  journal?: Prisma.XOR<Prisma.JournalNullableScalarRelationFilter, Prisma.JournalWhereInput> | null
 }, "id" | "number" | "bucketId_externalId">
 
 export type TransactionOrderByWithAggregationInput = {
@@ -424,6 +427,7 @@ export type TransactionCreateInput = {
   counterparty?: Prisma.PartnerCreateNestedOneWithoutTransactionsInput
   import?: Prisma.TransactionImportCreateNestedOneWithoutTransactionsInput
   balanceCheckpoint?: Prisma.BalanceCheckpointCreateNestedOneWithoutAdjustmentInput
+  journal?: Prisma.JournalCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionUncheckedCreateInput = {
@@ -444,6 +448,7 @@ export type TransactionUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
+  journal?: Prisma.JournalUncheckedCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionUpdateInput = {
@@ -463,6 +468,7 @@ export type TransactionUpdateInput = {
   counterparty?: Prisma.PartnerUpdateOneWithoutTransactionsNestedInput
   import?: Prisma.TransactionImportUpdateOneWithoutTransactionsNestedInput
   balanceCheckpoint?: Prisma.BalanceCheckpointUpdateOneWithoutAdjustmentNestedInput
+  journal?: Prisma.JournalUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionUncheckedUpdateInput = {
@@ -483,6 +489,7 @@ export type TransactionUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
+  journal?: Prisma.JournalUncheckedUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionCreateManyInput = {
@@ -621,6 +628,11 @@ export type TransactionSumOrderByAggregateInput = {
 export type TransactionScalarRelationFilter = {
   is?: Prisma.TransactionWhereInput
   isNot?: Prisma.TransactionWhereInput
+}
+
+export type TransactionNullableScalarRelationFilter = {
+  is?: Prisma.TransactionWhereInput | null
+  isNot?: Prisma.TransactionWhereInput | null
 }
 
 export type TransactionCreateNestedManyWithoutCounterpartyInput = {
@@ -775,6 +787,22 @@ export type TransactionUpdateOneRequiredWithoutBalanceCheckpointNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TransactionUpdateToOneWithWhereWithoutBalanceCheckpointInput, Prisma.TransactionUpdateWithoutBalanceCheckpointInput>, Prisma.TransactionUncheckedUpdateWithoutBalanceCheckpointInput>
 }
 
+export type TransactionCreateNestedOneWithoutJournalInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutJournalInput, Prisma.TransactionUncheckedCreateWithoutJournalInput>
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutJournalInput
+  connect?: Prisma.TransactionWhereUniqueInput
+}
+
+export type TransactionUpdateOneWithoutJournalNestedInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutJournalInput, Prisma.TransactionUncheckedCreateWithoutJournalInput>
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutJournalInput
+  upsert?: Prisma.TransactionUpsertWithoutJournalInput
+  disconnect?: Prisma.TransactionWhereInput | boolean
+  delete?: Prisma.TransactionWhereInput | boolean
+  connect?: Prisma.TransactionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TransactionUpdateToOneWithWhereWithoutJournalInput, Prisma.TransactionUpdateWithoutJournalInput>, Prisma.TransactionUncheckedUpdateWithoutJournalInput>
+}
+
 export type TransactionCreateWithoutCounterpartyInput = {
   id?: string
   number?: number
@@ -792,6 +820,7 @@ export type TransactionCreateWithoutCounterpartyInput = {
   bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
   import?: Prisma.TransactionImportCreateNestedOneWithoutTransactionsInput
   balanceCheckpoint?: Prisma.BalanceCheckpointCreateNestedOneWithoutAdjustmentInput
+  journal?: Prisma.JournalCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionUncheckedCreateWithoutCounterpartyInput = {
@@ -811,6 +840,7 @@ export type TransactionUncheckedCreateWithoutCounterpartyInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
+  journal?: Prisma.JournalUncheckedCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionCreateOrConnectWithoutCounterpartyInput = {
@@ -878,6 +908,7 @@ export type TransactionCreateWithoutBucketInput = {
   counterparty?: Prisma.PartnerCreateNestedOneWithoutTransactionsInput
   import?: Prisma.TransactionImportCreateNestedOneWithoutTransactionsInput
   balanceCheckpoint?: Prisma.BalanceCheckpointCreateNestedOneWithoutAdjustmentInput
+  journal?: Prisma.JournalCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionUncheckedCreateWithoutBucketInput = {
@@ -897,6 +928,7 @@ export type TransactionUncheckedCreateWithoutBucketInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
+  journal?: Prisma.JournalUncheckedCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionCreateOrConnectWithoutBucketInput = {
@@ -942,6 +974,7 @@ export type TransactionCreateWithoutImportInput = {
   bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
   counterparty?: Prisma.PartnerCreateNestedOneWithoutTransactionsInput
   balanceCheckpoint?: Prisma.BalanceCheckpointCreateNestedOneWithoutAdjustmentInput
+  journal?: Prisma.JournalCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionUncheckedCreateWithoutImportInput = {
@@ -961,6 +994,7 @@ export type TransactionUncheckedCreateWithoutImportInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
+  journal?: Prisma.JournalUncheckedCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionCreateOrConnectWithoutImportInput = {
@@ -1006,6 +1040,7 @@ export type TransactionCreateWithoutBalanceCheckpointInput = {
   bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
   counterparty?: Prisma.PartnerCreateNestedOneWithoutTransactionsInput
   import?: Prisma.TransactionImportCreateNestedOneWithoutTransactionsInput
+  journal?: Prisma.JournalCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionUncheckedCreateWithoutBalanceCheckpointInput = {
@@ -1025,6 +1060,7 @@ export type TransactionUncheckedCreateWithoutBalanceCheckpointInput = {
   importId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  journal?: Prisma.JournalUncheckedCreateNestedOneWithoutTransactionInput
 }
 
 export type TransactionCreateOrConnectWithoutBalanceCheckpointInput = {
@@ -1059,6 +1095,7 @@ export type TransactionUpdateWithoutBalanceCheckpointInput = {
   bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
   counterparty?: Prisma.PartnerUpdateOneWithoutTransactionsNestedInput
   import?: Prisma.TransactionImportUpdateOneWithoutTransactionsNestedInput
+  journal?: Prisma.JournalUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionUncheckedUpdateWithoutBalanceCheckpointInput = {
@@ -1078,6 +1115,102 @@ export type TransactionUncheckedUpdateWithoutBalanceCheckpointInput = {
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  journal?: Prisma.JournalUncheckedUpdateOneWithoutTransactionNestedInput
+}
+
+export type TransactionCreateWithoutJournalInput = {
+  id?: string
+  number?: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  occurredAt: Date | string
+  importData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  valueDate?: Date | string | null
+  description?: string | null
+  counterpartyName?: string | null
+  reference?: string | null
+  source?: $Enums.TransactionSource
+  externalId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
+  counterparty?: Prisma.PartnerCreateNestedOneWithoutTransactionsInput
+  import?: Prisma.TransactionImportCreateNestedOneWithoutTransactionsInput
+  balanceCheckpoint?: Prisma.BalanceCheckpointCreateNestedOneWithoutAdjustmentInput
+}
+
+export type TransactionUncheckedCreateWithoutJournalInput = {
+  id?: string
+  number?: number
+  bucketId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  occurredAt: Date | string
+  importData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  valueDate?: Date | string | null
+  description?: string | null
+  counterpartyName?: string | null
+  counterpartyId?: string | null
+  reference?: string | null
+  source?: $Enums.TransactionSource
+  externalId?: string | null
+  importId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
+}
+
+export type TransactionCreateOrConnectWithoutJournalInput = {
+  where: Prisma.TransactionWhereUniqueInput
+  create: Prisma.XOR<Prisma.TransactionCreateWithoutJournalInput, Prisma.TransactionUncheckedCreateWithoutJournalInput>
+}
+
+export type TransactionUpsertWithoutJournalInput = {
+  update: Prisma.XOR<Prisma.TransactionUpdateWithoutJournalInput, Prisma.TransactionUncheckedUpdateWithoutJournalInput>
+  create: Prisma.XOR<Prisma.TransactionCreateWithoutJournalInput, Prisma.TransactionUncheckedCreateWithoutJournalInput>
+  where?: Prisma.TransactionWhereInput
+}
+
+export type TransactionUpdateToOneWithWhereWithoutJournalInput = {
+  where?: Prisma.TransactionWhereInput
+  data: Prisma.XOR<Prisma.TransactionUpdateWithoutJournalInput, Prisma.TransactionUncheckedUpdateWithoutJournalInput>
+}
+
+export type TransactionUpdateWithoutJournalInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  occurredAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  importData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  valueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  counterpartyName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
+  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
+  counterparty?: Prisma.PartnerUpdateOneWithoutTransactionsNestedInput
+  import?: Prisma.TransactionImportUpdateOneWithoutTransactionsNestedInput
+  balanceCheckpoint?: Prisma.BalanceCheckpointUpdateOneWithoutAdjustmentNestedInput
+}
+
+export type TransactionUncheckedUpdateWithoutJournalInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  bucketId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  occurredAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  importData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  valueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  counterpartyName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  counterpartyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
+  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
 }
 
 export type TransactionCreateManyCounterpartyInput = {
@@ -1114,6 +1247,7 @@ export type TransactionUpdateWithoutCounterpartyInput = {
   bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
   import?: Prisma.TransactionImportUpdateOneWithoutTransactionsNestedInput
   balanceCheckpoint?: Prisma.BalanceCheckpointUpdateOneWithoutAdjustmentNestedInput
+  journal?: Prisma.JournalUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionUncheckedUpdateWithoutCounterpartyInput = {
@@ -1133,6 +1267,7 @@ export type TransactionUncheckedUpdateWithoutCounterpartyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
+  journal?: Prisma.JournalUncheckedUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionUncheckedUpdateManyWithoutCounterpartyInput = {
@@ -1187,6 +1322,7 @@ export type TransactionUpdateWithoutBucketInput = {
   counterparty?: Prisma.PartnerUpdateOneWithoutTransactionsNestedInput
   import?: Prisma.TransactionImportUpdateOneWithoutTransactionsNestedInput
   balanceCheckpoint?: Prisma.BalanceCheckpointUpdateOneWithoutAdjustmentNestedInput
+  journal?: Prisma.JournalUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionUncheckedUpdateWithoutBucketInput = {
@@ -1206,6 +1342,7 @@ export type TransactionUncheckedUpdateWithoutBucketInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
+  journal?: Prisma.JournalUncheckedUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionUncheckedUpdateManyWithoutBucketInput = {
@@ -1260,6 +1397,7 @@ export type TransactionUpdateWithoutImportInput = {
   bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
   counterparty?: Prisma.PartnerUpdateOneWithoutTransactionsNestedInput
   balanceCheckpoint?: Prisma.BalanceCheckpointUpdateOneWithoutAdjustmentNestedInput
+  journal?: Prisma.JournalUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionUncheckedUpdateWithoutImportInput = {
@@ -1279,6 +1417,7 @@ export type TransactionUncheckedUpdateWithoutImportInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
+  journal?: Prisma.JournalUncheckedUpdateOneWithoutTransactionNestedInput
 }
 
 export type TransactionUncheckedUpdateManyWithoutImportInput = {
@@ -1322,6 +1461,7 @@ export type TransactionSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   counterparty?: boolean | Prisma.Transaction$counterpartyArgs<ExtArgs>
   import?: boolean | Prisma.Transaction$importArgs<ExtArgs>
   balanceCheckpoint?: boolean | Prisma.Transaction$balanceCheckpointArgs<ExtArgs>
+  journal?: boolean | Prisma.Transaction$journalArgs<ExtArgs>
 }, ExtArgs["result"]["transaction"]>
 
 export type TransactionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1393,6 +1533,7 @@ export type TransactionInclude<ExtArgs extends runtime.Types.Extensions.Internal
   counterparty?: boolean | Prisma.Transaction$counterpartyArgs<ExtArgs>
   import?: boolean | Prisma.Transaction$importArgs<ExtArgs>
   balanceCheckpoint?: boolean | Prisma.Transaction$balanceCheckpointArgs<ExtArgs>
+  journal?: boolean | Prisma.Transaction$journalArgs<ExtArgs>
 }
 export type TransactionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   bucket?: boolean | Prisma.BucketDefaultArgs<ExtArgs>
@@ -1412,6 +1553,7 @@ export type $TransactionPayload<ExtArgs extends runtime.Types.Extensions.Interna
     counterparty: Prisma.$PartnerPayload<ExtArgs> | null
     import: Prisma.$TransactionImportPayload<ExtArgs> | null
     balanceCheckpoint: Prisma.$BalanceCheckpointPayload<ExtArgs> | null
+    journal: Prisma.$JournalPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1828,6 +1970,7 @@ export interface Prisma__TransactionClient<T, Null = never, ExtArgs extends runt
   counterparty<T extends Prisma.Transaction$counterpartyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$counterpartyArgs<ExtArgs>>): Prisma.Prisma__PartnerClient<runtime.Types.Result.GetResult<Prisma.$PartnerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   import<T extends Prisma.Transaction$importArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$importArgs<ExtArgs>>): Prisma.Prisma__TransactionImportClient<runtime.Types.Result.GetResult<Prisma.$TransactionImportPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   balanceCheckpoint<T extends Prisma.Transaction$balanceCheckpointArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$balanceCheckpointArgs<ExtArgs>>): Prisma.Prisma__BalanceCheckpointClient<runtime.Types.Result.GetResult<Prisma.$BalanceCheckpointPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  journal<T extends Prisma.Transaction$journalArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$journalArgs<ExtArgs>>): Prisma.Prisma__JournalClient<runtime.Types.Result.GetResult<Prisma.$JournalPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2328,6 +2471,25 @@ export type Transaction$balanceCheckpointArgs<ExtArgs extends runtime.Types.Exte
    */
   include?: Prisma.BalanceCheckpointInclude<ExtArgs> | null
   where?: Prisma.BalanceCheckpointWhereInput
+}
+
+/**
+ * Transaction.journal
+ */
+export type Transaction$journalArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Journal
+   */
+  select?: Prisma.JournalSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Journal
+   */
+  omit?: Prisma.JournalOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JournalInclude<ExtArgs> | null
+  where?: Prisma.JournalWhereInput
 }
 
 /**

@@ -27,6 +27,7 @@ model User {
   buckets              Bucket[]
   bookingAccounts      BookingAccount[]
   transactionImports   TransactionImport[]
+  journals             Journal[]
   createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
 }
@@ -187,24 +188,25 @@ model BookingAccountTemplate {
 }
 
 model BookingAccount {
-  id          String                  @id @default(cuid())
-  number      Int                     @unique @default(autoincrement())
-  name        String
-  type        BookingAccountType
-  description String?
-  isArchived  Boolean                 @default(false)
-  isPostable  Boolean                 @default(true)
-  position    Int                     @default(0)
-  ownerId     String
-  owner       User                    @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  templateId  String?
-  template    BookingAccountTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
-  parentId    String?
-  parent      BookingAccount?         @relation("BookingAccountHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
-  children    BookingAccount[]        @relation("BookingAccountHierarchy")
-  bucket      Bucket?
-  createdAt   DateTime                @default(now())
-  updatedAt   DateTime                @updatedAt
+  id           String                  @id @default(cuid())
+  number       Int                     @unique @default(autoincrement())
+  name         String
+  type         BookingAccountType
+  description  String?
+  isArchived   Boolean                 @default(false)
+  isPostable   Boolean                 @default(true)
+  position     Int                     @default(0)
+  ownerId      String
+  owner        User                    @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  templateId   String?
+  template     BookingAccountTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  parentId     String?
+  parent       BookingAccount?         @relation("BookingAccountHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children     BookingAccount[]        @relation("BookingAccountHierarchy")
+  bucket       Bucket?
+  journalLines JournalLine[]
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
 
   @@unique([ownerId, templateId])
   @@index([templateId])
@@ -240,6 +242,7 @@ model Transaction {
   importId          String?
   import            TransactionImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
   balanceCheckpoint BalanceCheckpoint?
+  journal           Journal?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
@@ -302,4 +305,44 @@ model BalanceCheckpoint {
   updatedAt    DateTime    @updatedAt
 
   @@unique([bucketId, date])
+}
+
+// Buchungssatz (double-entry journal entry). Its lines sum to zero when the
+// journal is balanced: amount > 0 is Soll (debit), amount < 0 is Haben (credit).
+// A journal of a transaction holds exactly one transaction line on the bucket's
+// booking account that mirrors the transaction (amount and date are kept in sync
+// by lib/balance-service.ts); all other lines are the user's counter entries.
+// Unbalanced journals are allowed and shown as open.
+model Journal {
+  id            String        @id @default(cuid())
+  number        Int           @unique @default(autoincrement())
+  ownerId       String
+  owner         User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  date          DateTime
+  description   String?
+  transactionId String?       @unique
+  transaction   Transaction?  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  lines         JournalLine[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([ownerId, date])
+}
+
+model JournalLine {
+  id                String         @id @default(cuid())
+  number            Int            @unique @default(autoincrement())
+  journalId         String
+  journal           Journal        @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  bookingAccountId  String
+  bookingAccount    BookingAccount @relation(fields: [bookingAccountId], references: [id], onDelete: Restrict)
+  amount            Decimal        @db.Decimal(19, 2)
+  description       String?
+  position          Int            @default(0)
+  isTransactionLine Boolean        @default(false)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([journalId])
+  @@index([bookingAccountId])
 }

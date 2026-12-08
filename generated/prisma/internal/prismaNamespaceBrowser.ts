@@ -63,7 +63,9 @@ export const ModelName = {
   BookingAccount: 'BookingAccount',
   Transaction: 'Transaction',
   TransactionImport: 'TransactionImport',
-  BalanceCheckpoint: 'BalanceCheckpoint'
+  BalanceCheckpoint: 'BalanceCheckpoint',
+  Journal: 'Journal',
+  JournalLine: 'JournalLine'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -299,6 +301,36 @@ export const BalanceCheckpointScalarFieldEnum = {
 } as const
 
 export type BalanceCheckpointScalarFieldEnum = (typeof BalanceCheckpointScalarFieldEnum)[keyof typeof BalanceCheckpointScalarFieldEnum]
+
+
+export const JournalScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  ownerId: 'ownerId',
+  date: 'date',
+  description: 'description',
+  transactionId: 'transactionId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JournalScalarFieldEnum = (typeof JournalScalarFieldEnum)[keyof typeof JournalScalarFieldEnum]
+
+
+export const JournalLineScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  journalId: 'journalId',
+  bookingAccountId: 'bookingAccountId',
+  amount: 'amount',
+  description: 'description',
+  position: 'position',
+  isTransactionLine: 'isTransactionLine',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JournalLineScalarFieldEnum = (typeof JournalLineScalarFieldEnum)[keyof typeof JournalLineScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -58,12 +58,29 @@ export async function recalculateBalances(tx: Prisma.TransactionClient, bucketId
   }
 }
 
+/**
+ * Keeps the transaction line and date of every journal in the bucket equal to its
+ * transaction. Counter lines are left alone, so a changed amount leaves the
+ * journal open (unbalanced) until the user rebooks it.
+ */
+export async function syncTransactionJournals(tx: Prisma.TransactionClient, bucketId: string) {
+  await tx.$executeRaw`
+    UPDATE "JournalLine" AS l SET "amount" = t."amount", "updatedAt" = now()
+    FROM "Journal" AS j JOIN "Transaction" AS t ON t."id" = j."transactionId"
+    WHERE l."journalId" = j."id" AND l."isTransactionLine" AND t."bucketId" = ${bucketId} AND l."amount" <> t."amount"`;
+  await tx.$executeRaw`
+    UPDATE "Journal" AS j SET "date" = t."occurredAt", "updatedAt" = now()
+    FROM "Transaction" AS t
+    WHERE t."id" = j."transactionId" AND t."bucketId" = ${bucketId} AND j."date" <> t."occurredAt"`;
+}
+
 /** Runs work with the bucket lock held and recalculates afterwards, all in one transaction. */
 export async function withBalanceRecalculation<T>(bucketId: string, work: (tx: Prisma.TransactionClient) => Promise<T>) {
   return prisma.$transaction(async (tx) => {
     await lockBucket(tx, bucketId);
     const result = await work(tx);
     await recalculateBalances(tx, bucketId);
+    await syncTransactionJournals(tx, bucketId);
     return result;
   }, { timeout: 60000 });
 }

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { bucketParam, resolveBucketParam } from "@/lib/bucket-param";
+import { isJournalBalanced } from "@/lib/journal";
 import { BucketFilter } from "./bucket-filter";
 import { TransactionTable, type TransactionRow } from "./transaction-table";
 import { NewCheckpoint } from "./checkpoint-form";
@@ -60,6 +61,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
       select: {
         id: true, amount: true, occurredAt: true, description: true, counterpartyName: true, source: true,
         balanceCheckpoint: { select: { id: true, balance: true, note: true } },
+        journal: { select: { id: true, lines: { select: { amount: true, isTransactionLine: true } } } },
       },
     }),
     prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { name: true } }),
@@ -77,6 +79,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
         balance: item.balanceCheckpoint.balance.toFixed(2), note: item.balanceCheckpoint.note,
         opening: item.balanceCheckpoint.id === firstCheckpoint?.id,
       } : null,
+      journal: item.journal ? { id: item.journal.id, balanced: isJournalBalanced(item.journal.lines) } : null,
     };
     balanceAfter -= item.amount.toNumber();
     return row;

@@ -151,7 +151,7 @@ export function EditTransaction({ transaction, currency, partners, backHref }: {
     run(() => updateTransaction(transaction.id, data), () => { setNotice("Buchung gespeichert."); router.refresh(); });
   }
   function remove() {
-    if (pending || !window.confirm("Buchung löschen? Spätere Salden werden neu abgeglichen.")) return;
+    if (pending || !window.confirm("Buchung löschen? Ein zugehöriger Buchungssatz wird mit gelöscht, spätere Salden werden neu abgeglichen.")) return;
     run(() => deleteTransaction(transaction.id), () => router.push(backHref));
   }
 

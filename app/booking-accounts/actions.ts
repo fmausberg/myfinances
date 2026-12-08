@@ -164,11 +164,12 @@ export async function deleteBookingAccount(id: string): Promise<ActionResult> {
     const result = await prisma.$transaction(async (tx): Promise<ActionResult> => {
       const account = await tx.bookingAccount.findFirst({
         where: { id, ownerId: user.id },
-        select: { templateId: true, bucket: { select: { id: true } }, _count: { select: { children: true } } },
+        select: { templateId: true, bucket: { select: { id: true } }, _count: { select: { children: true, journalLines: true } } },
       });
       if (!account) return { error: "Konto nicht gefunden oder kein Zugriff." };
       if (account.templateId) return { error: "Vorlagenkonten können nur archiviert werden." };
       if (account.bucket || account._count.children) return { error: "Das Konto besitzt Unterkonten oder ist mit einem Bucket verknüpft. Archiviere es stattdessen." };
+      if (account._count.journalLines) return { error: "Auf das Konto wurde bereits gebucht. Archiviere es stattdessen." };
       await tx.bookingAccount.delete({ where: { id, ownerId: user.id } });
       return { success: true };
     }, transactionOptions);

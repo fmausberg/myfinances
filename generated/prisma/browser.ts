@@ -82,3 +82,13 @@ export type TransactionImport = Prisma.TransactionImportModel
  * 
  */
 export type BalanceCheckpoint = Prisma.BalanceCheckpointModel
+/**
+ * Model Journal
+ * 
+ */
+export type Journal = Prisma.JournalModel
+/**
+ * Model JournalLine
+ * 
+ */
+export type JournalLine = Prisma.JournalLineModel
