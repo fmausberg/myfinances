@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/session";
 import type { ActionResult } from "@/lib/action-result";
-import { JournalError, deleteOwnedJournal, openTransactionJournal, saveOwnedJournal } from "@/lib/journal-service";
+import { JournalError, createOwnedJournal, deleteOwnedJournal, openTransactionJournal, saveOwnedJournal } from "@/lib/journal-service";
 
 function failure(error: unknown, message: string) {
   if (error instanceof JournalError) return { error: error.message };
@@ -18,6 +18,19 @@ export async function bookTransaction(transactionId: string): Promise<{ id: stri
   try {
     const journal = await openTransactionJournal(user.id, transactionId);
     revalidatePath("/transactions", "layout");
+    return { id: journal.id };
+  } catch (error) {
+    return failure(error, "Der Buchungssatz konnte nicht angelegt werden. Bitte versuche es erneut.");
+  }
+}
+
+/** Creates a journal without a transaction, e.g. a receivable on the day it arises. */
+export async function createJournal(input: unknown): Promise<{ id: string; error?: never } | { id?: never; error: string }> {
+  const { user } = await requireSession();
+  try {
+    const journal = await createOwnedJournal(user.id, input);
+    revalidatePath("/journal", "layout");
+    revalidatePath("/partners");
     return { id: journal.id };
   } catch (error) {
     return failure(error, "Der Buchungssatz konnte nicht angelegt werden. Bitte versuche es erneut.");

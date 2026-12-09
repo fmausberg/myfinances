@@ -60,8 +60,8 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
     : journal.description ?? "Buchungssatz";
   const parent = journal.accrualOf;
   const accruals = journal.accruals;
-  const backHref = parent ? `/journal/${parent.id}` : transaction ? `/transactions/${transaction.id}` : "/transactions";
-  const backLabel = parent ? `Buchungssatz Nr. ${parent.number}` : transaction ? `Transaktion Nr. ${transaction.number}` : "Transaktionen";
+  const backHref = parent ? `/journal/${parent.id}` : transaction ? `/transactions/${transaction.id}` : "/journal";
+  const backLabel = parent ? `Buchungssatz Nr. ${parent.number}` : transaction ? `Transaktion Nr. ${transaction.number}` : "Buchungssätze";
 
   const options = postingAccountOptions(accounts);
   const known = new Set(options.map((option) => option.id));
@@ -129,6 +129,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
             : <JournalEditor
               key={journal.updatedAt.toISOString()}
               journalId={journal.id}
+              date={transaction ? null : isoDay(journal.date)}
               currency={currency}
               description={journal.description}
               descriptionPlaceholder={transaction?.description ?? ""}

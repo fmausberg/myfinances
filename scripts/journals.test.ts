@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { prisma } from "../lib/prisma";
 import { createOwnedCheckpoint } from "../lib/balance-service";
 import { assignOwnedTransactionPartner, createOwnedTransaction, deleteOwnedTransaction, updateOwnedTransaction } from "../lib/transaction-service";
-import { JournalError, deleteOwnedJournal, openTransactionJournal, saveOwnedJournal } from "../lib/journal-service";
+import { JournalError, createOwnedJournal, deleteOwnedJournal, openTransactionJournal, saveOwnedJournal } from "../lib/journal-service";
 import { collectEditorLines, isJournalBalanced, type LineService } from "../lib/journal";
 
 const iso = (day: number) => new Date(Date.UTC(2026, 10, day)).toISOString().slice(0, 10);
@@ -347,6 +347,52 @@ test("Journals", async (t) => {
       assert.deepEqual(cash.filter((item) => !item.isTransactionLine && !item.isClearingLine).map((item) => [item.bookingAccountId, item.amount.toFixed(2)]), [[power.id, "30.00"]]);
       assert.equal(await prisma.journal.count({ where: { accrualOfId: journal.id } }), 2);
       assert.equal(isJournalBalanced(cash), true);
+    });
+
+    await t.test("free journals: a receivable booked on the trip day is cleared by the salary payment", async () => {
+      const receivable = await account("Forderungen gegenüber Personen und Unternehmen", "RECEIVABLES");
+      const allowance = await account("Verpflegungspauschalen", "INCOME");
+      const salary = await account("Gehalt", "INCOME");
+      const employer = await prisma.partner.create({ data: { ownerId: owner.id, name: "Arbeitgeber", type: "LEGAL_ENTITY" } });
+      const withPartner = (item: ReturnType<typeof line>) => ({ ...item, partner: { id: employer.id } });
+
+      const trip = await createOwnedJournal(owner.id, {
+        date: "2026-10-05", description: "Dienstreise", lines: [withPartner(line(receivable.id, "28")), line(allowance.id, "", "28")],
+      });
+      const saved = await prisma.journal.findUniqueOrThrow({ where: { id: trip.id }, include: { lines: { orderBy: { position: "asc" } } } });
+      assert.equal(saved.date.toISOString().slice(0, 10), "2026-10-05");
+      assert.equal(saved.transactionId, null);
+      assert.deepEqual(saved.lines.map((item) => [item.bookingAccountId, item.amount.toFixed(2), item.partnerId]),
+        [[receivable.id, "28.00", employer.id], [allowance.id, "-28.00", null]]);
+      assert.equal(isJournalBalanced(saved.lines), true);
+
+      // The salary transaction clears the receivable with a plain counter line.
+      const bucket = await newBucket("Gehaltskonto");
+      const payment = await createOwnedTransaction(owner.id, form({ bucketId: bucket.id, date: "2026-10-30", direction: "in", amount: "3028" }));
+      const journal = await openTransactionJournal(owner.id, payment.id);
+      await saveOwnedJournal(owner.id, journal.id, { description: "", lines: [line(salary.id, "", "3000"), withPartner(line(receivable.id, "", "28"))] });
+      const open = await prisma.journalLine.aggregate({ where: { bookingAccountId: receivable.id, partnerId: employer.id }, _sum: { amount: true } });
+      assert.equal(open._sum.amount?.toFixed(2), "0.00");
+
+      // Editing moves the date; the journal has to stay balanced.
+      await saveOwnedJournal(owner.id, trip.id, { date: "2026-10-06", description: "Dienstreise", lines: [withPartner(line(receivable.id, "14")), line(allowance.id, "", "14")] });
+      assert.equal((await prisma.journal.findUniqueOrThrow({ where: { id: trip.id } })).date.toISOString().slice(0, 10), "2026-10-06");
+      for (const input of [
+        { date: "2026-10-06", description: "", lines: [line(receivable.id, "14"), line(allowance.id, "", "10")] },
+        { date: "2026-10-06", description: "", lines: [line(receivable.id, "14")] },
+        { date: "", description: "", lines: [line(receivable.id, "14"), line(allowance.id, "", "14")] },
+        { date: "2026-02-30", description: "", lines: [line(receivable.id, "14"), line(allowance.id, "", "14")] },
+        { date: "2026-10-06", description: "", lines: [on({ date: "2026-10-01" }, line(receivable.id, "14")), line(allowance.id, "", "14")] },
+      ]) {
+        await assert.rejects(saveOwnedJournal(owner.id, trip.id, input), JournalError, JSON.stringify(input));
+        await assert.rejects(createOwnedJournal(owner.id, input), JournalError, JSON.stringify(input));
+      }
+      const count = await prisma.journal.count({ where: { ownerId: owner.id, transactionId: null, accrualOfId: null } });
+      assert.equal(count, 1);
+      await assert.rejects(saveOwnedJournal(stranger.id, trip.id, { date: "2026-10-06", description: "", lines: [line(receivable.id, "14"), line(allowance.id, "", "14")] }), JournalError);
+
+      await deleteOwnedJournal(owner.id, trip.id);
+      assert.equal(await prisma.journal.count({ where: { id: trip.id } }), 0);
     });
   } finally {
     const buckets = await prisma.bucket.findMany({ where: { ownerId: { in: userIds } }, select: { id: true } });

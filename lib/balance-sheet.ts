@@ -41,13 +41,14 @@ export async function loadBalanceSheet(ownerId: string, fromDay: string, toDay: 
       select: { id: true, name: true, parentId: true, type: true, isArchived: true },
     }),
     // Everything up to the end of the range: before the range as one opening value, inside per day.
-    // Income and expenses are folded into one result row without account or partner.
+    // Income and expenses are folded into one result row without account or partner. The partner of a line wins over the
+    // counterparty of its transaction, so receivables of free and accrual journals (no transaction) stay attributable.
     prisma.$queryRaw<{ accountId: string | null; partnerId: string | null; partnerName: string | null; day: string | null; type: string; amount: string }[]>`
       SELECT s."accountId", s."partnerId", p."name" AS "partnerName", s."day", s."type", sum(s."amount")::text AS "amount"
       FROM (
         SELECT
           CASE WHEN a."type"::text IN ('INCOME', 'EXPENSES') THEN NULL ELSE l."bookingAccountId" END AS "accountId",
-          CASE WHEN a."type"::text IN ('INCOME', 'EXPENSES') THEN NULL ELSE t."counterpartyId" END AS "partnerId",
+          CASE WHEN a."type"::text IN ('INCOME', 'EXPENSES') THEN NULL ELSE COALESCE(l."partnerId", t."counterpartyId") END AS "partnerId",
           CASE WHEN j."date" < ${from} THEN NULL ELSE to_char(j."date", 'YYYY-MM-DD') END AS "day",
           CASE WHEN a."type"::text IN ('INCOME', 'EXPENSES') THEN 'RESULT' ELSE a."type"::text END AS "type",
           l."amount"

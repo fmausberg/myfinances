@@ -10,7 +10,7 @@ import {
 import type { PartnerChoice, PartnerOption } from "@/lib/partner-choice";
 import type { ProjectOption } from "@/lib/project";
 import { PartnerCombobox } from "@/components/partner-combobox";
-import { deleteJournal, saveJournal } from "../actions";
+import { createJournal, deleteJournal, saveJournal } from "../actions";
 
 const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 const amountClass = `${inputClass} text-right tabular-nums`;
@@ -94,9 +94,12 @@ const caseOrder = Object.keys(accrualCases) as AccrualCase[];
 type PreviewLine = { label: string; partner: string | null; project: string | null; cents: number };
 
 export function JournalEditor({
-  journalId, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, lines, partners, projects, defaultPartnerId, options, unavailable, backHref,
+  journalId, date, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, lines, partners, projects, defaultPartnerId, options, unavailable, backHref,
 }: {
-  journalId: string;
+  /** Null while a journal without a transaction is being created. */
+  journalId: string | null;
+  /** Buchungsdatum ("YYYY-MM-DD") of a journal without a transaction, which the user picks; null for transaction journals. */
+  date: string | null;
   currency: string;
   description: string | null;
   descriptionPlaceholder: string;
@@ -122,6 +125,9 @@ export function JournalEditor({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [text, setText] = useState(description ?? "");
+  // Without a transaction the journal stands alone: it has its own date and must balance.
+  const free = !transactionLine;
+  const [bookingDay, setBookingDay] = useState(date ?? "");
   // Note (Text) of a counter line, edited in a modal dialog since it is rarely needed.
   const noteDialog = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState<{ key: number; index: number; draft: string } | null>(null);
@@ -136,8 +142,8 @@ export function JournalEditor({
       ...(line.service && "date" in line.service ? { serviceMode: "day" as const, serviceDay: line.service.date } : {}),
       ...(line.service && "from" in line.service ? { serviceMode: "spread" as const, spreadFrom: line.service.from, spreadTo: line.service.to } : {}),
     }))
-    // A fresh journal starts with one counter line that balances the transaction.
-    : [makeRow(-fixedCents, { ...serviceDefaults, partner: defaultPartner })]);
+    // A fresh journal starts with one counter line that balances the transaction, a free one with a Soll and a Haben line.
+    : free ? [makeRow(0, {}), makeRow(0, {})] : [makeRow(-fixedCents, { ...serviceDefaults, partner: defaultPartner })]);
   // New partners chosen in some row, offered in the other rows as well.
   const pendingPartners = rows.flatMap((row) => (row.partner && !("id" in row.partner) ? [row.partner] : []));
   const partnerNames = new Map(partners.map((partner) => [partner.id, partner.name]));
@@ -287,16 +293,31 @@ export function JournalEditor({
     if (pending) return;
     const payload = {
       description: text,
+      ...(free ? { date: bookingDay } : {}),
       lines: rows.map((row) => ({
         accountId: row.accountId, debit: row.debit, credit: row.credit, description: row.description, partner: row.partner, projectId: row.projectId,
         service: showService ? servicePayload(row) : null,
       })),
       accrualAccounts: showService ? Object.fromEntries(usedCases.map((key) => [key, clearingIdFor(key)])) : null,
     };
+    if (!journalId) {
+      setError("");
+      startTransition(async () => {
+        try {
+          const result = await createJournal(payload);
+          if (result.error !== undefined) setError(result.error);
+          else router.push(`/journal/${result.id}`);
+        } catch {
+          setError("Die Änderung ist fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.");
+        }
+      });
+      return;
+    }
     run(() => saveJournal(journalId, payload), () => { router.refresh(); });
   }
   function discard() {
-    if (pending || !window.confirm("Buchungssatz verwerfen? Die Transaktion ist danach wieder ungebucht.")) return;
+    const question = free ? "Buchungssatz löschen?" : "Buchungssatz verwerfen? Die Transaktion ist danach wieder ungebucht.";
+    if (pending || !journalId || !window.confirm(question)) return;
     run(() => deleteJournal(journalId), () => router.push(backHref));
   }
 
@@ -308,6 +329,14 @@ export function JournalEditor({
           : <>Geld fließt dem Bucket zu, er steht daher im <strong>Soll</strong>. Buche den Gegenwert im <strong>Haben</strong> – meist auf ein Ertragskonto, bei Umbuchungen auf Geldtransit.</>}
         {" "}Mehrere Zeilen teilen den Betrag auf (Splitbuchung).
       </p>}
+      {free && <p className="text-sm text-slate-600">
+        Ein Buchungssatz ohne Transaktion bucht ohne Geldfluss, z. B. <strong>Forderung an Ertrag</strong> am Tag einer Dienstreise mit dem Arbeitgeber als Partner.
+        Geht das Geld ein, buchst du in der Transaktion gegen dieselbe Forderung. Soll und Haben müssen übereinstimmen.
+      </p>}
+      {free && <div className="mt-4 max-w-xs">
+        <label htmlFor={prefix + "-date"} className="text-sm font-medium">Buchungsdatum</label>
+        <input id={prefix + "-date"} type="date" required value={bookingDay} onChange={(event) => setBookingDay(event.target.value)} disabled={pending} className={`mt-1 ${inputClass}`} />
+      </div>}
       <fieldset disabled={pending} className="disabled:opacity-60">
         <div className="mt-4 overflow-x-auto">
           <table className={`w-full text-sm ${showService ? (showProjects ? "min-w-[1400px]" : "min-w-[1200px]") : showProjects ? "min-w-[1160px]" : "min-w-[960px]"}`}>
@@ -457,8 +486,10 @@ export function JournalEditor({
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <button type="submit" className={buttonClass}>{pending ? "Wird gespeichert…" : balanced ? "Buchen" : "Als offen speichern"}</button>
-          <button type="button" onClick={discard} className="rounded-lg border border-red-200 px-4 py-2.5 text-sm text-red-700 hover:bg-red-50">Buchungssatz verwerfen</button>
+          <button type="submit" disabled={free && (!balanced || !bookingDay)} className={buttonClass}>{pending ? "Wird gespeichert…" : balanced || free ? "Buchen" : "Als offen speichern"}</button>
+          {journalId && <button type="button" onClick={discard} className="rounded-lg border border-red-200 px-4 py-2.5 text-sm text-red-700 hover:bg-red-50">
+            {free ? "Buchungssatz löschen" : "Buchungssatz verwerfen"}
+          </button>}
         </div>
       </fieldset>
       <dialog ref={noteDialog} aria-labelledby={prefix + "-note-title"} onClose={() => setNote(null)}

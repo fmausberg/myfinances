@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { prisma } from "../lib/prisma";
 import { createOwnedTransaction } from "../lib/transaction-service";
-import { openTransactionJournal, saveOwnedJournal } from "../lib/journal-service";
+import { createOwnedJournal, openTransactionJournal, saveOwnedJournal } from "../lib/journal-service";
 import { loadBalanceSheet } from "../lib/balance-sheet";
 
 function form(values: Record<string, string>) {
@@ -18,7 +18,7 @@ test("Balance sheet", async (t) => {
   try {
     const owner = await prisma.user.create({ data: { name: "BS test", email: `bs-${randomUUID()}@example.com` } });
     userIds.push(owner.id);
-    const account = (name: string, type: "INCOME" | "EXPENSES" | "LIQUID_ASSETS" | "EQUITY" | "LIABILITIES") =>
+    const account = (name: string, type: "INCOME" | "EXPENSES" | "LIQUID_ASSETS" | "EQUITY" | "LIABILITIES" | "RECEIVABLES") =>
       prisma.bookingAccount.create({ data: { name, type, ownerId: owner.id } });
     const giro = await account("Giro", "LIQUID_ASSETS");
     const bucket = await prisma.bucket.create({ data: { name: "Giro", ownerId: owner.id, bookingAccountId: giro.id } });
@@ -61,6 +61,21 @@ test("Balance sheet", async (t) => {
       assert.equal(data.openJournals, 1);
       assert.equal(data.unbookedTransactions, 0);
       assert.deepEqual(data.currencies, ["EUR"]);
+    });
+
+    await t.test("a receivable of a journal without transaction is shown under the partner of its line", async () => {
+      const receivable = await account("Forderungen", "RECEIVABLES");
+      const allowance = await account("Verpflegungspauschalen", "INCOME");
+      await createOwnedJournal(owner.id, {
+        date: "2026-10-05", description: "Dienstreise",
+        lines: [
+          { accountId: receivable.id, debit: "28", credit: "", description: "", partner: { id: employer.id } },
+          { accountId: allowance.id, debit: "", credit: "28", description: "" },
+        ],
+      });
+      const data = await loadBalanceSheet(owner.id, "2026-10-01", "2026-10-31");
+      assert.deepEqual(data.values.filter((value) => value.accountId === receivable.id), [{ accountId: receivable.id, partnerId: employer.id, day: "2026-10-05", cents: 2800 }]);
+      assert.ok(data.values.some((value) => value.accountId === null && value.day === "2026-10-05" && value.cents === 2800));
     });
   } finally {
     await prisma.journal.deleteMany({ where: { ownerId: { in: userIds } } });

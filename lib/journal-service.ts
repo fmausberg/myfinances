@@ -53,7 +53,11 @@ export type JournalLineInput = {
 };
 /** Clearing account per accrual case that occurs in the journal. */
 export type JournalAccrualAccounts = Partial<Record<AccrualCase, string>>;
-export type JournalInput = { description: string; lines: JournalLineInput[]; accrualAccounts?: JournalAccrualAccounts | null };
+export type JournalInput = {
+  description: string; lines: JournalLineInput[]; accrualAccounts?: JournalAccrualAccounts | null;
+  /** Buchungsdatum ("YYYY-MM-DD") of a journal without a transaction; ignored for transaction journals, which follow their transaction. */
+  date?: string;
+};
 
 const MAX_SERVICE_DAYS = 120;
 
@@ -123,14 +127,36 @@ export function readJournalInput(input: unknown) {
       bookingAccountId: line.accountId, amount, description: line.description.slice(0, 200) || null, partner: line.partner, projectId: line.projectId || null, service,
     };
   });
-  return { description: text(value.description).slice(0, 1000) || null, lines, accrualAccounts: readAccrualAccounts(value.accrualAccounts) };
+  const date = text(value.date) ? parseDate(text(value.date), "YYYY-MM-DD") : null;
+  if (text(value.date) && !date) throw new JournalError("Bitte gib ein gültiges Buchungsdatum an.");
+  return { description: text(value.description).slice(0, 1000) || null, lines, accrualAccounts: readAccrualAccounts(value.accrualAccounts), date };
+}
+
+/**
+ * Free journals (Buchungssatz ohne Transaktion, e.g. a receivable on the day of a business trip)
+ * carry their own date, need at least two lines and must balance: nothing is booked on them later.
+ */
+function checkFreeJournal(input: ReturnType<typeof readJournalInput>) {
+  if (!input.date) throw new JournalError("Bitte gib ein Buchungsdatum an.");
+  if (input.lines.some((line) => line.service)) throw new JournalError("Ein abweichendes Leistungsdatum ist nur im Buchungssatz einer Transaktion möglich.");
+  if (input.lines.length < 2) throw new JournalError("Ein Buchungssatz ohne Transaktion braucht mindestens eine Soll- und eine Habenzeile.");
+  const difference = input.lines.reduce((sum, line) => sum + toCents(line.amount), 0);
+  if (difference !== 0) {
+    throw new JournalError(`Soll und Haben müssen übereinstimmen; es fehlen ${(Math.abs(difference) / 100).toFixed(2).replace(".", ",")} im ${difference > 0 ? "Haben" : "Soll"}.`);
+  }
+}
+
+/** Creates a journal without a transaction; see saveOwnedJournal. */
+export async function createOwnedJournal(ownerId: string, input: unknown) {
+  return saveJournalLines(ownerId, null, input);
 }
 
 const monthStart = ({ year, month }: Month) => new Date(Date.UTC(year, month - 1, 1));
 
 /**
  * Replaces the counter lines of a journal. The transaction line is never touched.
- * Unbalanced journals may be saved; they stay open until Soll equals Haben.
+ * Unbalanced transaction journals may be saved; they stay open until Soll equals Haben.
+ * Journals without a transaction must balance and take their date from the input.
  *
  * Abweichendes Leistungsdatum: each counter line may carry its own service day,
  * or be spread evenly over months (one share per month, dated on its ultimo).
@@ -147,17 +173,23 @@ const monthStart = ({ year, month }: Month) => new Date(Date.UTC(year, month - 1
  * Partners chosen as new are created in the same database transaction.
  */
 export async function saveOwnedJournal(ownerId: string, id: string, input: unknown) {
-  const { description, lines: inputLines, accrualAccounts } = readJournalInput(input);
-  const journal = await prisma.journal.findFirst({
-    where: { id, ownerId },
-    select: { id: true, accrualOfId: true, transaction: { select: { id: true, bucketId: true } } },
-  });
+  return saveJournalLines(ownerId, id, input);
+}
+
+/** Saves an existing journal, or creates a free journal when id is null. */
+async function saveJournalLines(ownerId: string, id: string | null, input: unknown) {
+  const read = readJournalInput(input);
+  const { description, lines: inputLines, accrualAccounts } = read;
+  const journal = id
+    ? await prisma.journal.findFirst({
+      where: { id, ownerId },
+      select: { id: true, accrualOfId: true, transaction: { select: { id: true, bucketId: true } } },
+    })
+    : { id: null, accrualOfId: null, transaction: null };
   if (!journal) throw new JournalError("Buchungssatz nicht gefunden oder kein Zugriff.");
   if (journal.accrualOfId) throw new JournalError("Diese Abgrenzungsbuchung entsteht aus dem Buchungssatz der Transaktion und wird dort bearbeitet.");
   const transaction = journal.transaction;
-  if (!transaction && inputLines.some((line) => line.service)) {
-    throw new JournalError("Ein abweichendes Leistungsdatum ist nur im Buchungssatz einer Transaktion möglich.");
-  }
+  if (!transaction) checkFreeJournal(read);
   return prisma.$transaction(async (tx) => {
     if (transaction) await lockBucket(tx, transaction.bucketId);
     const accounts = await tx.bookingAccount.findMany({ where: { ownerId }, select: postingAccountSelect });
@@ -178,6 +210,7 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
     inputLines.forEach((line, index) => {
       if (line.partner && !partnerIds[index]) throw new JournalError(`Zeile ${index + 1}: Der Partner wurde nicht gefunden. Bitte wähle ihn erneut aus.`);
     });
+    const journalId = journal.id ?? (await tx.journal.create({ data: { ownerId, date: read.date!, description }, select: { id: true } })).id;
     const occurredAt = transaction
       ? (await tx.transaction.findUniqueOrThrow({ where: { id: transaction.id }, select: { occurredAt: true } })).occurredAt
       : null;
@@ -228,20 +261,20 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
       journalId, bookingAccountId: piece.bookingAccountId, amount: piece.amount, description: piece.description, partnerId: piece.partnerId,
       projectId: piece.projectId, position: piece.position, spreadFrom: piece.spreadFrom, spreadTo: piece.spreadTo,
     });
-    await tx.journalLine.deleteMany({ where: { journalId: journal.id, isTransactionLine: false } });
+    await tx.journalLine.deleteMany({ where: { journalId, isTransactionLine: false } });
     let position = inputLines.length;
     await tx.journalLine.createMany({
       data: [
-        ...pieces.filter((piece) => !piece.day).map((piece) => line(piece, journal.id)),
+        ...pieces.filter((piece) => !piece.day).map((piece) => line(piece, journalId)),
         ...groups.flatMap((group) => group.clearings.map(({ partnerId, projectId, cents }) => ({
-          journalId: journal.id, bookingAccountId: group.accountId!, amount: fromCents(cents), position: ++position, isClearingLine: true, partnerId, projectId,
+          journalId, bookingAccountId: group.accountId!, amount: fromCents(cents), position: ++position, isClearingLine: true, partnerId, projectId,
           description: `Leistung am ${dayFormat.format(utcDay(group.day))}`,
         }))),
       ],
     });
 
     // Existing accrual journals are reused, matched by day first, so their ids stay stable across saves.
-    const existing = await tx.journal.findMany({ where: { accrualOfId: journal.id }, orderBy: { number: "asc" }, select: { id: true, date: true } });
+    const existing = await tx.journal.findMany({ where: { accrualOfId: journalId }, orderBy: { number: "asc" }, select: { id: true, date: true } });
     const reuse = new Map<string, { id: string; moved: boolean }>();
     for (const item of existing) if (days.has(isoDay(item.date)) && !reuse.has(isoDay(item.date))) reuse.set(isoDay(item.date), { id: item.id, moved: false });
     const spare = existing.filter((item) => ![...reuse.values()].some((kept) => kept.id === item.id));
@@ -259,7 +292,7 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
       const kept = reuse.get(group.day);
       if (kept?.moved) await tx.journal.update({ where: { id: kept.id }, data: { date: utcDay(group.day) } });
       const accrualId = kept?.id
-        ?? (await tx.journal.create({ data: { ownerId, accrualOfId: journal.id, date: utcDay(group.day), description }, select: { id: true } })).id;
+        ?? (await tx.journal.create({ data: { ownerId, accrualOfId: journalId, date: utcDay(group.day), description }, select: { id: true } })).id;
       let accrualPosition = inputLines.length;
       await tx.journalLine.createMany({
         data: [
@@ -271,11 +304,11 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
         ],
       });
     }
-    return tx.journal.update({ where: { id: journal.id }, data: { description }, select: { id: true } });
+    return tx.journal.update({ where: { id: journalId }, data: { description, ...(transaction ? {} : { date: read.date! }) }, select: { id: true } });
   }, { timeout: 30_000 });
 }
 
-/** Discards a journal together with its accrual journals; its transaction is unbooked again. */
+/** Discards a journal together with its accrual journals; the transaction of a transaction journal is unbooked again. */
 export async function deleteOwnedJournal(ownerId: string, id: string) {
   const journal = await prisma.journal.findFirst({ where: { id, ownerId }, select: { accrualOfId: true } });
   if (!journal) throw new JournalError("Buchungssatz nicht gefunden oder kein Zugriff.");

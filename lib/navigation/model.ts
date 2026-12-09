@@ -1,4 +1,4 @@
-export type NavigationIconName = "transactions" | "wallet" | "accounts" | "users" | "upload" | "template" | "chart" | "scale" | "folder";
+export type NavigationIconName = "transactions" | "wallet" | "accounts" | "users" | "upload" | "template" | "chart" | "scale" | "folder" | "journal";
 export type NavigationItem = { label: string; href: string; icon: NavigationIconName };
 export type NavigationGroup = { id: string; label: string; items: NavigationItem[] };
 export type NavigationData = {
@@ -11,6 +11,7 @@ export function buildNavigation(user: { name: string; email: string; role: "USER
     id: "finances", label: "Finanzen",
     items: [
       { label: "Transaktionen", href: "/transactions", icon: "transactions" },
+      { label: "Buchungssätze", href: "/journal", icon: "journal" },
       { label: "Erfolgsrechnung", href: "/income-statement", icon: "chart" },
       { label: "Vermögensaufstellung", href: "/balance-sheet", icon: "scale" },
       { label: "Buckets", href: "/buckets", icon: "wallet" },

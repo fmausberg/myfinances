@@ -57,9 +57,9 @@ export const bookingAccountTemplates: TemplateSeed[] = [
 
   // Forderungen
   {
-    name: "Forderungen gegenüber Personen",
+    name: "Forderungen gegenüber Personen und Unternehmen",
     type: "RECEIVABLES",
-    description: "Ausgelegtes Geld; Person als Partner an der Buchungszeile",
+    description: "Ausgelegtes Geld, Erstattungen z. B. vom Arbeitgeber; Person oder Unternehmen als Partner an der Buchungszeile",
     allowsCustomChildren: true,
   },
   {
@@ -252,8 +252,8 @@ export const bookingAccountTemplates: TemplateSeed[] = [
         allowsCustomChildren: true,
       },
       {
-        name: "Verbindlichkeiten gegenüber Personen",
-        description: "Person als Partner an der Buchungszeile",
+        name: "Verbindlichkeiten gegenüber Personen und Unternehmen",
+        description: "Person oder Unternehmen als Partner an der Buchungszeile",
         allowsCustomChildren: true,
       },
       { name: "Offene Rechnungen", description: "Erhaltene, noch nicht bezahlte Rechnungen" },
