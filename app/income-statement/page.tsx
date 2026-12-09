@@ -64,7 +64,9 @@ export default async function IncomeStatementPage({ searchParams }: PageProps<"/
           </p>}
         </div>
 
-        <IncomeStatementTable key={`${range.from}-${range.to}-${project.selected?.id ?? ""}`} from={range.from} to={range.to} currency={currency} accounts={data.accounts} values={data.values} />
+        <IncomeStatementTable key={`${range.from}-${range.to}-${project.selected?.id ?? ""}`} from={range.from} to={range.to} currency={currency}
+          accounts={data.accounts} partners={data.partners} values={data.values} project={project.selected?.id ?? null}
+          back={`/income-statement?${new URLSearchParams({ from: range.from, to: range.to, ...(project.selected ? { project: project.selected.id } : {}) })}`} />
       </div>
     </main>
   );

@@ -1,9 +1,11 @@
 "use client";
 
 import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import type { BalanceAccount, BalancePartner, BalanceSheetType, BalanceValue, CapitalValue } from "@/lib/balance-sheet";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
 import { Toggle } from "@/components/report-toggle";
+import { reportLinesHref } from "@/lib/report-lines-href";
 import { buildPeriods, fullDay, isWeekend, monthName, utc, type Year } from "@/lib/report-periods";
 
 const ASSET_TYPES = ["LIQUID_ASSETS", "RECEIVABLES", "PREPAYMENTS", "OTHER_CURRENT_ASSETS", "NON_CURRENT_ASSETS"] as const;
@@ -18,6 +20,8 @@ const partnerRow = (accountId: string, partnerId: string) => `p:${accountId}:${p
 /** A column shows the balance at the end of its last day (end); the opening column the balance before the range. */
 type Column = { key: string; kind: "opening" | "year" | "month" | "day"; end: string | null };
 type Series = { opening: number | null; days: string[]; prefix: number[] };
+/** What a double click on a cell of the row lists: an account (with sub-accounts) or types, optionally one partner (null: without partner). */
+type Drill = { account?: string; types?: readonly string[]; partner?: string | null };
 
 const shortDay = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
 const lastDay = (days: string[]) => days[days.length - 1];
@@ -96,11 +100,14 @@ function balanceAt(series: Series | undefined, end: string | null) {
   return (series.opening ?? 0) + (low > 0 ? series.prefix[low - 1] : 0);
 }
 
-export function BalanceSheetTable({ from, to, currency, accounts, partners, values, capital = null }: {
+export function BalanceSheetTable({ from, to, currency, accounts, partners, values, capital = null, project, back }: {
   from: string; to: string; currency: string; accounts: BalanceAccount[]; partners: BalancePartner[]; values: BalanceValue[];
+  /** Selected project filter and the URL of this report, for the drill-down to the journal lines. */
+  project: string | null; back: string;
   /** Set for the balance sheet of a project: its derived capital (Einlagen − Entnahmen). */
   capital?: CapitalValue[] | null;
 }) {
+  const router = useRouter();
   const years = useMemo(() => buildPeriods(from, to), [from, to]);
   const { series, filled, partnersOf } = useMemo(() => aggregate(accounts, values, capital), [accounts, values, capital]);
   const partnerNames = useMemo(() => new Map(partners.map((partner) => [partner.id, partner.name])), [partners]);
@@ -144,12 +151,19 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
   const headClass = "border-b border-l border-slate-200 bg-slate-100 px-3 py-2 font-medium whitespace-nowrap";
   const sumHead = `${headClass} bg-slate-200/70`;
 
-  function cells(id: string, strong: boolean) {
+  const dayBefore = new Date(utc(from).getTime() - 86400000).toISOString().slice(0, 10);
+
+  function cells(id: string, strong: boolean, drill?: Drill) {
     const row = series.get(id);
     return columns.map((column) => {
       const cents = balanceAt(row, column.end);
       const weekend = column.kind === "day" && isWeekend(column.key);
-      return <td key={column.kind + column.key} className={`whitespace-nowrap border-l border-t border-slate-100 px-3 py-1.5 text-right tabular-nums ${column.kind === "opening" || column.kind === "year" ? "bg-slate-50" : weekend ? "bg-slate-50/60" : ""} ${strong ? "font-semibold" : ""} ${cents !== undefined && cents < 0 ? "text-red-700" : ""}`}>
+      // A balance holds every line up to the end of its column.
+      const open = drill && cents !== undefined
+        ? () => router.push(reportLinesHref({ report: "balance", ...drill, from: null, to: column.end ?? dayBefore, project, back }))
+        : undefined;
+      return <td key={column.kind + column.key} onDoubleClick={open} title={open ? "Doppelklick: Buchungszeilen anzeigen" : undefined}
+        className={`whitespace-nowrap border-l border-t border-slate-100 px-3 py-1.5 text-right tabular-nums select-none ${open ? "cursor-pointer" : ""} ${column.kind === "opening" || column.kind === "year" ? "bg-slate-50" : weekend ? "bg-slate-50/60" : ""} ${strong ? "font-semibold" : ""} ${cents !== undefined && cents < 0 ? "text-red-700" : ""}`}>
         {cents === undefined ? <span className="text-slate-300">–</span> : number.format(cents / 100)}
       </td>;
     });
@@ -163,7 +177,7 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
       a === NO_PARTNER ? 1 : b === NO_PARTNER ? -1 : (partnerNames.get(a) ?? "").localeCompare(partnerNames.get(b) ?? "", "de"));
     return ids.map((partner) => <tr key={partnerRow(account.id, partner)} className="text-slate-600 hover:bg-emerald-50/40">
       {labelCell(depth, <span className="pl-5 italic">{partner === NO_PARTNER ? "Ohne Partner" : partnerNames.get(partner) ?? "Unbekannter Partner"}</span>)}
-      {cells(partnerRow(account.id, partner), false)}
+      {cells(partnerRow(account.id, partner), false, { account: account.id, partner: partner === NO_PARTNER ? null : partner })}
     </tr>);
   }
 
@@ -188,7 +202,7 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
               className="ml-2 rounded px-1 text-xs text-slate-500 hover:bg-slate-200">{openPartners.has(account.id) ? "Partner ausblenden" : "Partner"}</button>}
             {account.isArchived && <span className="ml-2 text-xs text-slate-400">archiviert</span>}
           </>)}
-          {cells(account.id, kids.length > 0)}
+          {cells(account.id, kids.length > 0, { account: account.id })}
         </tr>,
         ...(open && kids.length ? accountRows(account.id, depth + 1) : []),
         ...(showPartners ? partnerRows(account, depth + 1) : []),
@@ -196,7 +210,7 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
     });
   }
 
-  function groupRow(id: string, label: string, depth: number, rows: () => ReactNode[], empty: string) {
+  function groupRow(id: string, label: string, depth: number, rows: () => ReactNode[], empty: string, drill?: Drill) {
     const open = !closedRows.has(id);
     const content = open ? rows() : [];
     return <Fragment key={id}>
@@ -204,7 +218,7 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
         <th scope="row" className={`sticky left-0 z-10 border-t border-slate-200 bg-slate-50 px-3 py-2 text-left ${depth === 0 ? "font-semibold" : "font-medium"}`} style={{ paddingLeft: `${0.75 + depth * 1.25}rem` }}>
           <Toggle open={open} onClick={() => toggle(setClosedRows, id)} label={label}>{label}</Toggle>
         </th>
-        {cells(id, true)}
+        {cells(id, true, drill)}
       </tr>
       {content}
       {open && content.length === 0 && <tr><td colSpan={columns.length + 1} className="p-0 text-slate-500">
@@ -292,13 +306,13 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
           </thead>
           <tbody>
             {groupRow(ASSETS, "Vermögen", 0, () => visibleTypes.map((type) =>
-              groupRow(type, bookingAccountTypeLabels[type], 1, () => accountRows(type, 2), emptyText(type))), "Keine Buchungen bis zum Stichtag.")}
-            {groupRow("LIABILITIES", "Verbindlichkeiten", 0, () => accountRows("LIABILITIES", 1), emptyText("LIABILITIES"))}
+              groupRow(type, bookingAccountTypeLabels[type], 1, () => accountRows(type, 2), emptyText(type), { types: [type] })), "Keine Buchungen bis zum Stichtag.", { types: ASSET_TYPES })}
+            {groupRow("LIABILITIES", "Verbindlichkeiten", 0, () => accountRows("LIABILITIES", 1), emptyText("LIABILITIES"), { types: ["LIABILITIES"] })}
             {groupRow("EQUITY", "Eigenkapital", 0, () => [
               ...accountRows("EQUITY", 1),
               ...(!onlyFilled || filled.has(RESULT) ? [<tr key={RESULT} className="hover:bg-emerald-50/40">
                 {labelCell(1, <span className="pl-5">Kumuliertes Ergebnis <span className="text-slate-500">(Erträge − Aufwendungen)</span></span>)}
-                {cells(RESULT, false)}
+                {cells(RESULT, false, { types: ["INCOME", "EXPENSES"] })}
               </tr>] : []),
               ...(capital && (!onlyFilled || filled.has(CAPITAL)) ? [<tr key={CAPITAL} className="hover:bg-emerald-50/40">
                 {labelCell(1, <span className="pl-5" title="Saldo aller Projektbuchungen: Geld, das aus deinen übrigen Finanzen in das Projekt geflossen ist (positiv) oder aus ihm entnommen wurde (negativ).">
@@ -306,7 +320,7 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
                 </span>)}
                 {cells(CAPITAL, false)}
               </tr>] : []),
-            ], "Noch kein Eigenkapital gebucht.")}
+            ], "Noch kein Eigenkapital gebucht.", capital ? undefined : { types: ["EQUITY", "INCOME", "EXPENSES"] })}
           </tbody>
           <tfoot>
             {footRow(NET, <>Nettovermögen <span className="font-normal text-slate-500">(Vermögen − Verbindlichkeiten, {currency})</span></>, "net")}

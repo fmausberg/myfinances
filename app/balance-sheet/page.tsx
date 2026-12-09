@@ -67,7 +67,8 @@ export default async function BalanceSheetPage({ searchParams }: PageProps<"/bal
         </div>
 
         <BalanceSheetTable key={`${range.from}-${range.to}-${project.selected?.id ?? ""}`} from={range.from} to={range.to} currency={currency}
-          accounts={data.accounts} partners={data.partners} values={data.values} capital={data.capital} />
+          accounts={data.accounts} partners={data.partners} values={data.values} capital={data.capital} project={project.selected?.id ?? null}
+          back={`/balance-sheet?${new URLSearchParams({ from: range.from, to: range.to, ...(project.selected ? { project: project.selected.id } : {}) })}`} />
       </div>
     </main>
   );

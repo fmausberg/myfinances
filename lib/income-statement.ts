@@ -8,8 +8,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const MAX_YEARS = 10;
 
 export type StatementAccount = { id: string; name: string; parentId: string | null; type: "INCOME" | "EXPENSES"; isArchived: boolean };
-/** Booked amount of one account on one day, as shown: income and expenses are both positive in their normal direction. */
-export type StatementValue = { accountId: string; day: string; cents: number };
+export type StatementPartner = { id: string; name: string };
+/** Booked amount of one account and partner on one day, as shown: income and expenses are both positive in their normal direction. */
+export type StatementValue = { accountId: string; partnerId: string | null; day: string; cents: number };
 
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -64,15 +65,19 @@ export async function loadIncomeStatement(ownerId: string, fromDay: string, toDa
       orderBy: [{ position: "asc" }, { number: "asc" }],
       select: { id: true, name: true, parentId: true, type: true, isArchived: true },
     }),
-    prisma.$queryRaw<{ accountId: string; day: string; type: "INCOME" | "EXPENSES"; amount: string }[]>`
-      SELECT l."bookingAccountId" AS "accountId", to_char(j."date", 'YYYY-MM-DD') AS "day", a."type"::text AS "type", sum(l."amount")::text AS "amount"
+    // The partner of a line wins over the counterparty of its transaction, like in the balance sheet.
+    prisma.$queryRaw<{ accountId: string; partnerId: string | null; partnerName: string | null; day: string; type: "INCOME" | "EXPENSES"; amount: string }[]>`
+      SELECT l."bookingAccountId" AS "accountId", COALESCE(l."partnerId", t."counterpartyId") AS "partnerId", p."name" AS "partnerName",
+        to_char(j."date", 'YYYY-MM-DD') AS "day", a."type"::text AS "type", sum(l."amount")::text AS "amount"
       FROM "JournalLine" AS l
       JOIN "Journal" AS j ON j."id" = l."journalId"
       JOIN "BookingAccount" AS a ON a."id" = l."bookingAccountId"
+      LEFT JOIN "Transaction" AS t ON t."id" = j."transactionId"
+      LEFT JOIN "Partner" AS p ON p."id" = COALESCE(l."partnerId", t."counterpartyId")
       WHERE j."ownerId" = ${ownerId} AND a."ownerId" = ${ownerId}
         AND a."type"::text IN ('INCOME', 'EXPENSES')
         AND j."date" >= ${from} AND j."date" < ${end} ${projectCondition(projectIds)}
-      GROUP BY 1, 2, 3`,
+      GROUP BY 1, 2, 3, 4, 5`,
     countOpenJournals(ownerId, from, end, projectIds),
     projectIds ? 0 : prisma.transaction.count({
       where: { bucket: { ownerId }, occurredAt: { gte: from, lt: end }, amount: { not: 0 }, journal: { is: null } },
@@ -83,13 +88,16 @@ export async function loadIncomeStatement(ownerId: string, fromDay: string, toDa
       JOIN "Bucket" AS b ON b."id" = t."bucketId"
       WHERE j."ownerId" = ${ownerId} AND j."date" >= ${from} AND j."date" < ${end}`,
   ]);
+  const partners = new Map<string, string>();
   const values: StatementValue[] = rows.map((row) => {
+    if (row.partnerId) partners.set(row.partnerId, row.partnerName ?? "Unbekannter Partner");
     const cents = toCents(row.amount);
     // Income is booked in Haben (negative), expenses in Soll (positive).
-    return { accountId: row.accountId, day: row.day, cents: row.type === "INCOME" ? -cents : cents };
+    return { accountId: row.accountId, partnerId: row.partnerId, day: row.day, cents: row.type === "INCOME" ? -cents : cents };
   });
   return {
     accounts: accounts as StatementAccount[],
+    partners: [...partners].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "de")) as StatementPartner[],
     values,
     openJournals: open,
     unbookedTransactions: unbooked,
