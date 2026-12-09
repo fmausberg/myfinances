@@ -36,13 +36,18 @@ export async function deleteCheckpoint(id: string): Promise<ActionResult> {
   return mutate((ownerId) => deleteOwnedCheckpoint(ownerId, id), CHECKPOINT_FAILURE);
 }
 
+// Saving a manual booking may create the partner chosen in it.
 export async function createTransaction(form: FormData): Promise<ActionResult> {
-  return mutate((ownerId) => createOwnedTransaction(ownerId, form), TRANSACTION_FAILURE);
+  const result = await mutate((ownerId) => createOwnedTransaction(ownerId, form), TRANSACTION_FAILURE);
+  if (result.success) revalidatePath("/partners");
+  return result;
 }
 
 export async function updateTransaction(id: string, form: FormData): Promise<ActionResult> {
   if (typeof id !== "string" || !id) return { error: "Ungültige Buchung." };
-  return mutate((ownerId) => updateOwnedTransaction(ownerId, id, form), TRANSACTION_FAILURE);
+  const result = await mutate((ownerId) => updateOwnedTransaction(ownerId, id, form), TRANSACTION_FAILURE);
+  if (result.success) revalidatePath("/partners");
+  return result;
 }
 
 export async function deleteTransaction(id: string): Promise<ActionResult> {

@@ -63,7 +63,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     prisma.transaction.aggregate({ where, _sum: { amount: true } }),
     filtered ? summarizeTransactions(user.id, selected.id, filters) : null,
     prisma.balanceCheckpoint.findFirst({ where: { bucketId: selected.id }, orderBy: { date: "asc" }, select: { id: true } }),
-    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { name: true } }),
+    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
   ]);
   const currentBalance = sum._sum.amount?.toNumber() ?? 0;
   const count = matches?.count ?? total;
@@ -116,7 +116,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
           </div>
           <BucketFilter options={bucketOptions(buckets)} value={bucket} />
           <NewTransaction key={"t-" + selected.id} bucketId={selected.id} currency={selected.currency}
-            partners={[...new Set(partners.map((partner) => partner.name))]} disabled={selected.bookingAccount.isArchived} />
+            partners={partners} disabled={selected.bookingAccount.isArchived} />
           <NewCheckpoint key={selected.id} bucketId={selected.id} currency={selected.currency} />
         </div>
         {total === 0

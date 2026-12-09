@@ -104,10 +104,11 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
             key={`${transaction.updatedAt.toISOString()}`}
             transaction={{
               id, date: transaction.occurredAt.toISOString().slice(0, 10), amount: transaction.amount.toFixed(2),
-              counterpartyName: transaction.counterpartyName, description: transaction.description, reference: transaction.reference,
+              counterpartyName: transaction.counterpartyName, counterpartyId: transaction.counterpartyId,
+              description: transaction.description, reference: transaction.reference,
             }}
             currency={transaction.bucket.currency}
-            partners={[...new Set(partners.map((partner) => partner.name))]}
+            partners={partners}
             backHref={backHref}
           />
         </Collapsible>}

@@ -2,6 +2,8 @@
 
 import { useId, useRef, useState, useTransition, type FormEvent, type Ref } from "react";
 import { useRouter } from "next/navigation";
+import { PartnerCombobox } from "@/components/partner-combobox";
+import type { PartnerChoice, PartnerOption } from "@/lib/partner-choice";
 import { createTransaction, deleteTransaction, updateTransaction } from "./actions";
 
 const inputClass = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
@@ -20,12 +22,14 @@ export type ManualTransaction = {
   /** Signed amount with dot as decimal separator, e.g. "-12.50". */
   amount: string;
   counterpartyName: string | null;
+  counterpartyId: string | null;
   description: string | null;
   reference: string | null;
 };
 
-function TransactionFields({ transaction, currency, partners, amountRef }: {
-  transaction?: ManualTransaction; currency: string; partners: string[]; amountRef?: Ref<HTMLInputElement>;
+function TransactionFields({ transaction, currency, partners, partner, onPartnerChange, amountRef }: {
+  transaction?: ManualTransaction; currency: string; partners: PartnerOption[];
+  partner: PartnerChoice; onPartnerChange: (partner: PartnerChoice) => void; amountRef?: Ref<HTMLInputElement>;
 }) {
   const prefix = useId();
   const incoming = transaction ? !transaction.amount.startsWith("-") : false;
@@ -49,9 +53,11 @@ function TransactionFields({ transaction, currency, partners, amountRef }: {
         <div><label htmlFor={prefix + "-date"} className="text-sm font-medium">Datum *</label>
           <input id={prefix + "-date"} name="date" type="date" required defaultValue={transaction?.date ?? today()} className={inputClass} /></div>
         <div><label htmlFor={prefix + "-partner"} className="text-sm font-medium">Partner</label>
-          <input id={prefix + "-partner"} name="counterpartyName" maxLength={200} list={prefix + "-partners"} autoComplete="off" placeholder="z. B. Bäckerei" defaultValue={transaction?.counterpartyName ?? ""} className={inputClass} aria-describedby={prefix + "-partner-hint"} />
-          <datalist id={prefix + "-partners"}>{partners.map((name) => <option key={name} value={name} />)}</datalist>
-          <p id={prefix + "-partner-hint"} className="mt-1 text-xs text-slate-500">Stimmt der Name mit einem deiner Partner überein, wird er zugeordnet.</p></div>
+          <div className="mt-1"><PartnerCombobox id={prefix + "-partner"} label="Partner" partners={partners} value={partner} onChange={onPartnerChange} placeholder="z. B. Bäckerei" /></div>
+          <input type="hidden" name="partner" value={JSON.stringify(partner)} />
+          {/* Bookings from before the partner picker may carry a free-text name without a partner. */}
+          {partner === null && transaction?.counterpartyName && !transaction.counterpartyId
+            && <p className="mt-1 text-xs text-slate-500">Bisher ohne Partner: „{transaction.counterpartyName}“</p>}</div>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="sm:col-span-2"><label htmlFor={prefix + "-description"} className="text-sm font-medium">Verwendungszweck</label>
@@ -64,9 +70,10 @@ function TransactionFields({ transaction, currency, partners, amountRef }: {
 }
 
 /** "Buchung erfassen" on the transaction list: a toggle button that opens the form. */
-export function NewTransaction({ bucketId, currency, partners, disabled }: { bucketId: string; currency: string; partners: string[]; disabled?: boolean }) {
+export function NewTransaction({ bucketId, currency, partners, disabled }: { bucketId: string; currency: string; partners: PartnerOption[]; disabled?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [partner, setPartner] = useState<PartnerChoice>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -87,9 +94,10 @@ export function NewTransaction({ bucketId, currency, partners, disabled }: { buc
         const result = await createTransaction(data);
         if (result.error) { setError(result.error); return; }
         router.refresh();
+        setPartner(null);
         if (!more) { setOpen(false); return; }
         // Keep date and direction, clear the rest.
-        for (const name of ["amount", "counterpartyName", "description", "reference"]) {
+        for (const name of ["amount", "description", "reference"]) {
           const field = form.elements.namedItem(name);
           if (field instanceof HTMLInputElement) field.value = "";
         }
@@ -110,7 +118,7 @@ export function NewTransaction({ bucketId, currency, partners, disabled }: { buc
       <p className="mt-1 text-sm text-slate-600">Manuelle Buchung, z. B. eine Barausgabe. Spätere Salden werden automatisch neu abgeglichen.</p>
       <form onSubmit={submit} className="mt-4" aria-busy={pending}>
         <fieldset disabled={pending} className="space-y-4 disabled:opacity-60">
-          <TransactionFields currency={currency} partners={partners} amountRef={amountRef} />
+          <TransactionFields currency={currency} partners={partners} partner={partner} onPartnerChange={setPartner} amountRef={amountRef} />
           <div className="flex flex-wrap gap-3">
             <button type="submit" value="close" className={buttonClass}>{pending ? "Wird gespeichert…" : "Speichern"}</button>
             <button type="submit" value="more" className={secondaryClass}>Speichern &amp; weitere</button>
@@ -125,8 +133,9 @@ export function NewTransaction({ bucketId, currency, partners, disabled }: { buc
 }
 
 /** Edit/delete form on the detail page of a manual booking. */
-export function EditTransaction({ transaction, currency, partners, backHref }: { transaction: ManualTransaction; currency: string; partners: string[]; backHref: string }) {
+export function EditTransaction({ transaction, currency, partners, backHref }: { transaction: ManualTransaction; currency: string; partners: PartnerOption[]; backHref: string }) {
   const router = useRouter();
+  const [partner, setPartner] = useState<PartnerChoice>(transaction.counterpartyId ? { id: transaction.counterpartyId } : null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -158,7 +167,7 @@ export function EditTransaction({ transaction, currency, partners, backHref }: {
   return (
     <form onSubmit={submit} aria-busy={pending}>
       <fieldset disabled={pending} className="space-y-4 disabled:opacity-60">
-        <TransactionFields transaction={transaction} currency={currency} partners={partners} />
+        <TransactionFields transaction={transaction} currency={currency} partners={partners} partner={partner} onPartnerChange={setPartner} />
         <div className="flex flex-wrap gap-3">
           <button type="submit" className={buttonClass}>{pending ? "Wird gespeichert…" : "Buchung speichern"}</button>
           <button type="button" onClick={remove} className="rounded-lg border border-red-200 px-4 py-2.5 text-sm text-red-700 hover:bg-red-50">Buchung löschen</button>

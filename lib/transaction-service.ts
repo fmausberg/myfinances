@@ -1,8 +1,9 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseAmount, parseDate } from "@/lib/csv-import";
 import { withBalanceRecalculation } from "@/lib/balance-service";
-import { readPartnerChoice } from "@/lib/partner-choice";
+import { readPartnerChoice, type PartnerChoice } from "@/lib/partner-choice";
 import { resolvePartnerChoices } from "@/lib/partner-service";
 
 /** Validation or access error whose message can be shown to the user as is. */
@@ -27,24 +28,35 @@ function readTransaction(form: FormData) {
   const amount = parseAmount(rawAmount, rawAmount.includes(",") ? "," : ".");
   if (amount === null) throw new TransactionError("Bitte gib den Betrag als Zahl mit höchstens zwei Nachkommastellen an, z. B. 12,50.");
   if (!/[1-9]/.test(amount)) throw new TransactionError("Der Betrag darf nicht 0 sein.");
+  let partner: unknown = null;
+  try {
+    partner = JSON.parse(read(form, "partner") || "null");
+  } catch {
+    partner = undefined;
+  }
+  const choice = readPartnerChoice(partner);
+  if (choice === undefined) throw new TransactionError("Ungültiger Partner.");
   return {
-    occurredAt: date,
-    amount: direction === "out" ? "-" + amount : amount,
-    counterpartyName: read(form, "counterpartyName").slice(0, 200) || null,
-    description: read(form, "description").slice(0, 1000) || null,
-    reference: read(form, "reference").slice(0, 200) || null,
+    partner: choice,
+    data: {
+      occurredAt: date,
+      amount: direction === "out" ? "-" + amount : amount,
+      description: read(form, "description").slice(0, 1000) || null,
+      reference: read(form, "reference").slice(0, 200) || null,
+    },
   };
 }
 
-/** Links the booking to an owned partner when the entered name matches exactly one (case-insensitive). */
-async function matchPartner(ownerId: string, name: string | null) {
-  if (!name) return null;
-  const partners = await prisma.partner.findMany({
-    where: { ownerId, name: { equals: name, mode: "insensitive" } },
-    select: { id: true },
-    take: 2,
-  });
-  return partners.length === 1 ? partners[0].id : null;
+/**
+ * Resolves the partner chosen for a manual booking (a new one is created) and
+ * returns it with its name, which a manual booking shows as its partner name.
+ */
+async function resolveCounterparty(tx: Prisma.TransactionClient, ownerId: string, choice: PartnerChoice) {
+  if (!choice) return null;
+  const [id] = await resolvePartnerChoices(tx, ownerId, [choice]);
+  const partner = id ? await tx.partner.findUnique({ where: { id }, select: { id: true, name: true } }) : null;
+  if (!partner) throw new TransactionError("Der Partner wurde nicht gefunden. Bitte wähle ihn erneut aus.");
+  return partner;
 }
 
 async function ownedManualTransaction(ownerId: string, id: string) {
@@ -59,32 +71,35 @@ async function ownedManualTransaction(ownerId: string, id: string) {
 
 export async function createOwnedTransaction(ownerId: string, form: FormData) {
   const bucketId = read(form, "bucketId");
-  const data = readTransaction(form);
+  const { data, partner } = readTransaction(form);
   const bucket = await prisma.bucket.findFirst({
     where: { id: bucketId, ownerId, bookingAccount: { ownerId } },
     select: { id: true, bookingAccount: { select: { isArchived: true } } },
   });
   if (!bucket) throw new TransactionError("Bucket nicht gefunden oder kein Zugriff.");
   if (bucket.bookingAccount.isArchived) throw new TransactionError("In archivierte Buckets kann nicht gebucht werden.");
-  const counterpartyId = await matchPartner(ownerId, data.counterpartyName);
-  return withBalanceRecalculation(bucket.id, (tx) =>
-    tx.transaction.create({
-      data: { ...data, bucketId: bucket.id, counterpartyId, source: "MANUAL" },
+  return withBalanceRecalculation(bucket.id, async (tx) => {
+    const counterparty = await resolveCounterparty(tx, ownerId, partner);
+    return tx.transaction.create({
+      data: { ...data, bucketId: bucket.id, counterpartyId: counterparty?.id ?? null, counterpartyName: counterparty?.name ?? null, source: "MANUAL" },
       select: { id: true },
-    }),
-  );
+    });
+  });
 }
 
 export async function updateOwnedTransaction(ownerId: string, id: string, form: FormData) {
-  const data = readTransaction(form);
+  const { data, partner } = readTransaction(form);
   const transaction = await ownedManualTransaction(ownerId, id);
-  // An unchanged name keeps the partner, which may have been assigned by hand.
-  const counterpartyId = data.counterpartyName === transaction.counterpartyName
-    ? transaction.counterpartyId
-    : await matchPartner(ownerId, data.counterpartyName);
-  return withBalanceRecalculation(transaction.bucketId, (tx) =>
-    tx.transaction.update({ where: { id: transaction.id }, data: { ...data, counterpartyId }, select: { id: true } }),
-  );
+  return withBalanceRecalculation(transaction.bucketId, async (tx) => {
+    const counterparty = await resolveCounterparty(tx, ownerId, partner);
+    // A free-text name from before the partner picker stays until a partner is chosen.
+    const counterpartyName = counterparty?.name ?? (transaction.counterpartyId ? null : transaction.counterpartyName);
+    return tx.transaction.update({
+      where: { id: transaction.id },
+      data: { ...data, counterpartyId: counterparty?.id ?? null, counterpartyName },
+      select: { id: true },
+    });
+  });
 }
 
 export async function deleteOwnedTransaction(ownerId: string, id: string) {
@@ -105,6 +120,10 @@ export async function assignOwnedTransactionPartner(ownerId: string, id: string,
   return prisma.$transaction(async (tx) => {
     const [partnerId] = await resolvePartnerChoices(tx, ownerId, [choice]);
     if (choice && !partnerId) throw new TransactionError("Der Partner wurde nicht gefunden. Bitte wähle ihn erneut aus.");
-    return tx.transaction.update({ where: { id: transaction.id }, data: { counterpartyId: partnerId }, select: { id: true } });
+    // A manual booking has no bank-side name: its partner name is the partner's.
+    const name = transaction.source === "MANUAL" && partnerId
+      ? (await tx.partner.findUnique({ where: { id: partnerId }, select: { name: true } }))?.name
+      : undefined;
+    return tx.transaction.update({ where: { id: transaction.id }, data: { counterpartyId: partnerId, ...(name ? { counterpartyName: name } : {}) }, select: { id: true } });
   });
 }
