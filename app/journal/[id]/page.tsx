@@ -10,7 +10,12 @@ import {
 import { projectOptions, projectSelect } from "@/lib/project";
 import { JournalEditor } from "./journal-editor";
 
-export const metadata: Metadata = { title: "Buchungssatz | My Finances" };
+export async function generateMetadata({ params }: PageProps<"/journal/[id]">): Promise<Metadata> {
+  const { user } = await requireSession();
+  const { id } = await params;
+  const journal = await prisma.journal.findFirst({ where: { id, ownerId: user.id }, select: { number: true } });
+  return { title: `${journal ? `Buchungssatz #${journal.number}` : "Buchungssatz"} | My Finances` };
+}
 
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
 const shortDay = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });

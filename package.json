@@ -24,7 +24,8 @@
     "test:transaction-list": "node --conditions=react-server --import tsx --test scripts/transaction-list.test.ts",
     "test:balance-sheet": "node --conditions=react-server --import tsx --test scripts/balance-sheet.test.ts",
     "test:projects": "node --conditions=react-server --import tsx --test scripts/projects.test.ts",
-    "test:report-lines": "node --conditions=react-server --import tsx --test scripts/report-lines.test.ts"
+    "test:report-lines": "node --conditions=react-server --import tsx --test scripts/report-lines.test.ts",
+    "test:history": "node --import tsx --test scripts/history.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",

@@ -1,10 +1,12 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-export async function getSession() {
+/** Once per request, also when generateMetadata and the page both ask. */
+export const getSession = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
 
@@ -25,7 +27,7 @@ export async function getSession() {
   });
   if (!user) return null;
   return { ...session, user };
-}
+});
 export async function requireSession() {
   const session = await getSession();
   if (!session) redirect("/login");

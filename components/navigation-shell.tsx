@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { Suspense, useRef, useState, type ReactNode } from "react";
+import { HistoryMenu } from "./history-menu";
 import { isNavigationItemActive, type NavigationData } from "@/lib/navigation/model";
 import { NavigationIcon } from "./navigation-icon";
 import { SignOutButton } from "./sign-out-button";
@@ -72,6 +73,7 @@ export function NavigationShell({ data, children }: { data: NavigationData; chil
               {current && <><span className="truncate text-slate-500">{current.group}</span><span aria-hidden="true" className="text-slate-300">/</span></>}
               <span aria-current="page" className="shrink-0 font-medium">{title}</span>
             </nav>
+            <Suspense><HistoryMenu data={data} /></Suspense>
           </div>
           <details ref={mobileMenu} className="group md:hidden" onKeyDown={(event) => { if (event.key === "Escape") { closeMobileMenu(); mobileMenu.current?.querySelector("summary")?.focus(); } }}>
             <summary className="flex h-14 cursor-pointer list-none items-center gap-3 px-5 text-sm font-medium [&::-webkit-details-marker]:hidden"><NavigationIcon name="panel" /><span>Menü</span><span className="ml-auto truncate text-slate-500">{title}</span></summary>

@@ -3,9 +3,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
-import { REPORT_LINES_LIMIT, loadReportLines } from "@/lib/report-lines";
+import { REPORT_LINES_LIMIT, loadReportLines, reportLinesTitle } from "@/lib/report-lines";
 
-export const metadata: Metadata = { title: "Buchungszeilen | My Finances" };
+export async function generateMetadata({ searchParams }: PageProps<"/report-lines">): Promise<Metadata> {
+  const { user } = await requireSession();
+  return { title: `${await reportLinesTitle(user.id, await searchParams)} | My Finances` };
+}
 
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
 const month = new Intl.DateTimeFormat("de-DE", { month: "2-digit", year: "numeric", timeZone: "UTC" });

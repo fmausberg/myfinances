@@ -6,13 +6,34 @@ import { toCents } from "@/lib/journal";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
 import { ASSET_TYPES } from "@/lib/balance-sheet";
 import { loadProjectFilter } from "@/lib/project-service";
+import { periodLabel } from "@/lib/report-periods";
 import { NO_PARTNER_PARAM, type ReportKind } from "@/lib/report-lines-href";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const REPORT_LINES_LIMIT = 2000;
 const TYPES = Object.keys(bookingAccountTypeLabels) as BookingAccountType[];
 
-const isDay = (raw: unknown): raw is string => typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw + "T00:00:00Z"));
+/** Title of the page, e.g. "Einladung und Bewirtung · Freundin · Aug. 2026" or "Forderungen · Ohne Partner · bis 31.08.2026". */
+export async function reportLinesTitle(ownerId: string, search: Record<string, string | string[] | undefined>) {
+  const account = one(search.account);
+  const partner = one(search.partner);
+  const from = one(search.from) || undefined;
+  const to = one(search.to);
+  const types = one(search.types)?.split(",").filter((type): type is BookingAccountType => (TYPES as string[]).includes(type)) ?? [];
+  const [accountName, partnerName] = await Promise.all([
+    account ? prisma.bookingAccount.findFirst({ where: { id: account, ownerId }, select: { name: true } }).then((row) => row?.name) : undefined,
+    partner && partner !== NO_PARTNER_PARAM ? prisma.partner.findFirst({ where: { id: partner, ownerId }, select: { name: true } }).then((row) => row?.name) : undefined,
+  ]);
+  const period = !isDay(to) ? null : from && isDay(from) ? periodLabel(from, to) : `bis ${shortDate.format(new Date(to + "T00:00:00Z"))}`;
+  return [
+    accountName ?? (types.length ? types.map((type) => bookingAccountTypeLabels[type]).join(" + ") : "Buchungszeilen"),
+    partner === NO_PARTNER_PARAM ? "Ohne Partner" : partnerName,
+    period,
+  ].filter(Boolean).join(" · ");
+}
+
+const shortDate = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+const isDay =(raw: unknown): raw is string => typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw + "T00:00:00Z"));
 const one = (raw: string | string[] | undefined) => (Array.isArray(raw) ? raw[0] : raw);
 
 /**

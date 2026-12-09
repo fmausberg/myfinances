@@ -2,11 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { MAX_YEARS, loadIncomeStatement, readRange } from "@/lib/income-statement";
-import { rangePresets } from "@/lib/report-periods";
+import { periodLabel, rangePresets } from "@/lib/report-periods";
 import { loadProjectFilter } from "@/lib/project-service";
 import { IncomeStatementTable } from "./income-statement-table";
 
-export const metadata: Metadata = { title: "Erfolgsrechnung | My Finances" };
+export async function generateMetadata({ searchParams }: PageProps<"/income-statement">): Promise<Metadata> {
+  const { user } = await requireSession();
+  const { from, to, project: rawProject } = await searchParams;
+  const range = readRange(from, to);
+  const project = await loadProjectFilter(user.id, rawProject);
+  return { title: ["Erfolgsrechnung", periodLabel(range.from, range.to), project.selected?.label].filter(Boolean).join(" · ") + " | My Finances" };
+}
 
 const inputClass = "mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });

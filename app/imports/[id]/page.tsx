@@ -12,7 +12,12 @@ import type { StoredMapping } from "@/lib/transaction-import-service";
 import { ImportWizard } from "./import-wizard";
 import { DeleteImportButton } from "./delete-import-button";
 
-export const metadata: Metadata = { title: "CSV-Import | My Finances" };
+export async function generateMetadata({ params }: PageProps<"/imports/[id]">): Promise<Metadata> {
+  const { user } = await requireSession();
+  const { id } = await params;
+  const row = await prisma.transactionImport.findFirst({ where: { id, ownerId: user.id }, select: { number: true, fileName: true } });
+  return { title: `${row ? `Import #${row.number} · ${row.fileName}` : "CSV-Import"} | My Finances` };
+}
 
 const PREVIEW_LINES = 80;
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });

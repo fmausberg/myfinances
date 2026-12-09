@@ -13,7 +13,15 @@ import { PageSizeSelect, TransactionFilterRow } from "./transaction-filters";
 import { EMPTY_FILTERS, hasActiveFilters, readPageSize, readTransactionFilters, transactionsHref } from "@/lib/transaction-filters";
 import { pageTransactions, summarizeTransactions } from "@/lib/transaction-list";
 
-export const metadata: Metadata = { title: "Transaktionen | My Finances" };
+export async function generateMetadata({ searchParams }: PageProps<"/transactions">): Promise<Metadata> {
+  const { user } = await requireSession();
+  const { bucket: raw } = await searchParams;
+  const buckets = typeof raw === "string" && raw
+    ? await prisma.bucket.findMany({ where: { ownerId: user.id }, select: { id: true, number: true, name: true } })
+    : [];
+  const bucket = typeof raw === "string" && raw ? resolveBucketParam(raw, buckets) : null;
+  return { title: `Transaktionen${bucket ? ` · ${bucket.name}` : ""} | My Finances` };
+}
 
 export default async function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
   const { user } = await requireSession();

@@ -11,7 +11,12 @@ import { EditCheckpoint } from "../checkpoint-form";
 import { EditTransaction } from "../transaction-form";
 import { PartnerAssignment } from "../partner-assignment";
 
-export const metadata: Metadata = { title: "Transaktion | My Finances" };
+export async function generateMetadata({ params }: PageProps<"/transactions/[id]">): Promise<Metadata> {
+  const { user } = await requireSession();
+  const { id } = await params;
+  const transaction = await prisma.transaction.findFirst({ where: { id, bucket: { ownerId: user.id } }, select: { number: true, bucket: { select: { name: true } } } });
+  return { title: `${transaction ? `Transaktion #${transaction.number} · ${transaction.bucket.name}` : "Transaktion"} | My Finances` };
+}
 
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
 const dateTime = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });

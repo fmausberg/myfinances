@@ -3,11 +3,17 @@ import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { MAX_YEARS, readRange } from "@/lib/income-statement";
 import { loadBalanceSheet } from "@/lib/balance-sheet";
-import { rangePresets } from "@/lib/report-periods";
+import { periodLabel, rangePresets } from "@/lib/report-periods";
 import { loadProjectFilter } from "@/lib/project-service";
 import { BalanceSheetTable } from "./balance-sheet-table";
 
-export const metadata: Metadata = { title: "Vermögensaufstellung | My Finances" };
+export async function generateMetadata({ searchParams }: PageProps<"/balance-sheet">): Promise<Metadata> {
+  const { user } = await requireSession();
+  const { from, to, project: rawProject } = await searchParams;
+  const range = readRange(from, to);
+  const project = await loadProjectFilter(user.id, rawProject);
+  return { title: ["Vermögensaufstellung", periodLabel(range.from, range.to), project.selected?.label].filter(Boolean).join(" · ") + " | My Finances" };
+}
 
 const inputClass = "mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
