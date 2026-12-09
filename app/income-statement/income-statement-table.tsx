@@ -141,7 +141,7 @@ export function IncomeStatementTable({ from, to, currency, accounts, values }: {
         </div>
       </div>
 
-      <div role="region" aria-label="Erfolgsrechnung nach Perioden" tabIndex={0} className="mt-4 max-h-[75vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div role="region" aria-label="Erfolgsrechnung nach Perioden" tabIndex={0} className="@container mt-4 max-h-[75vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-20 text-xs text-slate-600">
             <tr>
@@ -187,8 +187,10 @@ export function IncomeStatementTable({ from, to, currency, accounts, values }: {
                   {cells(section.type, true)}
                 </tr>
                 {rows}
-                {open && rows.length === 0 && <tr><td colSpan={columns.length + 1} className="px-8 py-2 text-slate-500">
-                  {accounts.some((account) => account.type === section.type) ? "Keine Buchungen im Zeitraum." : "Noch keine Konten dieses Typs angelegt."}
+                {open && rows.length === 0 && <tr><td colSpan={columns.length + 1} className="p-0 text-slate-500">
+                  <div className="sticky left-0 w-[100cqw] px-3 py-2 text-center">
+                    {accounts.some((account) => account.type === section.type) ? "Keine Buchungen im Zeitraum." : "Noch keine Konten dieses Typs angelegt."}
+                  </div>
                 </td></tr>}
               </Fragment>;
             })}

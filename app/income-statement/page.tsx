@@ -19,7 +19,7 @@ export default async function IncomeStatementPage({ searchParams }: PageProps<"/
 
   return (
     <main className="flex-1 bg-slate-50 px-6 py-10 text-slate-900">
-      <div className="mx-auto max-w-7xl">
+      <div className="w-full">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="mr-auto">
             <h1 className="text-3xl font-semibold">Erfolgsrechnung</h1>

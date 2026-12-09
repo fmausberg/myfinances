@@ -197,7 +197,9 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
         {cells(id, true)}
       </tr>
       {content}
-      {open && content.length === 0 && <tr><td colSpan={columns.length + 1} className="py-2 text-slate-500" style={{ paddingLeft: `${2 + depth * 1.25}rem` }}>{empty}</td></tr>}
+      {open && content.length === 0 && <tr><td colSpan={columns.length + 1} className="p-0 text-slate-500">
+        <div className="sticky left-0 w-[100cqw] px-3 py-2 text-center">{empty}</div>
+      </td></tr>}
     </Fragment>;
   }
 
@@ -247,7 +249,7 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
         </div>
       </div>
 
-      <div role="region" aria-label="Vermögensaufstellung nach Stichtagen" tabIndex={0} className="mt-4 max-h-[75vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div role="region" aria-label="Vermögensaufstellung nach Stichtagen" tabIndex={0} className="@container mt-4 max-h-[75vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-20 text-xs text-slate-600">
             <tr>
