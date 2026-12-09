@@ -24,7 +24,7 @@ test("Journals", async (t) => {
     const stranger = await prisma.user.create({ data: { name: "Other", email: `journal-other-${suffix}@example.com` } });
     userIds.push(owner.id, stranger.id);
 
-    const account = (name: string, type: "EXPENSES" | "INCOME" | "LIQUID_ASSETS" | "OTHER_CURRENT_ASSETS", extra: Record<string, unknown> = {}) =>
+    const account = (name: string, type: "EXPENSES" | "INCOME" | "LIQUID_ASSETS" | "OTHER_CURRENT_ASSETS" | "LIABILITIES" | "PREPAYMENTS", extra: Record<string, unknown> = {}) =>
       prisma.bookingAccount.create({ data: { name, type, ownerId: owner.id, ...extra } });
     async function newBucket(name: string) {
       const bookingAccount = await account(name, "LIQUID_ASSETS");
@@ -109,6 +109,79 @@ test("Journals", async (t) => {
       assert.equal(await prisma.journal.count({ where: { id: journal.id } }), 0);
       await deleteOwnedJournal(owner.id, adjustmentJournal.id);
       assert.equal(await prisma.transaction.count({ where: { id: checkpoint.adjustmentId } }), 1, "discarding keeps the transaction");
+    });
+
+    await t.test("abweichendes Leistungsdatum splits into a transaction journal and an accrual journal", async () => {
+      const bucket = await newBucket("Accrual");
+      const payable = await account("Offene Rechnungen", "LIABILITIES");
+      const prepaid = await account("Geleistete Anzahlungen", "PREPAYMENTS");
+      const transaction = await spend(bucket.id, "50", 3);
+      const journal = await openTransactionJournal(owner.id, transaction.id);
+      const day = (date: Date) => date.toISOString().slice(0, 10);
+      const accrualsOf = (id: string) => prisma.journal.findMany({ where: { accrualOfId: id }, include: { lines: { orderBy: { position: "asc" } } } });
+
+      // Fee for October, charged on 3 November: expense on 31.10. against the liability.
+      const october = new Date(Date.UTC(2026, 9, 31)).toISOString().slice(0, 10);
+      await saveOwnedJournal(owner.id, journal.id, { description: "Kontoführung", lines: [line(food.id, "50")], accrual: { date: october, accountId: payable.id } });
+      let cash = await lines(journal.id);
+      assert.deepEqual(cash.map((item) => [item.bookingAccountId, item.amount.toFixed(2), item.isClearingLine]), [[bucket.bookingAccountId, "-50.00", false], [payable.id, "50.00", true]]);
+      assert.equal(isJournalBalanced(cash), true);
+      let [accrual, ...more] = await accrualsOf(journal.id);
+      assert.equal(more.length, 0);
+      assert.equal(day(accrual.date), october);
+      assert.equal(accrual.transactionId, null);
+      assert.equal(accrual.description, "Kontoführung");
+      assert.deepEqual(accrual.lines.map((item) => [item.bookingAccountId, item.amount.toFixed(2), item.isClearingLine]), [[food.id, "50.00", false], [payable.id, "-50.00", true]]);
+
+      // Saving again keeps the accrual journal; a partial split leaves the transaction journal open.
+      const firstAccrualId = accrual.id;
+      await saveOwnedJournal(owner.id, journal.id, { description: "", lines: [line(food.id, "30")], accrual: { date: iso(20), accountId: prepaid.id } });
+      [accrual, ...more] = await accrualsOf(journal.id);
+      assert.equal(more.length, 0);
+      assert.equal(accrual.id, firstAccrualId);
+      assert.equal(day(accrual.date), iso(20));
+      assert.equal(isJournalBalanced(accrual.lines), true);
+      cash = await lines(journal.id);
+      assert.equal(isJournalBalanced(cash), false, "difference stays on the transaction journal");
+      assert.equal(cash[1].amount.toFixed(2), "30.00");
+
+      // The transaction sync moves the payment date only.
+      await updateOwnedTransaction(owner.id, transaction.id, form({ date: iso(5), direction: "out", amount: "50" }));
+      assert.equal(day((await prisma.journal.findUniqueOrThrow({ where: { id: journal.id } })).date), iso(5));
+      assert.equal(day((await accrualsOf(journal.id))[0].date), iso(20));
+
+      // Accrual journals are only written through their transaction journal.
+      await assert.rejects(saveOwnedJournal(owner.id, accrual.id, { description: "", lines: [] }), JournalError);
+      await assert.rejects(deleteOwnedJournal(owner.id, accrual.id), JournalError);
+
+      // Validation.
+      for (const input of [
+        { date: iso(5), accountId: payable.id }, // same day as the payment
+        { date: "2026-02-30", accountId: payable.id },
+        { date: iso(20), accountId: "" },
+        { date: iso(20), accountId: household.id }, // expense account is no clearing account
+      ]) {
+        await assert.rejects(saveOwnedJournal(owner.id, journal.id, { description: "", lines: [line(food.id, "50")], accrual: input }), JournalError, JSON.stringify(input));
+      }
+      await assert.rejects(saveOwnedJournal(owner.id, journal.id, { description: "", lines: [], accrual: { date: iso(20), accountId: payable.id } }), JournalError);
+      await assert.rejects(saveOwnedJournal(owner.id, journal.id, { description: "", lines: [line(food.id, "5"), line(household.id, "", "5")], accrual: { date: iso(20), accountId: payable.id } }), JournalError);
+
+      // Unchecking moves the counter lines back.
+      await saveOwnedJournal(owner.id, journal.id, { description: "", lines: [line(food.id, "50")], accrual: null });
+      assert.equal((await accrualsOf(journal.id)).length, 0);
+      cash = await lines(journal.id);
+      assert.deepEqual(cash.map((item) => [item.amount.toFixed(2), item.isClearingLine]), [["-50.00", false], ["50.00", false]]);
+
+      // Discarding or deleting removes the accrual journal too.
+      await saveOwnedJournal(owner.id, journal.id, { description: "", lines: [line(food.id, "50")], accrual: { date: october, accountId: payable.id } });
+      const accrualId = (await accrualsOf(journal.id))[0].id;
+      await deleteOwnedJournal(owner.id, journal.id);
+      assert.equal(await prisma.journal.count({ where: { id: accrualId } }), 0);
+      const again = await openTransactionJournal(owner.id, transaction.id);
+      await saveOwnedJournal(owner.id, again.id, { description: "", lines: [line(food.id, "50")], accrual: { date: october, accountId: payable.id } });
+      const againAccrual = (await accrualsOf(again.id))[0].id;
+      await deleteOwnedTransaction(owner.id, transaction.id);
+      assert.equal(await prisma.journal.count({ where: { id: { in: [again.id, againAccrual] } } }), 0);
     });
   } finally {
     const buckets = await prisma.bucket.findMany({ where: { ownerId: { in: userIds } }, select: { id: true } });

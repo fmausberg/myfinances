@@ -257,6 +257,10 @@ export const bookingAccountTemplates: TemplateSeed[] = [
         allowsCustomChildren: true,
       },
       { name: "Offene Rechnungen", description: "Erhaltene, noch nicht bezahlte Rechnungen" },
+      {
+        name: "Erhaltene Anzahlungen",
+        description: "Geld, das vor dem Leistungsdatum eingegangen ist, z. B. im Voraus erhaltene Miete",
+      },
       { name: "Steuerschulden", description: "Festgesetzte, noch nicht bezahlte Steuern" },
       {
         name: "Erwartete Nachzahlungen",

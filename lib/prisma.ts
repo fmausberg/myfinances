@@ -2,7 +2,7 @@ import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient; prismaSchema?: string };
 function createPrisma() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
   return new PrismaClient({
@@ -11,15 +11,16 @@ function createPrisma() {
 }
 
 // In development the client is cached on globalThis across hot reloads. After
-// `prisma generate` that cached instance predates the new schema and lacks new
-// model delegates, so replace it whenever a current model is missing.
-function hasAllModels(client: PrismaClient) {
-  return Object.values(Prisma.ModelName).every(
-    (name) => (client as unknown as Record<string, unknown>)[name[0].toLowerCase() + name.slice(1)] !== undefined,
-  );
-}
+// `prisma generate` that cached instance predates the new schema and rejects new
+// models and fields, so replace it whenever the generated models or fields change.
+const schema = JSON.stringify(Object.entries(Prisma)
+  .filter(([key]) => key === "ModelName" || key.endsWith("ScalarFieldEnum"))
+  .sort(([a], [b]) => a.localeCompare(b)));
 
-const cached = globalForPrisma.prisma;
-if (cached && !hasAllModels(cached)) void cached.$disconnect().catch(() => {});
-export const prisma = cached && hasAllModels(cached) ? cached : createPrisma();
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+const cached = globalForPrisma.prismaSchema === schema ? globalForPrisma.prisma : undefined;
+if (globalForPrisma.prisma && !cached) void globalForPrisma.prisma.$disconnect().catch(() => {});
+export const prisma = cached ?? createPrisma();
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+  globalForPrisma.prismaSchema = schema;
+}

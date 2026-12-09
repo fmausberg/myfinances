@@ -1,8 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { parseAmount } from "@/lib/csv-import";
+import { parseAmount, parseDate } from "@/lib/csv-import";
 import { lockBucket } from "@/lib/balance-service";
-import { postingAccountOptions, postingAccountSelect } from "@/lib/journal";
+import { accrualAccountTypes, fromCents, postingAccountOptions, postingAccountSelect, toCents } from "@/lib/journal";
 
 /** Validation or access error whose message can be shown to the user as is. */
 export class JournalError extends Error {}
@@ -39,7 +39,12 @@ export async function openTransactionJournal(ownerId: string, transactionId: str
 }
 
 export type JournalLineInput = { accountId: string; debit: string; credit: string; description: string };
-export type JournalInput = { description: string; lines: JournalLineInput[] };
+/** Abweichendes Leistungsdatum: service day ("YYYY-MM-DD") and clearing account. */
+export type JournalAccrualInput = { date: string; accountId: string };
+export type JournalInput = { description: string; lines: JournalLineInput[]; accrual?: JournalAccrualInput | null };
+
+const dayFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
@@ -68,34 +73,101 @@ export function readJournalInput(input: unknown) {
     const amount = line.debit ? readAmount(line.debit, row) : "-" + readAmount(line.credit, row);
     return { bookingAccountId: line.accountId, amount, description: line.description.slice(0, 200) || null };
   });
-  return { description: text(value.description).slice(0, 1000) || null, lines };
+  return { description: text(value.description).slice(0, 1000) || null, lines, accrual: readAccrual(value.accrual) };
+}
+
+function readAccrual(input: unknown) {
+  if (input === null || input === undefined) return null;
+  const raw = input as Partial<Record<keyof JournalAccrualInput, unknown>>;
+  const date = parseDate(text(raw.date), "YYYY-MM-DD");
+  if (!date) throw new JournalError("Bitte gib ein gültiges Leistungsdatum an.");
+  const accountId = text(raw.accountId);
+  if (!accountId) throw new JournalError("Bitte wähle ein Abgrenzungskonto für das abweichende Leistungsdatum.");
+  return { date, accountId };
 }
 
 /**
  * Replaces the counter lines of a journal. The transaction line is never touched.
  * Unbalanced journals may be saved; they stay open until Soll equals Haben.
+ *
+ * With an accrual (abweichendes Leistungsdatum) the counter lines are booked in
+ * an accrual journal on the service date against the clearing account; the
+ * transaction journal books the clearing account against the bucket on the
+ * payment date. Both clearing lines carry the sum of the counter lines, so the
+ * accrual journal is always balanced and any difference stays visible on the
+ * transaction journal, which decides whether the transaction counts as booked.
  */
 export async function saveOwnedJournal(ownerId: string, id: string, input: unknown) {
-  const { description, lines } = readJournalInput(input);
-  const journal = await prisma.journal.findFirst({ where: { id, ownerId }, select: { id: true, transaction: { select: { bucketId: true } } } });
+  const { description, lines, accrual } = readJournalInput(input);
+  const journal = await prisma.journal.findFirst({
+    where: { id, ownerId },
+    select: { id: true, accrualOfId: true, transaction: { select: { id: true, bucketId: true } } },
+  });
   if (!journal) throw new JournalError("Buchungssatz nicht gefunden oder kein Zugriff.");
+  if (journal.accrualOfId) throw new JournalError("Diese Abgrenzungsbuchung entsteht aus dem Buchungssatz der Transaktion und wird dort bearbeitet.");
+  const transaction = journal.transaction;
+  if (accrual && !transaction) throw new JournalError("Ein abweichendes Leistungsdatum ist nur im Buchungssatz einer Transaktion möglich.");
   return prisma.$transaction(async (tx) => {
-    if (journal.transaction) await lockBucket(tx, journal.transaction.bucketId);
+    if (transaction) await lockBucket(tx, transaction.bucketId);
     const accounts = await tx.bookingAccount.findMany({ where: { ownerId }, select: postingAccountSelect });
-    const allowed = new Set(postingAccountOptions(accounts).map((account) => account.id));
+    const allowed = new Map(postingAccountOptions(accounts).map((account) => [account.id, account]));
     lines.forEach((line, index) => {
       if (!allowed.has(line.bookingAccountId)) {
         throw new JournalError(`Zeile ${index + 1}: Das Konto ist nicht bebuchbar. Wähle ein aktives Konto ohne Unterkonten, das nicht zu einem Bucket gehört.`);
       }
     });
+    const existing = await tx.journal.findMany({ where: { accrualOfId: journal.id }, orderBy: { number: "asc" }, select: { id: true } });
     await tx.journalLine.deleteMany({ where: { journalId: journal.id, isTransactionLine: false } });
-    await tx.journalLine.createMany({ data: lines.map((line, index) => ({ ...line, journalId: journal.id, position: index + 1 })) });
+
+    if (!accrual || !transaction) {
+      if (existing.length) await tx.journal.deleteMany({ where: { accrualOfId: journal.id } });
+      await tx.journalLine.createMany({ data: lines.map((line, index) => ({ ...line, journalId: journal.id, position: index + 1 })) });
+      return tx.journal.update({ where: { id: journal.id }, data: { description }, select: { id: true } });
+    }
+
+    const clearing = allowed.get(accrual.accountId);
+    if (!clearing || !accrualAccountTypes.includes(clearing.type)) {
+      throw new JournalError("Das Abgrenzungskonto muss ein bebuchbares Forderungs-, Anzahlungs- oder Verbindlichkeitskonto sein.");
+    }
+    if (!lines.length) throw new JournalError("Bitte erfasse mindestens eine Gegenbuchung, die dem Leistungsdatum zugeordnet wird.");
+    const total = lines.reduce((sum, line) => sum + toCents(line.amount), 0);
+    if (total === 0) throw new JournalError("Die Gegenbuchungen heben sich auf, es gibt nichts abzugrenzen.");
+    const { occurredAt } = await tx.transaction.findUniqueOrThrow({ where: { id: transaction.id }, select: { occurredAt: true } });
+    if (isoDay(accrual.date) === isoDay(occurredAt)) {
+      throw new JournalError("Das Leistungsdatum entspricht dem Zahlungsdatum. Entferne den Haken bei „Abweichendes Leistungsdatum“.");
+    }
+
+    await tx.journalLine.create({
+      data: {
+        journalId: journal.id, bookingAccountId: clearing.id, amount: fromCents(total), position: 1, isClearingLine: true,
+        description: `Leistung am ${dayFormat.format(accrual.date)}`,
+      },
+    });
+    // Keeps the id of an existing accrual journal stable across saves.
+    const [keep, ...surplus] = existing;
+    if (surplus.length) await tx.journal.deleteMany({ where: { id: { in: surplus.map((item) => item.id) } } });
+    const accrualJournal = keep
+      ? await tx.journal.update({ where: { id: keep.id }, data: { date: accrual.date, description }, select: { id: true } })
+      : await tx.journal.create({ data: { ownerId, accrualOfId: journal.id, date: accrual.date, description }, select: { id: true } });
+    await tx.journalLine.deleteMany({ where: { journalId: accrualJournal.id } });
+    await tx.journalLine.createMany({
+      data: [
+        ...lines.map((line, index) => ({ ...line, journalId: accrualJournal.id, position: index + 1 })),
+        {
+          journalId: accrualJournal.id, bookingAccountId: clearing.id, amount: fromCents(-total), position: lines.length + 1, isClearingLine: true,
+          description: `Zahlung am ${dayFormat.format(occurredAt)}`,
+        },
+      ],
+    });
     return tx.journal.update({ where: { id: journal.id }, data: { description }, select: { id: true } });
   });
 }
 
-/** Discards a journal; its transaction is unbooked again. */
+/** Discards a journal together with its accrual journals; its transaction is unbooked again. */
 export async function deleteOwnedJournal(ownerId: string, id: string) {
-  const { count } = await prisma.journal.deleteMany({ where: { id, ownerId } });
+  const journal = await prisma.journal.findFirst({ where: { id, ownerId }, select: { accrualOfId: true } });
+  if (!journal) throw new JournalError("Buchungssatz nicht gefunden oder kein Zugriff.");
+  if (journal.accrualOfId) throw new JournalError("Diese Abgrenzungsbuchung entsteht aus dem Buchungssatz der Transaktion und wird dort verworfen.");
+  const { count } = await prisma.journal.deleteMany({ where: { id, ownerId, accrualOfId: null } });
   if (!count) throw new JournalError("Buchungssatz nicht gefunden oder kein Zugriff.");
 }

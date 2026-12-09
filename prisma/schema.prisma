@@ -313,6 +313,13 @@ model BalanceCheckpoint {
 // booking account that mirrors the transaction (amount and date are kept in sync
 // by lib/balance-service.ts); all other lines are the user's counter entries.
 // Unbalanced journals are allowed and shown as open.
+// Accruals (abweichendes Leistungsdatum): the transaction journal then holds the
+// transaction line and one clearing line (isClearingLine) on an accrual account
+// (Verbindlichkeit, Anzahlung, Forderung); the user's counter lines move to an
+// accrual journal (accrualOfId) dated on the service date, balanced by the
+// opposite clearing line. Accrual journals are derived: they are only written
+// through their transaction journal (lib/journal-service.ts) and carry no
+// transactionId, so the transaction sync never moves their date.
 model Journal {
   id            String        @id @default(cuid())
   number        Int           @unique @default(autoincrement())
@@ -322,11 +329,15 @@ model Journal {
   description   String?
   transactionId String?       @unique
   transaction   Transaction?  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  accrualOfId   String?
+  accrualOf     Journal?      @relation("JournalAccruals", fields: [accrualOfId], references: [id], onDelete: Cascade)
+  accruals      Journal[]     @relation("JournalAccruals")
   lines         JournalLine[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
   @@index([ownerId, date])
+  @@index([accrualOfId])
 }
 
 model JournalLine {
@@ -340,6 +351,8 @@ model JournalLine {
   description       String?
   position          Int            @default(0)
   isTransactionLine Boolean        @default(false)
+  // System line on the accrual account, written together with the accrual journal.
+  isClearingLine    Boolean        @default(false)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 

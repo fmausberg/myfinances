@@ -310,6 +310,7 @@ export const JournalScalarFieldEnum = {
   date: 'date',
   description: 'description',
   transactionId: 'transactionId',
+  accrualOfId: 'accrualOfId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -326,6 +327,7 @@ export const JournalLineScalarFieldEnum = {
   description: 'description',
   position: 'position',
   isTransactionLine: 'isTransactionLine',
+  isClearingLine: 'isClearingLine',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

@@ -10,13 +10,13 @@ export type PostingAccountSource = {
   parentId: string | null;
   isPostable: boolean;
   isArchived: boolean;
-  template: { isArchived: boolean } | null;
+  template: { isArchived: boolean; code: string } | null;
   bucket: { id: string } | null;
 };
 
 export const postingAccountSelect = {
   id: true, number: true, name: true, type: true, position: true, parentId: true, isPostable: true, isArchived: true,
-  template: { select: { isArchived: true } },
+  template: { select: { isArchived: true, code: true } },
   bucket: { select: { id: true } },
 } as const;
 
@@ -57,6 +57,51 @@ export function postingAccountOptions(accounts: PostingAccountSource[]): Posting
   return options
     .sort((a, b) => typeOrder.indexOf(a.type) - typeOrder.indexOf(b.type) || a.sort.localeCompare(b.sort))
     .map((option) => ({ id: option.id, label: option.label, type: option.type }));
+}
+
+/**
+ * Accrual (abweichendes Leistungsdatum): which side of the balance sheet bridges
+ * the time between service and payment. Keyed by money direction and by whether
+ * the service lies before the payment.
+ */
+export type AccrualCase = "outBefore" | "outAfter" | "inBefore" | "inAfter";
+
+export const accrualCases: Record<AccrualCase, { type: BookingAccountType; templateCode: string; label: string }> = {
+  outBefore: { type: "LIABILITIES", templateCode: "Offene Rechnungen", label: "Verbindlichkeit" },
+  outAfter: { type: "PREPAYMENTS", templateCode: "Geleistete Anzahlungen", label: "geleistete Anzahlung" },
+  inBefore: { type: "RECEIVABLES", templateCode: "Ausstehende Einnahmen", label: "Forderung" },
+  inAfter: { type: "LIABILITIES", templateCode: "Erhaltene Anzahlungen", label: "erhaltene Anzahlung" },
+};
+
+/** Account types a clearing line may be booked on. */
+export const accrualAccountTypes: BookingAccountType[] = ["RECEIVABLES", "PREPAYMENTS", "OTHER_CURRENT_ASSETS", "LIABILITIES"];
+
+/** Days are compared as "YYYY-MM-DD" strings. */
+export function accrualCase(outgoing: boolean, serviceDay: string, paymentDay: string): AccrualCase {
+  const before = serviceDay < paymentDay;
+  return outgoing ? (before ? "outBefore" : "outAfter") : (before ? "inBefore" : "inAfter");
+}
+
+/**
+ * Default clearing account per case: the user's account created from the
+ * matching standard template, otherwise an own account of that type and name
+ * (templates added later are not copied to existing users). No suggestion
+ * otherwise: the user picks one.
+ */
+export function accrualSuggestions(accounts: PostingAccountSource[], options: PostingAccountOption[]) {
+  const postable = new Set(options.map((option) => option.id));
+  const candidates = accounts.filter((account) => postable.has(account.id));
+  return Object.fromEntries(Object.entries(accrualCases).map(([key, { type, templateCode }]) => {
+    const match = candidates.find((account) => account.template?.code === templateCode)
+      ?? candidates.find((account) => account.type === type && account.name.trim().toLowerCase() === templateCode.toLowerCase());
+    return [key, match?.id ?? null];
+  })) as Record<AccrualCase, string | null>;
+}
+
+/** -1250 -> "-12.50" */
+export function fromCents(cents: number) {
+  const abs = Math.abs(cents);
+  return `${cents < 0 ? "-" : ""}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
 }
 
 /** Sum of all line amounts in cents; 0 means Soll equals Haben. */

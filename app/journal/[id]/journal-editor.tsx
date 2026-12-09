@@ -3,7 +3,7 @@
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
-import { toCents, type PostingAccountOption } from "@/lib/journal";
+import { accrualAccountTypes, accrualCase, accrualCases, toCents, type AccrualCase, type PostingAccountOption } from "@/lib/journal";
 import { deleteJournal, saveJournal } from "../actions";
 
 const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
@@ -28,19 +28,35 @@ function parseInput(raw: string): number | null {
   return toCents(value);
 }
 
+const shortDay = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
+const formatDay = (iso: string) => shortDay.format(new Date(iso + "T00:00:00Z"));
+
+/** Last day of the month before the payment, e.g. for fees charged in arrears. */
+function previousMonthEnd(paymentDay: string) {
+  const [year, month] = paymentDay.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10);
+}
+
 let nextKey = 0;
 const emptyRow = (cents = 0): Row => ({
   key: nextKey++, accountId: "", description: "",
   debit: cents > 0 ? formatInput(cents) : "", credit: cents < 0 ? formatInput(cents) : "",
 });
 
-export function JournalEditor({ journalId, currency, description, descriptionPlaceholder, transactionLine, lines, options, unavailable, backHref }: {
+export function JournalEditor({
+  journalId, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrual, accrualSuggestions, lines, options, unavailable, backHref,
+}: {
   journalId: string;
   currency: string;
   description: string | null;
   descriptionPlaceholder: string;
   /** Mirrors the transaction; amount is signed with dot separator, e.g. "-12.50". */
   transactionLine: { accountLabel: string; amount: string } | null;
+  /** Date of the transaction ("YYYY-MM-DD"); null for journals without a transaction, which cannot be accrued. */
+  paymentDay: string | null;
+  /** Saved abweichendes Leistungsdatum with its clearing account. */
+  accrual: { date: string; accountId: string } | null;
+  accrualSuggestions: Record<AccrualCase, string | null>;
   lines: { accountId: string; amount: string; description: string | null }[];
   options: PostingAccountOption[];
   unavailable: { id: string; label: string }[];
@@ -57,6 +73,9 @@ export function JournalEditor({ journalId, currency, description, descriptionPla
     // A fresh journal starts with one counter line that balances the transaction.
     : [emptyRow(-fixedCents)]);
 
+  const [accrualOn, setAccrualOn] = useState(accrual !== null);
+  const [serviceDay, setServiceDay] = useState(accrual?.date ?? (paymentDay ? previousMonthEnd(paymentDay) : ""));
+
   const money = new Intl.NumberFormat("de-DE", { style: "currency", currency });
   const parsed = rows.map((row) => ({ debit: parseInput(row.debit), credit: parseInput(row.credit) }));
   const invalid = parsed.some((row) => row.debit === null || row.credit === null);
@@ -65,6 +84,24 @@ export function JournalEditor({ journalId, currency, description, descriptionPla
   const difference = debitTotal - creditTotal;
   const balanced = !invalid && difference === 0 && rows.some((row) => row.accountId);
   const outgoing = fixedCents < 0;
+
+  // Accrual: the counter lines go to the service date, a clearing account bridges to the payment.
+  const counterCents = parsed.reduce((sum, row) => sum + (row.debit ?? 0) - (row.credit ?? 0), 0);
+  const expenseSide = counterCents !== 0 ? counterCents > 0 : outgoing;
+  const validServiceDay = /^\d{4}-\d{2}-\d{2}$/.test(serviceDay);
+  const currentCase = paymentDay && validServiceDay ? accrualCase(expenseSide, serviceDay, paymentDay) : null;
+  const suggested = currentCase ? accrualSuggestions[currentCase] : null;
+  // null = follow the suggestion; a saved account that matches it keeps following it.
+  const [clearingChoice, setClearingChoice] = useState<string | null>(() => {
+    if (!accrual || !paymentDay) return null;
+    return accrual.accountId === accrualSuggestions[accrualCase(expenseSide, accrual.date, paymentDay)] ? null : accrual.accountId;
+  });
+  const clearingId = clearingChoice ?? suggested ?? "";
+  const clearingOptions = options.filter((option) => accrualAccountTypes.includes(option.type));
+  const clearingGroups = Object.entries(bookingAccountTypeLabels)
+    .map(([type, label]) => ({ label, options: clearingOptions.filter((option) => option.type === type) }))
+    .filter((group) => group.options.length);
+  const labels = new Map([...options, ...unavailable].map((option) => [option.id, option.label]));
 
   const groups = Object.entries(bookingAccountTypeLabels)
     .map(([type, label]) => ({ label, options: options.filter((option) => option.type === type) }))
@@ -96,7 +133,11 @@ export function JournalEditor({ journalId, currency, description, descriptionPla
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const payload = { description: text, lines: rows.map(({ accountId, debit, credit, description }) => ({ accountId, debit, credit, description })) };
+    const payload = {
+      description: text,
+      lines: rows.map(({ accountId, debit, credit, description }) => ({ accountId, debit, credit, description })),
+      accrual: paymentDay && accrualOn ? { date: serviceDay, accountId: clearingId } : null,
+    };
     run(() => saveJournal(journalId, payload), () => { router.refresh(); });
   }
   function discard() {
@@ -178,6 +219,49 @@ export function JournalEditor({ journalId, currency, description, descriptionPla
           </p>
         </div>
 
+        {paymentDay && <div className="mt-6 rounded-lg border border-slate-200 p-4">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={accrualOn} onChange={(event) => setAccrualOn(event.target.checked)} className="size-4 accent-emerald-700" />
+            Abweichendes Leistungsdatum
+          </label>
+          {accrualOn && <>
+            <p className="mt-2 text-sm text-slate-600">
+              Die Gegenbuchungen werden dem Leistungsdatum zugeordnet, das Geld fließt weiter am {formatDay(paymentDay)}.
+              Dazwischen steht der Betrag als {currentCase ? accrualCases[currentCase].label : "Abgrenzung"} in der Bilanz.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-[12rem_1fr]">
+              <div>
+                <label htmlFor={prefix + "-service"} className="text-xs font-medium text-slate-600">Leistungsdatum</label>
+                <input id={prefix + "-service"} type="date" required value={serviceDay} onChange={(event) => setServiceDay(event.target.value)} className={`mt-1 ${inputClass}`} />
+              </div>
+              <div>
+                <label htmlFor={prefix + "-clearing"} className="text-xs font-medium text-slate-600">Abgrenzungskonto</label>
+                <select id={prefix + "-clearing"} value={clearingId} onChange={(event) => setClearingChoice(event.target.value || null)} className={`mt-1 ${inputClass}`}>
+                  <option value="">{suggested ? "Vorschlag verwenden" : "Konto wählen…"}</option>
+                  {unavailable.some((option) => option.id === clearingId) && <option value={clearingId}>{labels.get(clearingId)}</option>}
+                  {clearingGroups.map((group) => <optgroup key={group.label} label={group.label}>
+                    {group.options.map((option) => <option key={option.id} value={option.id}>{option.label}{option.id === suggested ? " (Vorschlag)" : ""}</option>)}
+                  </optgroup>)}
+                </select>
+              </div>
+            </div>
+            {validServiceDay && serviceDay === paymentDay && <p className="mt-3 text-sm text-amber-800">Das Leistungsdatum entspricht dem Zahlungsdatum, eine Abgrenzung ist nicht nötig.</p>}
+            {validServiceDay && serviceDay !== paymentDay && counterCents !== 0 && clearingId && transactionLine && <AccrualPreview
+              entries={[
+                {
+                  day: serviceDay, title: "Leistung",
+                  lines: [
+                    ...rows.map((row, index) => ({ label: labels.get(row.accountId) ?? "Konto wählen…", cents: (parsed[index].debit ?? 0) - (parsed[index].credit ?? 0) })).filter((line) => line.cents !== 0),
+                    { label: labels.get(clearingId) ?? "", cents: -counterCents },
+                  ],
+                },
+                { day: paymentDay, title: "Zahlung", lines: [{ label: labels.get(clearingId) ?? "", cents: counterCents }, { label: transactionLine.accountLabel, cents: fixedCents }] },
+              ].sort((a, b) => a.day.localeCompare(b.day))}
+              money={money}
+            />}
+          </>}
+        </div>}
+
         <div className="mt-6 max-w-2xl">
           <label htmlFor={prefix + "-text"} className="text-sm font-medium">Buchungstext</label>
           <input id={prefix + "-text"} value={text} onChange={(event) => setText(event.target.value)} maxLength={1000} autoComplete="off"
@@ -191,5 +275,30 @@ export function JournalEditor({ journalId, currency, description, descriptionPla
       </fieldset>
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
     </form>
+  );
+}
+
+function AccrualPreview({ entries, money }: {
+  entries: { day: string; title: string; lines: { label: string; cents: number }[] }[];
+  money: Intl.NumberFormat;
+}) {
+  return (
+    <div className="mt-4">
+      <p className="text-xs font-medium text-slate-600">Wird als zwei Buchungssätze gebucht:</p>
+      <div className="mt-2 grid gap-3 md:grid-cols-2">
+        {entries.map((entry) => <div key={entry.title} className="rounded-lg bg-slate-50 p-3">
+          <p className="text-xs text-slate-500">{formatDay(entry.day)} · {entry.title}</p>
+          <table className="mt-1 w-full text-sm tabular-nums">
+            <tbody>
+              {[...entry.lines].sort((a, b) => b.cents - a.cents).map((line, index) => <tr key={index}>
+                <td className="w-14 py-0.5 text-xs text-slate-500">{line.cents > 0 ? "Soll" : "Haben"}</td>
+                <td className="py-0.5 pr-3">{line.label}</td>
+                <td className="py-0.5 text-right">{money.format(Math.abs(line.cents) / 100)}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>)}
+      </div>
+    </div>
   );
 }
