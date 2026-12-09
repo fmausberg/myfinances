@@ -1,4 +1,5 @@
 import "server-only";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { toCents } from "@/lib/journal";
 import type { BookingAccountType } from "@/generated/prisma/enums";
@@ -30,7 +31,31 @@ export function readRange(rawFrom: unknown, rawTo: unknown) {
   return { from: isoDay(from), to: isoDay(to), capped };
 }
 
-export async function loadIncomeStatement(ownerId: string, fromDay: string, toDay: string) {
+/** SQL condition on journal line alias l: only lines of these projects; everything when null. */
+export function projectCondition(projectIds: string[] | null) {
+  return projectIds ? Prisma.sql`AND l."projectId" IN (${Prisma.join(projectIds)})` : Prisma.empty;
+}
+
+/**
+ * Journals that are started but not balanced yet (missing or partial counter lines), from from (or the
+ * beginning) until before end. With projects: only journals holding a line of one of them.
+ */
+export async function countOpenJournals(ownerId: string, from: Date | null, end: Date, projectIds: string[] | null) {
+  const rows = await prisma.$queryRaw<{ count: number }[]>`
+    SELECT count(*)::int AS "count" FROM (
+      SELECT j."id" FROM "Journal" AS j JOIN "JournalLine" AS l ON l."journalId" = j."id"
+      WHERE j."ownerId" = ${ownerId} AND j."date" < ${end} ${from ? Prisma.sql`AND j."date" >= ${from}` : Prisma.empty}
+      GROUP BY j."id" HAVING (sum(l."amount") <> 0 OR bool_and(l."isTransactionLine"))
+        ${projectIds ? Prisma.sql`AND bool_or(l."projectId" IN (${Prisma.join(projectIds)}))` : Prisma.empty}
+    ) AS s`;
+  return rows[0]?.count ?? 0;
+}
+
+/**
+ * Income and expenses per account and day. With projectIds only lines of these projects count;
+ * unbooked transactions are then not counted, as they belong to no project yet.
+ */
+export async function loadIncomeStatement(ownerId: string, fromDay: string, toDay: string, projectIds: string[] | null = null) {
   const from = new Date(fromDay + "T00:00:00Z");
   const end = new Date(new Date(toDay + "T00:00:00Z").getTime() + DAY_MS); // exclusive
   const [accounts, rows, open, unbooked, currencies] = await Promise.all([
@@ -46,16 +71,10 @@ export async function loadIncomeStatement(ownerId: string, fromDay: string, toDa
       JOIN "BookingAccount" AS a ON a."id" = l."bookingAccountId"
       WHERE j."ownerId" = ${ownerId} AND a."ownerId" = ${ownerId}
         AND a."type"::text IN ('INCOME', 'EXPENSES')
-        AND j."date" >= ${from} AND j."date" < ${end}
+        AND j."date" >= ${from} AND j."date" < ${end} ${projectCondition(projectIds)}
       GROUP BY 1, 2, 3`,
-    // Journals that are started but not balanced yet (missing or partial counter lines).
-    prisma.$queryRaw<{ count: number }[]>`
-      SELECT count(*)::int AS "count" FROM (
-        SELECT j."id" FROM "Journal" AS j JOIN "JournalLine" AS l ON l."journalId" = j."id"
-        WHERE j."ownerId" = ${ownerId} AND j."date" >= ${from} AND j."date" < ${end}
-        GROUP BY j."id" HAVING sum(l."amount") <> 0 OR bool_and(l."isTransactionLine")
-      ) AS s`,
-    prisma.transaction.count({
+    countOpenJournals(ownerId, from, end, projectIds),
+    projectIds ? 0 : prisma.transaction.count({
       where: { bucket: { ownerId }, occurredAt: { gte: from, lt: end }, amount: { not: 0 }, journal: { is: null } },
     }),
     prisma.$queryRaw<{ currency: string }[]>`
@@ -72,7 +91,7 @@ export async function loadIncomeStatement(ownerId: string, fromDay: string, toDa
   return {
     accounts: accounts as StatementAccount[],
     values,
-    openJournals: open[0]?.count ?? 0,
+    openJournals: open,
     unbookedTransactions: unbooked,
     currencies: currencies.map((row) => row.currency),
   };

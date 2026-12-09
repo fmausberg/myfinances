@@ -170,7 +170,7 @@ export type LineService = { date: string } | { from: string; to: string } | null
 export type CounterPiece = {
   line: {
     id: string; amount: { toFixed(digits: number): string }; description: string | null; bookingAccountId: string; partnerId: string | null;
-    position: number; spreadFrom: Date | null; spreadTo: Date | null;
+    projectId: string | null; position: number; spreadFrom: Date | null; spreadTo: Date | null;
   };
   /** Service day of the accrual journal holding the piece; null for the transaction journal itself. */
   day: string | null;
@@ -178,12 +178,14 @@ export type CounterPiece = {
 
 /** Rebuilds the editor lines: the monthly shares of an evenly spread line become one line again. */
 export function collectEditorLines(pieces: CounterPiece[]) {
-  const rows = new Map<string, { position: number; accountId: string; cents: number; description: string | null; partnerId: string | null; service: LineService }>();
+  const rows = new Map<string, {
+    position: number; accountId: string; cents: number; description: string | null; partnerId: string | null; projectId: string | null; service: LineService;
+  }>();
   for (const { line, day: serviceDay } of pieces) {
     const spread = line.spreadFrom && line.spreadTo ? { from: line.spreadFrom.toISOString().slice(0, 7), to: line.spreadTo.toISOString().slice(0, 7) } : null;
     const key = spread ? `spread:${line.position}:${spread.from}:${spread.to}` : line.id;
     const row = rows.get(key) ?? {
-      position: line.position, accountId: line.bookingAccountId, cents: 0, description: line.description, partnerId: line.partnerId,
+      position: line.position, accountId: line.bookingAccountId, cents: 0, description: line.description, partnerId: line.partnerId, projectId: line.projectId,
       service: spread ?? (serviceDay ? { date: serviceDay } : null),
     };
     row.cents += toCents(line.amount.toFixed(2));
@@ -191,5 +193,7 @@ export function collectEditorLines(pieces: CounterPiece[]) {
   }
   return [...rows.values()]
     .sort((a, b) => a.position - b.position)
-    .map((row) => ({ accountId: row.accountId, amount: fromCents(row.cents), description: row.description, partnerId: row.partnerId, service: row.service }));
+    .map((row) => ({
+      accountId: row.accountId, amount: fromCents(row.cents), description: row.description, partnerId: row.partnerId, projectId: row.projectId, service: row.service,
+    }));
 }

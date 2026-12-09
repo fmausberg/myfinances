@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import type { BalanceAccount, BalancePartner, BalanceSheetType, BalanceValue } from "@/lib/balance-sheet";
+import type { BalanceAccount, BalancePartner, BalanceSheetType, BalanceValue, CapitalValue } from "@/lib/balance-sheet";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
 import { Toggle } from "@/components/report-toggle";
 import { buildPeriods, fullDay, isWeekend, monthName, utc, type Year } from "@/lib/report-periods";
@@ -9,6 +9,7 @@ import { buildPeriods, fullDay, isWeekend, monthName, utc, type Year } from "@/l
 const ASSET_TYPES = ["LIQUID_ASSETS", "RECEIVABLES", "PREPAYMENTS", "OTHER_CURRENT_ASSETS", "NON_CURRENT_ASSETS"] as const;
 const ASSETS = "ASSETS";
 const RESULT = "RESULT";
+const CAPITAL = "CAPITAL";
 const NET = "NET";
 const DIFF = "DIFF";
 const NO_PARTNER = "-";
@@ -26,7 +27,7 @@ const yearEnd = (year: Year) => lastDay(year.months[year.months.length - 1].days
  * Per row id (account, partner row, type, section, result, net, diff) the opening balance and
  * the daily changes inside the range as prefix sums, so any period end is one binary search.
  */
-function aggregate(accounts: BalanceAccount[], values: BalanceValue[]) {
+function aggregate(accounts: BalanceAccount[], values: BalanceValue[], capital: CapitalValue[] | null) {
   const byId = new Map(accounts.map((account) => [account.id, account]));
   const raw = new Map<string, { opening: number | null; days: Map<string, number> }>();
   const filled = new Set<string>();
@@ -65,6 +66,13 @@ function aggregate(accounts: BalanceAccount[], values: BalanceValue[]) {
     add(DIFF, value.day, account.type === "LIABILITIES" || account.type === "EQUITY" ? -value.cents : value.cents);
     filled.add(account.type);
   }
+  // Derived capital of a project: equity like the result, closing the gap to the private side.
+  for (const value of capital ?? []) {
+    add(CAPITAL, value.day, value.cents);
+    add("EQUITY", value.day, value.cents);
+    add(DIFF, value.day, -value.cents);
+    filled.add(CAPITAL);
+  }
   const series = new Map<string, Series>();
   for (const [id, entry] of raw) {
     const days = [...entry.days.keys()].sort();
@@ -88,11 +96,13 @@ function balanceAt(series: Series | undefined, end: string | null) {
   return (series.opening ?? 0) + (low > 0 ? series.prefix[low - 1] : 0);
 }
 
-export function BalanceSheetTable({ from, to, currency, accounts, partners, values }: {
+export function BalanceSheetTable({ from, to, currency, accounts, partners, values, capital = null }: {
   from: string; to: string; currency: string; accounts: BalanceAccount[]; partners: BalancePartner[]; values: BalanceValue[];
+  /** Set for the balance sheet of a project: its derived capital (Einlagen − Entnahmen). */
+  capital?: CapitalValue[] | null;
 }) {
   const years = useMemo(() => buildPeriods(from, to), [from, to]);
-  const { series, filled, partnersOf } = useMemo(() => aggregate(accounts, values), [accounts, values]);
+  const { series, filled, partnersOf } = useMemo(() => aggregate(accounts, values, capital), [accounts, values, capital]);
   const partnerNames = useMemo(() => new Map(partners.map((partner) => [partner.id, partner.name])), [partners]);
   const children = useMemo(() => {
     const ids = new Set(accounts.map((account) => account.id));
@@ -289,6 +299,12 @@ export function BalanceSheetTable({ from, to, currency, accounts, partners, valu
               ...(!onlyFilled || filled.has(RESULT) ? [<tr key={RESULT} className="hover:bg-emerald-50/40">
                 {labelCell(1, <span className="pl-5">Kumuliertes Ergebnis <span className="text-slate-500">(Erträge − Aufwendungen)</span></span>)}
                 {cells(RESULT, false)}
+              </tr>] : []),
+              ...(capital && (!onlyFilled || filled.has(CAPITAL)) ? [<tr key={CAPITAL} className="hover:bg-emerald-50/40">
+                {labelCell(1, <span className="pl-5" title="Saldo aller Projektbuchungen: Geld, das aus deinen übrigen Finanzen in das Projekt geflossen ist (positiv) oder aus ihm entnommen wurde (negativ).">
+                  Kapitaleinsatz <span className="text-slate-500">(Einlagen − Entnahmen, berechnet)</span>
+                </span>)}
+                {cells(CAPITAL, false)}
               </tr>] : []),
             ], "Noch kein Eigenkapital gebucht.")}
           </tbody>

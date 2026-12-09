@@ -8,6 +8,7 @@ import {
   type AccrualCase, type LineService, type PostingAccountOption,
 } from "@/lib/journal";
 import type { PartnerChoice, PartnerOption } from "@/lib/partner-choice";
+import type { ProjectOption } from "@/lib/project";
 import { PartnerCombobox } from "@/components/partner-combobox";
 import { deleteJournal, saveJournal } from "../actions";
 
@@ -18,7 +19,7 @@ const secondaryClass = "rounded-lg border border-slate-300 px-4 py-2.5 text-sm h
 
 type ServiceMode = "payment" | "day" | "spread";
 type Row = {
-  key: number; accountId: string; debit: string; credit: string; description: string; partner: PartnerChoice;
+  key: number; accountId: string; debit: string; credit: string; description: string; partner: PartnerChoice; projectId: string;
   /** Leistungsdatum; the inputs of every mode are kept while switching. */
   serviceMode: ServiceMode; serviceDay: string; spreadFrom: string; spreadTo: string;
 };
@@ -50,7 +51,7 @@ function previousMonthEnd(paymentDay: string) {
 let nextKey = 0;
 function makeRow(cents: number, fields: Partial<Omit<Row, "key" | "debit" | "credit">>): Row {
   return {
-    key: nextKey++, accountId: "", description: "", partner: null, serviceMode: "payment", serviceDay: "", spreadFrom: "", spreadTo: "",
+    key: nextKey++, accountId: "", description: "", partner: null, projectId: "", serviceMode: "payment", serviceDay: "", spreadFrom: "", spreadTo: "",
     ...fields,
     debit: cents > 0 ? formatInput(cents) : "", credit: cents < 0 ? formatInput(cents) : "",
   };
@@ -90,10 +91,10 @@ function servicePayload(row: Row): LineService {
 const partnerKey = (partner: PartnerChoice) => (!partner ? "" : "id" in partner ? `id:${partner.id}` : `new:${partner.type}:${partner.name.trim().toLocaleLowerCase("de-DE")}`);
 const caseOrder = Object.keys(accrualCases) as AccrualCase[];
 
-type PreviewLine = { label: string; partner: string | null; cents: number };
+type PreviewLine = { label: string; partner: string | null; project: string | null; cents: number };
 
 export function JournalEditor({
-  journalId, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, lines, partners, defaultPartnerId, options, unavailable, backHref,
+  journalId, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, lines, partners, projects, defaultPartnerId, options, unavailable, backHref,
 }: {
   journalId: string;
   currency: string;
@@ -106,8 +107,10 @@ export function JournalEditor({
   /** Saved clearing account per accrual case. */
   accrualAccounts: Partial<Record<AccrualCase, string>>;
   accrualSuggestions: Record<AccrualCase, string | null>;
-  lines: { accountId: string; amount: string; description: string | null; partnerId: string | null; service: LineService }[];
+  lines: { accountId: string; amount: string; description: string | null; partnerId: string | null; projectId: string | null; service: LineService }[];
   partners: PartnerOption[];
+  /** All projects in tree order; closed ones are only offered where already assigned. */
+  projects: ProjectOption[];
   /** Partner of the transaction, preset on new counter lines. */
   defaultPartnerId: string | null;
   options: PostingAccountOption[];
@@ -129,6 +132,7 @@ export function JournalEditor({
   const [rows, setRows] = useState<Row[]>(() => lines.length
     ? lines.map((line) => makeRow(toCents(line.amount), {
       ...serviceDefaults, accountId: line.accountId, description: line.description ?? "", partner: line.partnerId ? { id: line.partnerId } : null,
+      projectId: line.projectId ?? "",
       ...(line.service && "date" in line.service ? { serviceMode: "day" as const, serviceDay: line.service.date } : {}),
       ...(line.service && "from" in line.service ? { serviceMode: "spread" as const, spreadFrom: line.service.from, spreadTo: line.service.to } : {}),
     }))
@@ -138,6 +142,9 @@ export function JournalEditor({
   const pendingPartners = rows.flatMap((row) => (row.partner && !("id" in row.partner) ? [row.partner] : []));
   const partnerNames = new Map(partners.map((partner) => [partner.id, partner.name]));
   const partnerName = (partner: PartnerChoice) => (!partner ? null : "id" in partner ? partnerNames.get(partner.id) ?? null : partner.name);
+  const projectLabels = new Map(projects.map((project) => [project.id, project.label]));
+  const projectName = (id: string) => (id ? projectLabels.get(id) ?? null : null);
+  const showProjects = projects.length > 0;
 
   const [accrualOn, setAccrualOn] = useState(lines.some((line) => line.service));
   const showService = Boolean(paymentDay) && accrualOn;
@@ -157,21 +164,22 @@ export function JournalEditor({
   const piecesByRow = rows.map((row, index) => rowPieces(row, rowCents[index], paymentDay, accrualOn));
   const serviceInvalid = piecesByRow.some((pieces) => pieces === null);
   const directLines: PreviewLine[] = [];
-  const serviceDays = new Map<string, { lines: PreviewLine[]; clearings: Map<string, { partner: string | null; cents: number }>; net: number }>();
+  const serviceDays = new Map<string, { lines: PreviewLine[]; clearings: Map<string, { partner: string | null; project: string | null; cents: number }>; net: number }>();
   rows.forEach((row, index) => {
     for (const piece of piecesByRow[index] ?? []) {
       if (piece.cents === 0) continue;
-      const line = { label: labels.get(row.accountId) ?? "Konto wählen…", partner: partnerName(row.partner), cents: piece.cents };
+      const line = { label: labels.get(row.accountId) ?? "Konto wählen…", partner: partnerName(row.partner), project: projectName(row.projectId), cents: piece.cents };
       if (!piece.day) {
         directLines.push(line);
         continue;
       }
-      const group = serviceDays.get(piece.day) ?? { lines: [] as PreviewLine[], clearings: new Map<string, { partner: string | null; cents: number }>(), net: 0 };
+      const group = serviceDays.get(piece.day) ?? { lines: [] as PreviewLine[], clearings: new Map<string, { partner: string | null; project: string | null; cents: number }>(), net: 0 };
       group.lines.push(line);
       group.net += piece.cents;
-      const clearing = group.clearings.get(partnerKey(row.partner)) ?? { partner: line.partner, cents: 0 };
+      const key = `${partnerKey(row.partner)}|${row.projectId}`;
+      const clearing = group.clearings.get(key) ?? { partner: line.partner, project: line.project, cents: 0 };
       clearing.cents += piece.cents;
-      group.clearings.set(partnerKey(row.partner), clearing);
+      group.clearings.set(key, clearing);
       serviceDays.set(piece.day, group);
     }
   });
@@ -192,15 +200,17 @@ export function JournalEditor({
   const preview = paymentDay && transactionLine && dayGroups.length > 0 && usedCases.every((key) => clearingIdFor(key)) ? [
     ...dayGroups.map((group) => ({
       day: group.day, title: "Leistung",
-      lines: [...group.lines, ...group.clearings.map((clearing) => ({ label: labels.get(clearingIdFor(group.accrual!)) ?? "", partner: clearing.partner, cents: -clearing.cents }))],
+      lines: [...group.lines, ...group.clearings.map((clearing) => ({
+        label: labels.get(clearingIdFor(group.accrual!)) ?? "", partner: clearing.partner, project: clearing.project, cents: -clearing.cents,
+      }))],
     })),
     {
       day: paymentDay, title: "Zahlung",
       lines: [
-        { label: transactionLine.accountLabel, partner: null, cents: fixedCents },
+        { label: transactionLine.accountLabel, partner: null, project: null, cents: fixedCents },
         ...directLines,
         ...dayGroups.flatMap((group) => group.clearings.map((clearing) => ({
-          label: `${labels.get(clearingIdFor(group.accrual!)) ?? ""} (Leistung ${formatDay(group.day)})`, partner: clearing.partner, cents: clearing.cents,
+          label: `${labels.get(clearingIdFor(group.accrual!)) ?? ""} (Leistung ${formatDay(group.day)})`, partner: clearing.partner, project: clearing.project, cents: clearing.cents,
         }))),
       ],
     },
@@ -214,10 +224,10 @@ export function JournalEditor({
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   }
   function addRow(cents = 0) {
-    // A new row takes over the Leistungsdatum of the last one, e.g. for the next salary component.
+    // A new row takes over the Leistungsdatum and the project of the last one, e.g. for the next salary component.
     setRows((current) => {
       const last = current.at(-1);
-      const service = last ? { serviceMode: last.serviceMode, serviceDay: last.serviceDay, spreadFrom: last.spreadFrom, spreadTo: last.spreadTo } : {};
+      const service = last ? { serviceMode: last.serviceMode, serviceDay: last.serviceDay, spreadFrom: last.spreadFrom, spreadTo: last.spreadTo, projectId: last.projectId } : {};
       return [...current, makeRow(cents, { ...serviceDefaults, ...service, partner: defaultPartner })];
     });
   }
@@ -278,7 +288,7 @@ export function JournalEditor({
     const payload = {
       description: text,
       lines: rows.map((row) => ({
-        accountId: row.accountId, debit: row.debit, credit: row.credit, description: row.description, partner: row.partner,
+        accountId: row.accountId, debit: row.debit, credit: row.credit, description: row.description, partner: row.partner, projectId: row.projectId,
         service: showService ? servicePayload(row) : null,
       })),
       accrualAccounts: showService ? Object.fromEntries(usedCases.map((key) => [key, clearingIdFor(key)])) : null,
@@ -300,11 +310,12 @@ export function JournalEditor({
       </p>}
       <fieldset disabled={pending} className="disabled:opacity-60">
         <div className="mt-4 overflow-x-auto">
-          <table className={`w-full text-sm ${showService ? "min-w-[1200px]" : "min-w-[960px]"}`}>
+          <table className={`w-full text-sm ${showService ? (showProjects ? "min-w-[1400px]" : "min-w-[1200px]") : showProjects ? "min-w-[1160px]" : "min-w-[960px]"}`}>
             <thead className="text-left text-xs text-slate-500">
               <tr>
                 <th scope="col" className="py-2 pr-3 font-medium">Konto</th>
                 <th scope="col" className={`${showService ? "w-[17%]" : "w-[22%]"} py-2 pr-3 font-medium`}>Partner</th>
+                {showProjects && <th scope="col" className={`${showService ? "w-[15%]" : "w-[18%]"} py-2 pr-3 font-medium`}>Projekt</th>}
                 {showService && <th scope="col" className="w-80 py-2 pr-3 font-medium">Leistungsdatum</th>}
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Soll ({currency})</th>
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Haben ({currency})</th>
@@ -315,6 +326,7 @@ export function JournalEditor({
               {transactionLine && <tr className="border-t border-slate-200 bg-slate-50 align-middle">
                 <td className="px-3 py-2.5 font-medium">{transactionLine.accountLabel} <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-normal text-slate-600">aus Transaktion</span></td>
                 <td className="px-3 py-2.5 text-slate-500">{partnerName(defaultPartner)}</td>
+                {showProjects && <td />}
                 {showService && paymentDay && <td className="px-3 py-2.5 text-slate-500">{formatDay(paymentDay)} (Zahlung)</td>}
                 <td className="px-3 py-2.5 text-right tabular-nums">{fixedCents > 0 ? money.format(fixedCents / 100) : ""}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{fixedCents < 0 ? money.format(-fixedCents / 100) : ""}</td>
@@ -337,6 +349,14 @@ export function JournalEditor({
                   <td className="py-2 pr-3">
                     <PartnerCombobox label={`${label}: Partner`} partners={partners} pending={pendingPartners} value={row.partner} onChange={(partner) => update(row.key, { partner })} />
                   </td>
+                  {showProjects && <td className="py-2 pr-3">
+                    <select aria-label={`${label}: Projekt`} value={row.projectId} onChange={(event) => update(row.key, { projectId: event.target.value })} className={inputClass}>
+                      <option value="">Kein Projekt</option>
+                      {projects.filter((project) => !project.closed || project.id === row.projectId).map((project) => <option key={project.id} value={project.id}>
+                        {"\u00a0\u00a0".repeat(project.depth)}{project.label.split(" › ").at(-1)}{project.closed ? " (abgeschlossen)" : ""}
+                      </option>)}
+                    </select>
+                  </td>}
                   {showService && <td className="py-2 pr-3">
                     <select aria-label={`${label}: Leistungsdatum`} value={row.serviceMode} onChange={(event) => update(row.key, { serviceMode: event.target.value as ServiceMode })} className={inputClass}>
                       <option value="payment">Zahlungsdatum</option>
@@ -379,7 +399,7 @@ export function JournalEditor({
             </tbody>
             <tfoot className="tabular-nums">
               <tr className="border-t-2 border-slate-300 font-semibold">
-                <th scope="row" colSpan={showService ? 3 : 2} className="py-2.5 pr-3 text-left">Summe</th>
+                <th scope="row" colSpan={2 + (showService ? 1 : 0) + (showProjects ? 1 : 0)} className="py-2.5 pr-3 text-left">Summe</th>
                 <td className="py-2.5 pr-6 text-right">{money.format(debitTotal / 100)}</td>
                 <td className="py-2.5 pr-6 text-right">{money.format(creditTotal / 100)}</td>
                 <td />
@@ -464,7 +484,7 @@ export function JournalEditor({
 }
 
 function AccrualPreview({ entries, money }: {
-  entries: { day: string; title: string; lines: { label: string; partner: string | null; cents: number }[] }[];
+  entries: { day: string; title: string; lines: PreviewLine[] }[];
   money: Intl.NumberFormat;
 }) {
   return (
@@ -477,7 +497,7 @@ function AccrualPreview({ entries, money }: {
             <tbody>
               {[...entry.lines].sort((a, b) => Number(b.cents > 0) - Number(a.cents > 0)).map((line, index) => <tr key={index}>
                 <td className="w-14 py-0.5 text-xs text-slate-500">{line.cents > 0 ? "Soll" : "Haben"}</td>
-                <td className="py-0.5 pr-3">{line.label}{line.partner && <span className="text-slate-500"> · {line.partner}</span>}</td>
+                <td className="py-0.5 pr-3">{line.label}{line.partner && <span className="text-slate-500"> · {line.partner}</span>}{line.project && <span className="text-slate-500"> · {line.project}</span>}</td>
                 <td className="py-0.5 text-right">{money.format(Math.abs(line.cents) / 100)}</td>
               </tr>)}
             </tbody>

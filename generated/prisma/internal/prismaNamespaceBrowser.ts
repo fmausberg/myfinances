@@ -65,7 +65,8 @@ export const ModelName = {
   TransactionImport: 'TransactionImport',
   BalanceCheckpoint: 'BalanceCheckpoint',
   Journal: 'Journal',
-  JournalLine: 'JournalLine'
+  JournalLine: 'JournalLine',
+  Project: 'Project'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -331,11 +332,30 @@ export const JournalLineScalarFieldEnum = {
   partnerId: 'partnerId',
   spreadFrom: 'spreadFrom',
   spreadTo: 'spreadTo',
+  projectId: 'projectId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type JournalLineScalarFieldEnum = (typeof JournalLineScalarFieldEnum)[keyof typeof JournalLineScalarFieldEnum]
+
+
+export const ProjectScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  name: 'name',
+  description: 'description',
+  status: 'status',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  position: 'position',
+  ownerId: 'ownerId',
+  parentId: 'parentId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
 
 
 export const SortOrder = {

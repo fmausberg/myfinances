@@ -46,6 +46,8 @@ export async function openTransactionJournal(ownerId: string, transactionId: str
 export type JournalLineInput = {
   accountId: string; debit: string; credit: string; description: string;
   partner?: PartnerChoice;
+  /** Projekt of the line; empty or missing for none. */
+  projectId?: string | null;
   /** Abweichendes Leistungsdatum: a day ("YYYY-MM-DD") or months ("YYYY-MM") to spread over; null for the payment day. */
   service?: LineService;
 };
@@ -102,7 +104,7 @@ export function readJournalInput(input: unknown) {
     const raw = (line ?? {}) as Partial<Record<keyof JournalLineInput, unknown>>;
     return {
       accountId: text(raw.accountId), debit: text(raw.debit), credit: text(raw.credit), description: text(raw.description),
-      partner: readPartnerChoice(raw.partner), service: raw.service,
+      partner: readPartnerChoice(raw.partner), projectId: text(raw.projectId), service: raw.service,
     };
   }).filter((line) => line.accountId || line.debit || line.credit || line.description);
   if (rows.length > MAX_LINES) throw new JournalError(`Ein Buchungssatz kann höchstens ${MAX_LINES} Gegenbuchungen enthalten.`);
@@ -117,7 +119,9 @@ export function readJournalInput(input: unknown) {
     if (service?.kind === "spread" && Math.abs(toCents(amount)) < monthCount(service.from, service.to)) {
       throw new JournalError(`Zeile ${row}: Der Betrag ist zu klein, um ihn auf ${monthCount(service.from, service.to)} Monate zu verteilen.`);
     }
-    return { bookingAccountId: line.accountId, amount, description: line.description.slice(0, 200) || null, partner: line.partner, service };
+    return {
+      bookingAccountId: line.accountId, amount, description: line.description.slice(0, 200) || null, partner: line.partner, projectId: line.projectId || null, service,
+    };
   });
   return { description: text(value.description).slice(0, 1000) || null, lines, accrualAccounts: readAccrualAccounts(value.accrualAccounts) };
 }
@@ -134,8 +138,8 @@ const monthStart = ({ year, month }: Month) => new Date(Date.UTC(year, month - 1
  * day gets an accrual journal on that day holding its counter lines, balanced
  * by clearing lines on the accrual account. The transaction journal books the
  * opposite clearing lines against the bucket on the payment day. Clearing lines
- * are written per service day and partner, so open receivables and liabilities
- * stay attributable. The accrual account follows the case of each day (service
+ * are written per service day, partner and project, so open receivables and
+ * liabilities stay attributable, also in the balance sheet of a project. The accrual account follows the case of each day (service
  * before or after the payment, money out or in); the user picks one per case.
  * Accrual journals are always balanced, so any difference stays visible on the
  * transaction journal, which decides whether the transaction counts as booked.
@@ -163,6 +167,13 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
         throw new JournalError(`Zeile ${index + 1}: Das Konto ist nicht bebuchbar. Wähle ein aktives Konto ohne Unterkonten, das nicht zu einem Bucket gehört.`);
       }
     });
+    const projectIds = [...new Set(inputLines.flatMap((line) => (line.projectId ? [line.projectId] : [])))];
+    const ownedProjects = new Set(projectIds.length
+      ? (await tx.project.findMany({ where: { ownerId, id: { in: projectIds } }, select: { id: true } })).map((project) => project.id)
+      : []);
+    inputLines.forEach((line, index) => {
+      if (line.projectId && !ownedProjects.has(line.projectId)) throw new JournalError(`Zeile ${index + 1}: Das Projekt wurde nicht gefunden. Bitte wähle es erneut aus.`);
+    });
     const partnerIds = await resolvePartnerChoices(tx, ownerId, inputLines.map((line) => line.partner));
     inputLines.forEach((line, index) => {
       if (line.partner && !partnerIds[index]) throw new JournalError(`Zeile ${index + 1}: Der Partner wurde nicht gefunden. Bitte wähle ihn erneut aus.`);
@@ -175,7 +186,7 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
     // Each line becomes one or more pieces; day null means the payment day (or no transaction).
     const pieces = inputLines.flatMap((line, index) => {
       const base = {
-        bookingAccountId: line.bookingAccountId, description: line.description, partnerId: partnerIds[index], position: index + 1,
+        bookingAccountId: line.bookingAccountId, description: line.description, partnerId: partnerIds[index], projectId: line.projectId, position: index + 1,
         spreadFrom: null as Date | null, spreadTo: null as Date | null,
       };
       const onDay = (day: string | null) => (day === paymentDay ? null : day);
@@ -190,12 +201,17 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
     for (const piece of pieces) if (piece.day) days.set(piece.day, [...(days.get(piece.day) ?? []), piece]);
     if (days.size > MAX_SERVICE_DAYS) throw new JournalError(`Ein Buchungssatz kann höchstens ${MAX_SERVICE_DAYS} verschiedene Leistungsdaten haben.`);
 
-    // Clearing amounts per service day and partner (in order of first appearance); amounts that cancel out are dropped.
+    // Clearing amounts per service day, partner and project (in order of first appearance); amounts that cancel out are dropped.
     const groups = [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, dayPieces]) => {
       const net = dayPieces.reduce((sum, piece) => sum + toCents(piece.amount), 0);
-      const byPartner = new Map<string | null, number>();
-      for (const piece of dayPieces) byPartner.set(piece.partnerId, (byPartner.get(piece.partnerId) ?? 0) + toCents(piece.amount));
-      const clearings = [...byPartner].filter(([, cents]) => cents !== 0);
+      const byKey = new Map<string, { partnerId: string | null; projectId: string | null; cents: number }>();
+      for (const piece of dayPieces) {
+        const key = `${piece.partnerId ?? ""}|${piece.projectId ?? ""}`;
+        const entry = byKey.get(key) ?? { partnerId: piece.partnerId, projectId: piece.projectId, cents: 0 };
+        entry.cents += toCents(piece.amount);
+        byKey.set(key, entry);
+      }
+      const clearings = [...byKey.values()].filter((clearing) => clearing.cents !== 0);
       let accountId: string | null = null;
       if (clearings.length && paymentDay) {
         const accrual = accrualCase(net > 0, day, paymentDay);
@@ -210,15 +226,15 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
 
     const line = (piece: (typeof pieces)[number], journalId: string) => ({
       journalId, bookingAccountId: piece.bookingAccountId, amount: piece.amount, description: piece.description, partnerId: piece.partnerId,
-      position: piece.position, spreadFrom: piece.spreadFrom, spreadTo: piece.spreadTo,
+      projectId: piece.projectId, position: piece.position, spreadFrom: piece.spreadFrom, spreadTo: piece.spreadTo,
     });
     await tx.journalLine.deleteMany({ where: { journalId: journal.id, isTransactionLine: false } });
     let position = inputLines.length;
     await tx.journalLine.createMany({
       data: [
         ...pieces.filter((piece) => !piece.day).map((piece) => line(piece, journal.id)),
-        ...groups.flatMap((group) => group.clearings.map(([partnerId, cents]) => ({
-          journalId: journal.id, bookingAccountId: group.accountId!, amount: fromCents(cents), position: ++position, isClearingLine: true, partnerId,
+        ...groups.flatMap((group) => group.clearings.map(({ partnerId, projectId, cents }) => ({
+          journalId: journal.id, bookingAccountId: group.accountId!, amount: fromCents(cents), position: ++position, isClearingLine: true, partnerId, projectId,
           description: `Leistung am ${dayFormat.format(utcDay(group.day))}`,
         }))),
       ],
@@ -248,8 +264,8 @@ export async function saveOwnedJournal(ownerId: string, id: string, input: unkno
       await tx.journalLine.createMany({
         data: [
           ...group.pieces.map((piece) => line(piece, accrualId)),
-          ...group.clearings.map(([partnerId, cents]) => ({
-            journalId: accrualId, bookingAccountId: group.accountId!, amount: fromCents(-cents), position: ++accrualPosition, isClearingLine: true, partnerId,
+          ...group.clearings.map(({ partnerId, projectId, cents }) => ({
+            journalId: accrualId, bookingAccountId: group.accountId!, amount: fromCents(-cents), position: ++accrualPosition, isClearingLine: true, partnerId, projectId,
             description: `Zahlung am ${dayFormat.format(occurredAt!)}`,
           })),
         ],

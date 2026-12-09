@@ -319,8 +319,8 @@ test("Journals", async (t) => {
       // The editor gets the spread back as one line.
       const pieces = accruals.flatMap((accrual) => accrual.lines.filter((piece) => !piece.isClearingLine).map((piece) => ({ line: piece, day: accrual.date.toISOString().slice(0, 10) })));
       assert.deepEqual(collectEditorLines(pieces), [
-        { accountId: streaming.id, amount: "100.00", description: null, partnerId: null, service: { from: "2027-01", to: "2027-03" } },
-        { accountId: streaming.id, amount: "20.00", description: "Gebühr", partnerId: null, service: { date: "2027-01-31" } },
+        { accountId: streaming.id, amount: "100.00", description: null, partnerId: null, projectId: null, service: { from: "2027-01", to: "2027-03" } },
+        { accountId: streaming.id, amount: "20.00", description: "Gebühr", partnerId: null, projectId: null, service: { date: "2027-01-31" } },
       ]);
     });
 

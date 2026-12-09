@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { toCents } from "@/lib/journal";
+import { countOpenJournals, projectCondition } from "@/lib/income-statement";
 import type { BookingAccountType } from "@/generated/prisma/enums";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -18,7 +19,19 @@ export type BalancePartner = { id: string; name: string };
  */
 export type BalanceValue = { accountId: string | null; partnerId: string | null; day: string | null; cents: number };
 
-export async function loadBalanceSheet(ownerId: string, fromDay: string, toDay: string) {
+/**
+ * Capital of a project (Einlagen − Entnahmen) per day, as shown in Haben like equity; day null is
+ * the opening value. The money of a project usually flows through private buckets whose lines carry
+ * no project, so the lines of a project do not balance: what is missing is what the owner put in
+ * (positive) or took out (negative).
+ */
+export type CapitalValue = { day: string | null; cents: number };
+
+/**
+ * Balances per account, partner and day. With projectIds only lines of these projects count, and
+ * capital holds the derived capital of the projects; unbooked transactions are then not counted.
+ */
+export async function loadBalanceSheet(ownerId: string, fromDay: string, toDay: string, projectIds: string[] | null = null) {
   const from = new Date(fromDay + "T00:00:00Z");
   const end = new Date(new Date(toDay + "T00:00:00Z").getTime() + DAY_MS); // exclusive
   const [accounts, rows, open, unbooked, currencies] = await Promise.all([
@@ -42,18 +55,12 @@ export async function loadBalanceSheet(ownerId: string, fromDay: string, toDay: 
         JOIN "Journal" AS j ON j."id" = l."journalId"
         JOIN "BookingAccount" AS a ON a."id" = l."bookingAccountId"
         LEFT JOIN "Transaction" AS t ON t."id" = j."transactionId"
-        WHERE j."ownerId" = ${ownerId} AND a."ownerId" = ${ownerId} AND j."date" < ${end}
+        WHERE j."ownerId" = ${ownerId} AND a."ownerId" = ${ownerId} AND j."date" < ${end} ${projectCondition(projectIds)}
       ) AS s
       LEFT JOIN "Partner" AS p ON p."id" = s."partnerId"
       GROUP BY 1, 2, 3, 4, 5`,
-    // Journals that are started but not balanced yet (missing or partial counter lines).
-    prisma.$queryRaw<{ count: number }[]>`
-      SELECT count(*)::int AS "count" FROM (
-        SELECT j."id" FROM "Journal" AS j JOIN "JournalLine" AS l ON l."journalId" = j."id"
-        WHERE j."ownerId" = ${ownerId} AND j."date" < ${end}
-        GROUP BY j."id" HAVING sum(l."amount") <> 0 OR bool_and(l."isTransactionLine")
-      ) AS s`,
-    prisma.transaction.count({
+    countOpenJournals(ownerId, null, end, projectIds),
+    projectIds ? 0 : prisma.transaction.count({
       where: { bucket: { ownerId }, occurredAt: { lt: end }, amount: { not: 0 }, journal: { is: null } },
     }),
     prisma.$queryRaw<{ currency: string }[]>`
@@ -63,9 +70,12 @@ export async function loadBalanceSheet(ownerId: string, fromDay: string, toDay: 
       WHERE j."ownerId" = ${ownerId} AND j."date" < ${end}`,
   ]);
   const partners = new Map<string, string>();
+  const capital = new Map<string | null, number>();
   const values: BalanceValue[] = rows.map((row) => {
     if (row.partnerId) partners.set(row.partnerId, row.partnerName ?? "Unbekannter Partner");
     const cents = toCents(row.amount);
+    // The project's lines sum up to what its counterpart outside the project received: Soll there is Haben here.
+    if (projectIds) capital.set(row.day, (capital.get(row.day) ?? 0) + cents);
     // Soll is positive: assets keep the sign, liabilities, equity and the result flip it.
     const shown = (ASSET_TYPES as readonly string[]).includes(row.type) ? cents : -cents;
     return { accountId: row.accountId, partnerId: row.partnerId, day: row.day, cents: shown };
@@ -74,7 +84,8 @@ export async function loadBalanceSheet(ownerId: string, fromDay: string, toDay: 
     accounts: accounts as BalanceAccount[],
     partners: [...partners].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "de")),
     values,
-    openJournals: open[0]?.count ?? 0,
+    capital: projectIds ? [...capital].filter(([, cents]) => cents !== 0).map(([day, cents]) => ({ day, cents })) : null,
+    openJournals: open,
     unbookedTransactions: unbooked,
     currencies: currencies.map((row) => row.currency),
   };

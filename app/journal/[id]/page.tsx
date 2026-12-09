@@ -7,6 +7,7 @@ import {
   accrualCase, accrualSuggestions, collectEditorLines, isJournalBalanced, journalDifferenceCents, postingAccountOptions, postingAccountSelect,
   type AccrualCase,
 } from "@/lib/journal";
+import { projectOptions, projectSelect } from "@/lib/project";
 import { JournalEditor } from "./journal-editor";
 
 export const metadata: Metadata = { title: "Buchungssatz | My Finances" };
@@ -17,9 +18,10 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const lineSelect = {
   id: true, amount: true, description: true, isTransactionLine: true, isClearingLine: true, bookingAccountId: true, partnerId: true,
-  position: true, spreadFrom: true, spreadTo: true,
+  projectId: true, position: true, spreadFrom: true, spreadTo: true,
   bookingAccount: { select: { name: true } },
   partner: { select: { name: true } },
+  project: { select: { name: true } },
 } as const;
 const lineOrder = [{ isTransactionLine: "desc" as const }, { position: "asc" as const }];
 const transactionSelect = {
@@ -31,7 +33,7 @@ const transactionSelect = {
 export default async function JournalPage({ params }: PageProps<"/journal/[id]">) {
   const { user } = await requireSession();
   const { id } = await params;
-  const [journal, accounts, partners] = await Promise.all([
+  const [journal, accounts, partners, projects] = await Promise.all([
     prisma.journal.findFirst({
       where: { id, ownerId: user.id },
       select: {
@@ -44,6 +46,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
     }),
     prisma.bookingAccount.findMany({ where: { ownerId: user.id }, select: postingAccountSelect }),
     prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
+    prisma.project.findMany({ where: { ownerId: user.id }, select: projectSelect }),
   ]);
   if (!journal) notFound();
 
@@ -135,6 +138,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
               accrualSuggestions={accrualSuggestions(accounts, options)}
               lines={editorLines}
               partners={partners}
+              projects={projectOptions(projects)}
               defaultPartnerId={transaction?.counterpartyId ?? null}
               options={options}
               unavailable={unavailable}
@@ -147,7 +151,10 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
 }
 
 function LinesTable({ lines, money, currency }: {
-  lines: { id: string; amount: { isNegative(): boolean; abs(): { toNumber(): number } }; description: string | null; isClearingLine: boolean; bookingAccount: { name: string }; partner: { name: string } | null }[];
+  lines: {
+    id: string; amount: { isNegative(): boolean; abs(): { toNumber(): number } }; description: string | null; isClearingLine: boolean;
+    bookingAccount: { name: string }; partner: { name: string } | null; project: { name: string } | null;
+  }[];
   money: Intl.NumberFormat;
   currency: string;
 }) {
@@ -158,6 +165,7 @@ function LinesTable({ lines, money, currency }: {
           <tr>
             <th scope="col" className="py-2 pr-3 font-medium">Konto</th>
             <th scope="col" className="py-2 pr-3 font-medium">Partner</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Projekt</th>
             <th scope="col" className="py-2 pr-3 font-medium">Text</th>
             <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Soll ({currency})</th>
             <th scope="col" className="w-32 py-2 text-right font-medium">Haben ({currency})</th>
@@ -167,6 +175,7 @@ function LinesTable({ lines, money, currency }: {
           {lines.map((line) => <tr key={line.id} className={`border-t border-slate-100 ${line.isClearingLine ? "bg-slate-50" : ""}`}>
             <td className="py-2 pr-3">{line.bookingAccount.name}{line.isClearingLine && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs text-slate-600">Abgrenzung</span>}</td>
             <td className="py-2 pr-3">{line.partner?.name}</td>
+            <td className="py-2 pr-3">{line.project?.name}</td>
             <td className="py-2 pr-3 text-slate-600">{line.description}</td>
             <td className="py-2 pr-3 text-right">{line.amount.isNegative() ? "" : money.format(line.amount.abs().toNumber())}</td>
             <td className="py-2 text-right">{line.amount.isNegative() ? money.format(line.amount.abs().toNumber()) : ""}</td>

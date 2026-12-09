@@ -66,3 +66,11 @@ export const TransactionImportStatus = {
 } as const
 
 export type TransactionImportStatus = (typeof TransactionImportStatus)[keyof typeof TransactionImportStatus]
+
+
+export const ProjectStatus = {
+  ACTIVE: 'ACTIVE',
+  CLOSED: 'CLOSED'
+} as const
+
+export type ProjectStatus = (typeof ProjectStatus)[keyof typeof ProjectStatus]

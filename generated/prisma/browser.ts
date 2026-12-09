@@ -92,3 +92,8 @@ export type Journal = Prisma.JournalModel
  * 
  */
 export type JournalLine = Prisma.JournalLineModel
+/**
+ * Model Project
+ * 
+ */
+export type Project = Prisma.ProjectModel
