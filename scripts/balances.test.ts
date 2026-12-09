@@ -128,6 +128,24 @@ test("Balance checkpoints and automatic adjustment bookings", async (t) => {
       assert.equal(await prisma.transaction.count({ where: { id: cp.adjustmentId } }), 1, "undo keeps adjustment bookings");
     });
 
+    await t.test("bookings with a time of day count towards the checkpoint of their day", async () => {
+      const bucket = await newBucket("Uhrzeit");
+      const first = await checkpoint(bucket.id, 1, "0");
+      const cp = await checkpoint(bucket.id, 20, "30");
+      const csv = "Datum;Betrag\n20.11.2026 14:35;30,00\n21.11.2026 08:00;5,00\n";
+      const record = await createOwnedImport(owner.id, (() => {
+        const data = new FormData();
+        data.set("bucketId", bucket.id);
+        data.set("file", new File([csv], "zeit.csv"));
+        return data;
+      })());
+      const mapping = suggestMapping(parseCsv(csv, ";"), 0, ";");
+      assert.equal(mapping.includeTime, true);
+      await executeOwnedImport(owner.id, record.id, mapping);
+      assert.equal((await adjustment(cp.adjustmentId)).amount, "0.00", "14:35 on the checkpoint day is before its end-of-day balance");
+      assert.equal((await adjustment(first.adjustmentId)).amount, "0.00");
+    });
+
     await t.test("concurrent bookings are serialized per bucket", async () => {
       const bucket = await newBucket("Parallel");
       await checkpoint(bucket.id, 1, "0");

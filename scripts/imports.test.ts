@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { prisma } from "../lib/prisma";
 import {
-  detectDelimiter, detectHeaderRow, mapRows, parseAmount, parseCsv, parseDate, suggestMapping, validateMapping,
+  detectDelimiter, detectHeaderRow, mapRows, parseAmount, parseCsv, parseDate, parseTime, suggestMapping, validateMapping,
   type CsvMapping, type ImportIssue,
 } from "../lib/csv-import";
 import { createOwnedImport, decodeFile, deleteOwnedImport, executeOwnedImport } from "../lib/transaction-import-service";
@@ -22,6 +22,18 @@ const SPARKASSE_LIKE = [
   '"08.11.2026";"08.11.2026";"REWE Markt";"Doppelt in Datei";"-54,30";"T1"',
   "",
 ].join("\r\n");
+
+// DKB export: payer and recipient in separate columns.
+const DKB_LIKE = [
+  '"Girokonto";"DE00 1234"',
+  '"Zeitraum:";"01.01.2026 - 09.12.2026"',
+  '""',
+  '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"',
+  '"03.12.26";"03.12.26";"Gebucht";"Diane Drawe";"Felix Mausberg";"Miete";"Eingang";"DE00";"1.170";"";"";"R1"',
+  '"02.12.26";"02.12.26";"Gebucht";"Felix Mausberg";"WEG GARTENSTRASSE 33A";"Hausgeld";"Ausgang";"DE01";"-310";"";"";""',
+  '"01.12.26";"30.11.26";"Gebucht";"DKB AG";"DKB AG";"Abrechnung";"Eingang";"1307";"0";"";"";""',
+  '"30.11.26";"30.11.26";"Gebucht";"Felix Mausberg";"";"Ohne Empfänger";"Ausgang";"DE02";"-5";"";"";""',
+].join("\n");
 
 test("CSV parsing and value normalization", async (t) => {
   await t.test("parses quotes, escaped quotes, embedded newlines and CRLF", () => {
@@ -73,8 +85,9 @@ test("CSV parsing and value normalization", async (t) => {
     assert.equal(results[2].line, 7);
   });
   await t.test("rejects incomplete or malicious mappings", () => {
-    const base: CsvMapping = { delimiter: ";", headerRow: 0, dateFormat: "DD.MM.YYYY", decimalSeparator: ",", invertAmount: false,
-      columns: { amount: 0, occurredAt: 1, valueDate: null, counterpartyName: null, description: null, reference: null, externalId: null } };
+    const base: CsvMapping = { delimiter: ";", headerRow: 0, dateFormat: "DD.MM.YYYY", decimalSeparator: ",", invertAmount: false, includeTime: false,
+      columns: { amount: 0, occurredAt: 1, valueDate: null, counterpartyName: null, description: null, reference: null, externalId: null },
+      extraColumns: { counterpartyOutgoing: null, occurredAtTime: null, valueDateTime: null } };
     assert.equal(typeof validateMapping(base, 3), "object");
     assert.equal(typeof validateMapping({ ...base, columns: { ...base.columns, amount: null } }, 3), "string");
     assert.equal(typeof validateMapping({ ...base, columns: { ...base.columns, occurredAt: null } }, 3), "string");
@@ -91,6 +104,52 @@ test("CSV parsing and value normalization", async (t) => {
     assert.equal(typeof validateMapping({ ...base, delimiter: "x" }, 3), "string");
     const valueDateOnly = validateMapping({ ...base, columns: { ...base.columns, occurredAt: null, valueDate: 1 } }, 3);
     assert.equal(typeof valueDateOnly, "object");
+    const legacy: Record<string, unknown> = { ...base };
+    delete legacy.includeTime;
+    delete legacy.extraColumns;
+    const upgraded = validateMapping(legacy, 3);
+    assert(typeof upgraded === "object", "mappings stored before the extra columns stay valid");
+    assert.equal(upgraded.includeTime, false);
+    assert.deepEqual(upgraded.extraColumns, base.extraColumns);
+    assert.equal(typeof validateMapping({ ...base, extraColumns: { ...base.extraColumns, occurredAtTime: 9 } }, 3), "string");
+  });
+  await t.test("times", () => {
+    assert.equal(parseTime("14:35"), (14 * 60 + 35) * 60_000);
+    assert.equal(parseTime("9:05:07 Uhr"), ((9 * 60 + 5) * 60 + 7) * 1000);
+    assert.equal(parseTime("12:00 AM"), 0);
+    assert.equal(parseTime("2:30 PM"), (14 * 60 + 30) * 60_000);
+    assert.equal(parseTime("10:15:00.250Z"), ((10 * 60 + 15) * 60) * 1000 + 250);
+    assert.equal(parseTime("24:00"), null);
+    assert.equal(parseTime("abc"), null);
+    assert.equal(parseDate("2026-11-03T10:15:00", "YYYY-MM-DD", true)?.toISOString(), "2026-11-03T10:15:00.000Z");
+    assert.equal(parseDate("03.11.2026 14:35", "DD.MM.YYYY", true)?.toISOString(), "2026-11-03T14:35:00.000Z");
+    assert.equal(parseDate("03.11.2026", "DD.MM.YYYY", true)?.toISOString(), "2026-11-03T00:00:00.000Z");
+    assert.equal(parseDate("03.11.2026 kaputt", "DD.MM.YYYY", true), null);
+  });
+  await t.test("splits payer and recipient columns by direction (DKB)", () => {
+    const rows = parseCsv(DKB_LIKE, ";");
+    const mapping = suggestMapping(rows, detectHeaderRow(rows), ";");
+    assert.equal(mapping.columns.counterpartyName, 3, "payer column");
+    assert.equal(mapping.extraColumns.counterpartyOutgoing, 4, "recipient column");
+    assert.equal(mapping.columns.occurredAt, 0);
+    assert.equal(mapping.columns.valueDate, 1);
+    const names = mapRows(rows, mapping).map((result) => result.ok ? result.row.counterpartyName : result.error);
+    assert.deepEqual(names, ["Diane Drawe", "WEG GARTENSTRASSE 33A", "DKB AG", "Felix Mausberg"]);
+    const single = suggestMapping(parseCsv(SPARKASSE_LIKE, ";"), 3, ";");
+    assert.equal(single.extraColumns.counterpartyOutgoing, null, "a combined column is not split");
+  });
+  await t.test("takes the time of day from the date field or a separate column", () => {
+    const csv = "Datum;Uhrzeit;Betrag\n03.11.2026 08:00;14:35;-1,00\n04.11.2026 09:10;;-2,00\n";
+    const rows = parseCsv(csv, ";");
+    const mapping = suggestMapping(rows, 0, ";");
+    assert.equal(mapping.includeTime, true, "detected from the samples");
+    assert.equal(mapping.extraColumns.occurredAtTime, 1);
+    const dates = mapRows(rows, mapping).map((result) => result.ok && result.row.occurredAt.toISOString());
+    assert.deepEqual(dates, ["2026-11-03T14:35:00.000Z", "2026-11-04T09:10:00.000Z"]);
+    const dayOnly = mapRows(rows, { ...mapping, includeTime: false, extraColumns: { ...mapping.extraColumns, occurredAtTime: null } });
+    assert.deepEqual(dayOnly.map((result) => result.ok && result.row.occurredAt.toISOString()), ["2026-11-03T00:00:00.000Z", "2026-11-04T00:00:00.000Z"]);
+    const [bad] = mapRows(parseCsv("Datum;Uhrzeit;Betrag\n03.11.2026;25:00;1,00\n", ";"), mapping);
+    assert(!bad.ok && /Uhrzeit/.test(bad.error));
   });
 });
 

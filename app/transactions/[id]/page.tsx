@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { checkpointRange } from "@/lib/balance-service";
+import { hasTimeOfDay } from "@/lib/csv-import";
 import { transactionsHref } from "@/lib/bucket-param";
 import { isJournalBalanced } from "@/lib/journal";
 import { BookButton } from "../book-button";
@@ -20,6 +22,9 @@ export async function generateMetadata({ params }: PageProps<"/transactions/[id]
 
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
 const dateTime = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });
+const dayTime = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" });
+/** Imported bookings may carry the bank's time of day; others are UTC midnight. */
+const bookingDate = (date: Date) => (hasTimeOfDay(date) ? dayTime : day).format(date);
 const SOURCES = { MANUAL: "Manuell", FILE_IMPORT: "CSV-Import", API_IMPORT: "API-Import", BALANCE_ADJUSTMENT: "Saldoabgleich (automatisch)" };
 
 export default async function TransactionPage({ params }: PageProps<"/transactions/[id]">) {
@@ -117,8 +122,8 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
           <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <Detail label="Bucket"><Link href={backHref} className="text-emerald-700 hover:underline">{transaction.bucket.name}</Link></Detail>
             <Detail label="Betrag">{money.format(amount)}</Detail>
-            <Detail label="Buchungsdatum">{day.format(transaction.occurredAt)}</Detail>
-            <Detail label="Valutadatum">{transaction.valueDate ? day.format(transaction.valueDate) : "—"}</Detail>
+            <Detail label="Buchungsdatum">{bookingDate(transaction.occurredAt)}</Detail>
+            <Detail label="Valutadatum">{transaction.valueDate ? bookingDate(transaction.valueDate) : "—"}</Detail>
             <Detail label="Partnername">{transaction.counterpartyName ?? "—"}</Detail>
             <Detail label="Zugeordneter Partner">{transaction.counterparty?.name ?? "—"}</Detail>
             <Detail label="Referenz">{transaction.reference ?? "—"}</Detail>
@@ -173,7 +178,7 @@ async function explainCheckpoint(bucketId: string, checkpoint: { date: Date }) {
     select: { date: true, balance: true },
   });
   const { _sum, _count } = await prisma.transaction.aggregate({
-    where: { bucketId, source: { not: "BALANCE_ADJUSTMENT" }, occurredAt: { gt: previous?.date, lte: checkpoint.date } },
+    where: { bucketId, source: { not: "BALANCE_ADJUSTMENT" }, occurredAt: checkpointRange(previous?.date, checkpoint.date) },
     _sum: { amount: true },
     _count: true,
   });

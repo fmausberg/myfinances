@@ -10,6 +10,8 @@ const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
  * The balance is computed over the whole bucket before filtering, so a row always
  * shows the real balance after that booking. Ordering matches the list: newest
  * first, and within a day the balance adjustment (last enum value) before the rest.
+ * The adjustment is an end-of-day booking dated at midnight, so days are compared
+ * as days and only then by time, keeping it after imported bookings with a time.
  */
 function filteredTransactions(ownerId: string, bucketId: string, filters: TransactionFilters) {
   const conditions: Prisma.Sql[] = [];
@@ -37,7 +39,7 @@ function filteredTransactions(ownerId: string, bucketId: string, filters: Transa
   return Prisma.sql`
     SELECT t."id", t."amount", t."balanceAfter", t."occurredAt", t."source", t."number" FROM (
       SELECT tx."id", tx."amount", tx."occurredAt", tx."source", tx."number", tx."counterpartyName", tx."description",
-        sum(tx."amount") OVER (ORDER BY tx."occurredAt", tx."source", tx."number" ROWS UNBOUNDED PRECEDING) AS "balanceAfter"
+        sum(tx."amount") OVER (ORDER BY date_trunc('day', tx."occurredAt"), tx."source", tx."occurredAt", tx."number" ROWS UNBOUNDED PRECEDING) AS "balanceAfter"
       FROM "Transaction" AS tx JOIN "Bucket" AS b ON b."id" = tx."bucketId"
       WHERE tx."bucketId" = ${bucketId} AND b."ownerId" = ${ownerId}
     ) AS t ${journal} ${where}`;
@@ -54,6 +56,6 @@ export async function summarizeTransactions(ownerId: string, bucketId: string, f
 export function pageTransactions(ownerId: string, bucketId: string, filters: TransactionFilters, page: number, size: number) {
   return prisma.$queryRaw<{ id: string; balanceAfter: string }[]>`
     SELECT f."id", f."balanceAfter"::text AS "balanceAfter" FROM (${filteredTransactions(ownerId, bucketId, filters)}) AS f
-    ORDER BY f."occurredAt" DESC, f."source" DESC, f."number" DESC
+    ORDER BY date_trunc('day', f."occurredAt") DESC, f."source" DESC, f."occurredAt" DESC, f."number" DESC
     LIMIT ${size} OFFSET ${(page - 1) * size}`;
 }

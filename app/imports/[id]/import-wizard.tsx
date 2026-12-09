@@ -2,8 +2,8 @@
 
 import { useId, useMemo, useState, useTransition } from "react";
 import {
-  DATE_FORMATS, FIELD_LABELS, columnLabel, detectHeaderRow, mapRows, parseCsv, suggestMapping, validateMapping,
-  type CsvMapping, type Delimiter, type MappedField,
+  DATE_FORMATS, EXTRA_LABELS, FIELD_LABELS, TIME_FIELD, columnLabel, detectHeaderRow, hasTimeOfDay, mapRows, parseCsv, suggestMapping, validateMapping,
+  type CsvMapping, type Delimiter, type ExtraField, type MappedField,
 } from "@/lib/csv-import";
 import { runImport } from "../actions";
 
@@ -18,7 +18,19 @@ const FIELDS: { field: MappedField; hint?: string; required?: boolean }[] = [
   { field: "externalId", hint: "Optional – empfohlen für die Duplikaterkennung" },
   { field: "reference", hint: "Optional" },
 ];
+/** The optional second column offered below a field, with the checkbox that reveals it. */
+const EXTRAS: Partial<Record<MappedField, { extra: ExtraField; toggle: string; hint: string }>> = {
+  counterpartyName: {
+    extra: "counterpartyOutgoing",
+    toggle: "Auftraggeber und Empfänger stehen in zwei Spalten",
+    hint: "Bei Geldeingang (positiver Betrag) wird die obere Spalte genommen, bei Geldausgang diese. Ist die Zelle leer, gilt die andere.",
+  },
+  occurredAt: { extra: TIME_FIELD.occurredAt, toggle: "Uhrzeit aus einer weiteren Spalte", hint: "z. B. 14:35 oder 14:35:12" },
+  valueDate: { extra: TIME_FIELD.valueDate, toggle: "Uhrzeit aus einer weiteren Spalte", hint: "z. B. 14:35 oder 14:35:12" },
+};
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
+const dayTime = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const formatDate = (date: Date) => (hasTimeOfDay(date) ? dayTime : day).format(date);
 
 export function ImportWizard({ importId, preview, lineCount, currency, initialMapping }: {
   importId: string;
@@ -29,6 +41,8 @@ export function ImportWizard({ importId, preview, lineCount, currency, initialMa
 }) {
   const prefix = useId();
   const [mapping, setMapping] = useState(initialMapping);
+  // Second-column selects the user opened but has not filled in yet.
+  const [opened, setOpened] = useState<ExtraField[]>([]);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const rows = useMemo(() => parseCsv(preview, mapping.delimiter), [preview, mapping.delimiter]);
@@ -44,6 +58,16 @@ export function ImportWizard({ importId, preview, lineCount, currency, initialMa
   }
   function setColumn(field: MappedField, value: string) {
     setMapping((current) => ({ ...current, columns: { ...current.columns, [field]: value === "" ? null : Number(value) } }));
+  }
+  function setExtraColumn(field: ExtraField, value: string) {
+    setMapping((current) => ({ ...current, extraColumns: { ...current.extraColumns, [field]: value === "" ? null : Number(value) } }));
+  }
+  function toggleExtra(field: ExtraField, on: boolean) {
+    setOpened((current) => on ? [...current, field] : current.filter((item) => item !== field));
+    if (!on) setExtraColumn(field, "");
+  }
+  function columnOptions() {
+    return headers.map((_, index) => <option key={index} value={index}>{columnLabel(headers, index)}{firstData[index]?.trim() ? ` (z. B. ${firstData[index].trim().slice(0, 30)})` : ""}</option>);
   }
   function changeDelimiter(delimiter: Delimiter) {
     const parsed = parseCsv(preview, delimiter);
@@ -96,20 +120,43 @@ export function ImportWizard({ importId, preview, lineCount, currency, initialMa
               <tr><th scope="col" className="w-2/5 py-2 pr-4 font-medium">Feld der Buchung</th><th scope="col" className="py-2 font-medium">Spalte aus der Datei</th></tr>
             </thead>
             <tbody>
-              {FIELDS.map(({ field, hint, required }) => <tr key={field} className="border-t border-slate-100">
-                <th scope="row" className="py-3 pr-4 text-left align-middle font-normal">
-                  <label htmlFor={`${prefix}-${field}`} className="font-medium">{FIELD_LABELS[field]}{required && " *"}</label>
-                  <p id={`${prefix}-${field}-hint`} className="mt-0.5 text-xs text-slate-500">{hint}</p>
-                </th>
-                <td className="py-3 align-middle">
-                  <select id={`${prefix}-${field}`} value={mapping.columns[field] ?? ""} onChange={(event) => setColumn(field, event.target.value)} className={inputClass.replace("mt-1 ", "")} aria-describedby={`${prefix}-${field}-hint`}>
-                    <option value="">— nicht zugeordnet —</option>
-                    {headers.map((_, index) => <option key={index} value={index}>{columnLabel(headers, index)}{firstData[index]?.trim() ? ` (z. B. ${firstData[index].trim().slice(0, 30)})` : ""}</option>)}
-                  </select>
-                </td>
-              </tr>)}
+              {FIELDS.map(({ field, hint, required }) => {
+                const extra = EXTRAS[field];
+                const split = field === "counterpartyName" && mapping.extraColumns.counterpartyOutgoing !== null;
+                const extraOn = !!extra && (mapping.extraColumns[extra.extra] !== null || opened.includes(extra.extra));
+                return <tr key={field} className="border-t border-slate-100">
+                  <th scope="row" className="py-3 pr-4 text-left align-top font-normal">
+                    <label htmlFor={`${prefix}-${field}`} className="font-medium">{split ? "Partnername bei Geldeingang (Auftraggeber)" : FIELD_LABELS[field]}{required && " *"}</label>
+                    <p id={`${prefix}-${field}-hint`} className="mt-0.5 text-xs text-slate-500">{hint}</p>
+                  </th>
+                  <td className="py-3 align-top">
+                    <select id={`${prefix}-${field}`} value={mapping.columns[field] ?? ""} onChange={(event) => setColumn(field, event.target.value)} className={inputClass.replace("mt-1 ", "")} aria-describedby={`${prefix}-${field}-hint`}>
+                      <option value="">— nicht zugeordnet —</option>
+                      {columnOptions()}
+                    </select>
+                    {extra && mapping.columns[field] !== null && <div className="mt-2">
+                      <label className="flex items-center gap-2 text-xs text-slate-600">
+                        <input type="checkbox" checked={extraOn} onChange={(event) => toggleExtra(extra.extra, event.target.checked)} className="accent-emerald-700" aria-controls={`${prefix}-${extra.extra}`} />
+                        {extra.toggle}
+                      </label>
+                      {extraOn && <div className="mt-2 border-l-2 border-emerald-200 pl-3">
+                        <label htmlFor={`${prefix}-${extra.extra}`} className="text-xs font-medium">{EXTRA_LABELS[extra.extra]}</label>
+                        <select id={`${prefix}-${extra.extra}`} value={mapping.extraColumns[extra.extra] ?? ""} onChange={(event) => setExtraColumn(extra.extra, event.target.value)} className={inputClass} aria-describedby={`${prefix}-${extra.extra}-hint`}>
+                          <option value="">— Spalte wählen —</option>
+                          {columnOptions()}
+                        </select>
+                        <p id={`${prefix}-${extra.extra}-hint`} className="mt-1 text-xs text-slate-500">{extra.hint}</p>
+                      </div>}
+                    </div>}
+                  </td>
+                </tr>;
+              })}
             </tbody>
           </table>
+          <label className="mt-4 flex items-start gap-2 border-t border-slate-100 pt-4 text-sm">
+            <input type="checkbox" checked={mapping.includeTime} onChange={(event) => update({ includeTime: event.target.checked })} className="mt-0.5 accent-emerald-700" />
+            <span>Uhrzeit übernehmen, wenn sie im Datumsfeld steht (z. B. „03.12.2026 14:35“)<span className="block text-xs text-slate-500">Ohne Häkchen wird nur der Tag gespeichert. Eine Uhrzeit aus einer weiteren Spalte wird immer übernommen.</span></span>
+          </label>
         </fieldset>
       </section>
 
@@ -122,8 +169,8 @@ export function ImportWizard({ importId, preview, lineCount, currency, initialMa
             <tbody>{results.map((result) => result.ok
               ? <tr key={result.line} className="border-t border-slate-100 align-top">
                 <td className="px-3 py-2 tabular-nums text-slate-500">{result.line}</td>
-                <td className="whitespace-nowrap px-3 py-2">{day.format(result.row.occurredAt)}</td>
-                <td className="whitespace-nowrap px-3 py-2">{result.row.valueDate ? day.format(result.row.valueDate) : "—"}</td>
+                <td className="whitespace-nowrap px-3 py-2">{formatDate(result.row.occurredAt)}</td>
+                <td className="whitespace-nowrap px-3 py-2">{result.row.valueDate ? formatDate(result.row.valueDate) : "—"}</td>
                 <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${result.row.amount.startsWith("-") ? "text-red-700" : "text-emerald-700"}`}>{money.format(Number(result.row.amount))}</td>
                 <td className="px-3 py-2">{result.row.counterpartyName ?? "—"}</td>
                 <td className="max-w-xs px-3 py-2 text-slate-600"><span className="line-clamp-2">{result.row.description ?? "—"}</span></td>

@@ -15,6 +15,15 @@ export async function lockBucket(tx: Prisma.TransactionClient, bucketId: string)
 }
 
 /**
+ * The bookings counted towards a checkpoint: all days after the previous
+ * checkpoint's day up to and including the checkpoint's day. Bookings may carry
+ * a time of day, so the bounds are whole days rather than the midnight dates.
+ */
+export function checkpointRange(previous: Date | null | undefined, checkpoint: Date) {
+  return { gte: previous ? new Date(previous.getTime() + DAY_MS) : undefined, lt: new Date(checkpoint.getTime() + DAY_MS) };
+}
+
+/**
  * Recomputes every adjustment booking of a bucket. Must run inside the same
  * database transaction as any change to the bucket's bookings or checkpoints.
  *
@@ -37,7 +46,7 @@ export async function recalculateBalances(tx: Prisma.TransactionClient, bucketId
   let previous: (typeof checkpoints)[number] | null = null;
   for (const checkpoint of checkpoints) {
     const { _sum } = await tx.transaction.aggregate({
-      where: { bucketId, source: REGULAR, occurredAt: { gt: previous?.date, lte: checkpoint.date } },
+      where: { bucketId, source: REGULAR, occurredAt: checkpointRange(previous?.date, checkpoint.date) },
       _sum: { amount: true },
     });
     const regular = _sum.amount ?? new Prisma.Decimal(0);
@@ -46,11 +55,12 @@ export async function recalculateBalances(tx: Prisma.TransactionClient, bucketId
     let description = `Saldodifferenz zum ${day.format(checkpoint.date)}`;
     if (!previous) {
       const earliest = await tx.transaction.findFirst({
-        where: { bucketId, source: REGULAR, occurredAt: { lte: checkpoint.date } },
+        where: { bucketId, source: REGULAR, occurredAt: checkpointRange(null, checkpoint.date) },
         orderBy: { occurredAt: "asc" },
         select: { occurredAt: true },
       });
-      occurredAt = new Date((earliest?.occurredAt ?? checkpoint.date).getTime() - DAY_MS);
+      // Midnight of the day before, also when the earliest booking has a time of day.
+      occurredAt = new Date(Math.floor((earliest?.occurredAt ?? checkpoint.date).getTime() / DAY_MS) * DAY_MS - DAY_MS);
       description = `Anfangsbestand (berechnet aus Saldo vom ${day.format(checkpoint.date)})`;
     }
     await tx.transaction.update({ where: { id: checkpoint.adjustmentId }, data: { amount, occurredAt, description } });
