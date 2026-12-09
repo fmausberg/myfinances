@@ -3,15 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { accrualSuggestions, isJournalBalanced, journalDifferenceCents, postingAccountOptions, postingAccountSelect } from "@/lib/journal";
+import {
+  accrualCase, accrualSuggestions, collectEditorLines, isJournalBalanced, journalDifferenceCents, postingAccountOptions, postingAccountSelect,
+  type AccrualCase,
+} from "@/lib/journal";
 import { JournalEditor } from "./journal-editor";
 
 export const metadata: Metadata = { title: "Buchungssatz | My Finances" };
 
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
+const shortDay = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const lineSelect = {
   id: true, amount: true, description: true, isTransactionLine: true, isClearingLine: true, bookingAccountId: true, partnerId: true,
+  position: true, spreadFrom: true, spreadTo: true,
   bookingAccount: { select: { name: true } },
   partner: { select: { name: true } },
 } as const;
@@ -33,7 +39,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
         transaction: { select: transactionSelect },
         lines: { orderBy: lineOrder, select: lineSelect },
         accrualOf: { select: { id: true, number: true, date: true, transaction: { select: transactionSelect } } },
-        accruals: { orderBy: { number: "asc" }, take: 1, select: { id: true, number: true, date: true, lines: { orderBy: lineOrder, select: lineSelect } } },
+        accruals: { orderBy: [{ date: "asc" }, { number: "asc" }], select: { id: true, number: true, date: true, lines: { orderBy: lineOrder, select: lineSelect } } },
       },
     }),
     prisma.bookingAccount.findMany({ where: { ownerId: user.id }, select: postingAccountSelect }),
@@ -50,24 +56,36 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
     ? transaction.balanceCheckpoint ? transaction.description ?? "Saldoabgleich" : transaction.counterpartyName ?? "Ohne Partner"
     : journal.description ?? "Buchungssatz";
   const parent = journal.accrualOf;
-  const accrual = journal.accruals[0] ?? null;
+  const accruals = journal.accruals;
   const backHref = parent ? `/journal/${parent.id}` : transaction ? `/transactions/${transaction.id}` : "/transactions";
   const backLabel = parent ? `Buchungssatz Nr. ${parent.number}` : transaction ? `Transaktion Nr. ${transaction.number}` : "Transaktionen";
 
   const options = postingAccountOptions(accounts);
   const known = new Set(options.map((option) => option.id));
-  // The user's counter lines live in the accrual journal when there is one.
-  const counterLines = (accrual ?? journal).lines.filter((line) => !line.isTransactionLine && !line.isClearingLine);
-  const clearingLine = journal.lines.find((line) => line.isClearingLine);
+  const paymentDay = journal.transaction ? isoDay(journal.transaction.occurredAt) : null;
+  // The user's counter lines are spread over this journal and its accrual journals.
+  const isCounter = (line: { isTransactionLine: boolean; isClearingLine: boolean }) => !line.isTransactionLine && !line.isClearingLine;
+  const pieces = [
+    ...journal.lines.filter(isCounter).map((line) => ({ line, day: null as string | null })),
+    ...accruals.flatMap((accrual) => accrual.lines.filter(isCounter).map((line) => ({ line, day: isoDay(accrual.date) }))),
+  ];
+  const editorLines = collectEditorLines(pieces);
+  // Clearing account per accrual case, as last saved.
+  const accrualAccounts: Partial<Record<AccrualCase, string>> = {};
+  for (const accrual of accruals) {
+    const clearing = accrual.lines.find((line) => line.isClearingLine);
+    const net = journalDifferenceCents(accrual.lines.filter(isCounter));
+    if (clearing && paymentDay && net !== 0) accrualAccounts[accrualCase(net > 0, isoDay(accrual.date), paymentDay)] ??= clearing.bookingAccountId;
+  }
   // Accounts archived after booking stay visible so the line can be reassigned.
-  const unavailable = [...counterLines, ...(clearingLine ? [clearingLine] : [])]
-    .filter((line) => !known.has(line.bookingAccountId))
+  const unavailable = [...pieces.map((piece) => piece.line), ...accruals.flatMap((accrual) => accrual.lines.filter((line) => line.isClearingLine))]
+    .filter((line, index, all) => !known.has(line.bookingAccountId) && all.findIndex((other) => other.bookingAccountId === line.bookingAccountId) === index)
     .map((line) => ({ id: line.bookingAccountId, label: `${line.bookingAccount.name} (nicht mehr bebuchbar)` }));
   const transactionLine = journal.lines.find((line) => line.isTransactionLine);
 
   return (
     <main className="flex-1 bg-slate-50 px-6 py-10 text-slate-900">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full">
         <Link href={backHref} className="text-sm text-emerald-700 hover:underline">← {backLabel}</Link>
         <section className="mt-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -77,9 +95,12 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
               </p>
               <h1 className="mt-1 break-words text-2xl font-semibold">{title}</h1>
               {transaction?.description && !transaction.balanceCheckpoint && <p className="mt-2 line-clamp-3 whitespace-pre-wrap break-words text-sm text-slate-600">{transaction.description}</p>}
-              {accrual && <p className="mt-2 text-sm text-slate-600">
-                Abweichendes Leistungsdatum {day.format(accrual.date)}: die Gegenbuchungen stehen in der{" "}
-                <Link href={`/journal/${accrual.id}`} className="text-emerald-700 hover:underline">Abgrenzungsbuchung Nr. {accrual.number}</Link>.
+              {accruals.length > 0 && <p className="mt-2 text-sm text-slate-600">
+                Gegenbuchungen mit abweichendem Leistungsdatum stehen in {accruals.length === 1 ? "der Abgrenzungsbuchung" : "den Abgrenzungsbuchungen"}{" "}
+                {accruals.map((accrual, index) => <span key={accrual.id}>
+                  {index > 0 && ", "}
+                  <Link href={`/journal/${accrual.id}`} className="text-emerald-700 hover:underline">Nr. {accrual.number}</Link> ({shortDay.format(accrual.date)})
+                </span>)}.
               </p>}
             </div>
             <div className="text-right">
@@ -109,10 +130,10 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
               description={journal.description}
               descriptionPlaceholder={transaction?.description ?? ""}
               transactionLine={transactionLine ? { accountLabel: transactionLine.bookingAccount.name, amount: transactionLine.amount.toFixed(2) } : null}
-              paymentDay={journal.transaction ? journal.transaction.occurredAt.toISOString().slice(0, 10) : null}
-              accrual={accrual && clearingLine ? { date: accrual.date.toISOString().slice(0, 10), accountId: clearingLine.bookingAccountId } : null}
+              paymentDay={paymentDay}
+              accrualAccounts={accrualAccounts}
               accrualSuggestions={accrualSuggestions(accounts, options)}
-              lines={counterLines.map((line) => ({ accountId: line.bookingAccountId, amount: line.amount.toFixed(2), description: line.description, partnerId: line.partnerId }))}
+              lines={editorLines}
               partners={partners}
               defaultPartnerId={transaction?.counterpartyId ?? null}
               options={options}
@@ -155,3 +176,4 @@ function LinesTable({ lines, money, currency }: {
     </div>
   );
 }
+

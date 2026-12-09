@@ -3,7 +3,10 @@
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
-import { accrualAccountTypes, accrualCase, accrualCases, toCents, type AccrualCase, type PostingAccountOption } from "@/lib/journal";
+import {
+  accrualAccountTypes, accrualCase, accrualCases, formatMonth, monthCount, MAX_SPREAD_MONTHS, parseMonth, spreadMonthly, toCents,
+  type AccrualCase, type LineService, type PostingAccountOption,
+} from "@/lib/journal";
 import type { PartnerChoice, PartnerOption } from "@/lib/partner-choice";
 import { PartnerCombobox } from "@/components/partner-combobox";
 import { deleteJournal, saveJournal } from "../actions";
@@ -13,7 +16,12 @@ const amountClass = `${inputClass} text-right tabular-nums`;
 const buttonClass = "rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50";
 const secondaryClass = "rounded-lg border border-slate-300 px-4 py-2.5 text-sm hover:bg-slate-50 disabled:opacity-50";
 
-type Row = { key: number; accountId: string; debit: string; credit: string; description: string; partner: PartnerChoice };
+type ServiceMode = "payment" | "day" | "spread";
+type Row = {
+  key: number; accountId: string; debit: string; credit: string; description: string; partner: PartnerChoice;
+  /** Leistungsdatum; the inputs of every mode are kept while switching. */
+  serviceMode: ServiceMode; serviceDay: string; spreadFrom: string; spreadTo: string;
+};
 
 /** Cents -> "1234,56" for editing (no thousands separators). */
 function formatInput(cents: number) {
@@ -40,13 +48,52 @@ function previousMonthEnd(paymentDay: string) {
 }
 
 let nextKey = 0;
-const emptyRow = (cents = 0, partner: PartnerChoice = null): Row => ({
-  key: nextKey++, accountId: "", description: "", partner,
-  debit: cents > 0 ? formatInput(cents) : "", credit: cents < 0 ? formatInput(cents) : "",
-});
+function makeRow(cents: number, fields: Partial<Omit<Row, "key" | "debit" | "credit">>): Row {
+  return {
+    key: nextKey++, accountId: "", description: "", partner: null, serviceMode: "payment", serviceDay: "", spreadFrom: "", spreadTo: "",
+    ...fields,
+    debit: cents > 0 ? formatInput(cents) : "", credit: cents < 0 ? formatInput(cents) : "",
+  };
+}
+
+/** ("2026-09-10", 1) -> "2026-10" */
+function shiftMonth(day: string, months: number) {
+  const [year, month] = day.split("-").map(Number);
+  const index = year * 12 + month - 1 + months;
+  return formatMonth({ year: Math.floor(index / 12), month: (index % 12) + 1 });
+}
+
+const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * Splits a row into dated pieces as saveOwnedJournal does; day null is the
+ * payment day. Null when the Leistungsdatum is incomplete or invalid.
+ */
+function rowPieces(row: Row, cents: number, paymentDay: string | null, accrualOn: boolean): { day: string | null; cents: number }[] | null {
+  const onDay = (day: string) => (day === paymentDay ? null : day);
+  if (!paymentDay || !accrualOn || row.serviceMode === "payment") return [{ day: null, cents }];
+  if (row.serviceMode === "day") return isDay(row.serviceDay) ? [{ day: onDay(row.serviceDay), cents }] : null;
+  const from = parseMonth(row.spreadFrom);
+  const to = parseMonth(row.spreadTo);
+  if (!from || !to) return null;
+  const count = monthCount(from, to);
+  if (count < 1 || count > MAX_SPREAD_MONTHS || (cents !== 0 && Math.abs(cents) < count)) return null;
+  return spreadMonthly(cents, from, to).map((share) => ({ day: onDay(share.day), cents: share.cents }));
+}
+
+function servicePayload(row: Row): LineService {
+  if (row.serviceMode === "day") return { date: row.serviceDay };
+  if (row.serviceMode === "spread") return { from: row.spreadFrom, to: row.spreadTo };
+  return null;
+}
+
+const partnerKey = (partner: PartnerChoice) => (!partner ? "" : "id" in partner ? `id:${partner.id}` : `new:${partner.type}:${partner.name.trim().toLocaleLowerCase("de-DE")}`);
+const caseOrder = Object.keys(accrualCases) as AccrualCase[];
+
+type PreviewLine = { label: string; partner: string | null; cents: number };
 
 export function JournalEditor({
-  journalId, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrual, accrualSuggestions, lines, partners, defaultPartnerId, options, unavailable, backHref,
+  journalId, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, lines, partners, defaultPartnerId, options, unavailable, backHref,
 }: {
   journalId: string;
   currency: string;
@@ -56,10 +103,10 @@ export function JournalEditor({
   transactionLine: { accountLabel: string; amount: string } | null;
   /** Date of the transaction ("YYYY-MM-DD"); null for journals without a transaction, which cannot be accrued. */
   paymentDay: string | null;
-  /** Saved abweichendes Leistungsdatum with its clearing account. */
-  accrual: { date: string; accountId: string } | null;
+  /** Saved clearing account per accrual case. */
+  accrualAccounts: Partial<Record<AccrualCase, string>>;
   accrualSuggestions: Record<AccrualCase, string | null>;
-  lines: { accountId: string; amount: string; description: string | null; partnerId: string | null }[];
+  lines: { accountId: string; amount: string; description: string | null; partnerId: string | null; service: LineService }[];
   partners: PartnerOption[];
   /** Partner of the transaction, preset on new counter lines. */
   defaultPartnerId: string | null;
@@ -74,20 +121,23 @@ export function JournalEditor({
   const [text, setText] = useState(description ?? "");
   const fixedCents = transactionLine ? toCents(transactionLine.amount) : 0;
   const defaultPartner: PartnerChoice = defaultPartnerId ? { id: defaultPartnerId } : null;
+  // Defaults: the month before the payment (fees charged in arrears), or the twelve months after it.
+  const serviceDefaults = paymentDay ? { serviceDay: previousMonthEnd(paymentDay), spreadFrom: shiftMonth(paymentDay, 1), spreadTo: shiftMonth(paymentDay, 12) } : {};
   const [rows, setRows] = useState<Row[]>(() => lines.length
-    ? lines.map((line) => {
-      const cents = toCents(line.amount);
-      return { ...emptyRow(cents, line.partnerId ? { id: line.partnerId } : null), accountId: line.accountId, description: line.description ?? "" };
-    })
+    ? lines.map((line) => makeRow(toCents(line.amount), {
+      ...serviceDefaults, accountId: line.accountId, description: line.description ?? "", partner: line.partnerId ? { id: line.partnerId } : null,
+      ...(line.service && "date" in line.service ? { serviceMode: "day" as const, serviceDay: line.service.date } : {}),
+      ...(line.service && "from" in line.service ? { serviceMode: "spread" as const, spreadFrom: line.service.from, spreadTo: line.service.to } : {}),
+    }))
     // A fresh journal starts with one counter line that balances the transaction.
-    : [emptyRow(-fixedCents, defaultPartner)]);
+    : [makeRow(-fixedCents, { ...serviceDefaults, partner: defaultPartner })]);
   // New partners chosen in some row, offered in the other rows as well.
   const pendingPartners = rows.flatMap((row) => (row.partner && !("id" in row.partner) ? [row.partner] : []));
   const partnerNames = new Map(partners.map((partner) => [partner.id, partner.name]));
   const partnerName = (partner: PartnerChoice) => (!partner ? null : "id" in partner ? partnerNames.get(partner.id) ?? null : partner.name);
 
-  const [accrualOn, setAccrualOn] = useState(accrual !== null);
-  const [serviceDay, setServiceDay] = useState(accrual?.date ?? (paymentDay ? previousMonthEnd(paymentDay) : ""));
+  const [accrualOn, setAccrualOn] = useState(lines.some((line) => line.service));
+  const showService = Boolean(paymentDay) && accrualOn;
 
   const money = new Intl.NumberFormat("de-DE", { style: "currency", currency });
   const parsed = rows.map((row) => ({ debit: parseInput(row.debit), credit: parseInput(row.credit) }));
@@ -97,34 +147,61 @@ export function JournalEditor({
   const difference = debitTotal - creditTotal;
   const balanced = !invalid && difference === 0 && rows.some((row) => row.accountId);
   const outgoing = fixedCents < 0;
+  const labels = new Map([...options, ...unavailable].map((option) => [option.id, option.label]));
 
-  // Accrual: the counter lines go to the service date, a clearing account bridges to the payment.
-  const counterCents = parsed.reduce((sum, row) => sum + (row.debit ?? 0) - (row.credit ?? 0), 0);
-  const expenseSide = counterCents !== 0 ? counterCents > 0 : outgoing;
-  const validServiceDay = /^\d{4}-\d{2}-\d{2}$/.test(serviceDay);
-  const currentCase = paymentDay && validServiceDay ? accrualCase(expenseSide, serviceDay, paymentDay) : null;
-  const suggested = currentCase ? accrualSuggestions[currentCase] : null;
-  // null = follow the suggestion; a saved account that matches it keeps following it.
-  const [clearingChoice, setClearingChoice] = useState<string | null>(() => {
-    if (!accrual || !paymentDay) return null;
-    return accrual.accountId === accrualSuggestions[accrualCase(expenseSide, accrual.date, paymentDay)] ? null : accrual.accountId;
+  // Mirrors saveOwnedJournal: one accrual journal per service day, clearing per day and partner, one account per case.
+  const rowCents = parsed.map((row) => (row.debit ?? 0) - (row.credit ?? 0));
+  const piecesByRow = rows.map((row, index) => rowPieces(row, rowCents[index], paymentDay, accrualOn));
+  const serviceInvalid = piecesByRow.some((pieces) => pieces === null);
+  const directLines: PreviewLine[] = [];
+  const serviceDays = new Map<string, { lines: PreviewLine[]; clearings: Map<string, { partner: string | null; cents: number }>; net: number }>();
+  rows.forEach((row, index) => {
+    for (const piece of piecesByRow[index] ?? []) {
+      if (piece.cents === 0) continue;
+      const line = { label: labels.get(row.accountId) ?? "Konto wählen…", partner: partnerName(row.partner), cents: piece.cents };
+      if (!piece.day) {
+        directLines.push(line);
+        continue;
+      }
+      const group = serviceDays.get(piece.day) ?? { lines: [] as PreviewLine[], clearings: new Map<string, { partner: string | null; cents: number }>(), net: 0 };
+      group.lines.push(line);
+      group.net += piece.cents;
+      const clearing = group.clearings.get(partnerKey(row.partner)) ?? { partner: line.partner, cents: 0 };
+      clearing.cents += piece.cents;
+      group.clearings.set(partnerKey(row.partner), clearing);
+      serviceDays.set(piece.day, group);
+    }
   });
-  const clearingId = clearingChoice ?? suggested ?? "";
+  const dayGroups = [...serviceDays].sort(([a], [b]) => a.localeCompare(b)).map(([day, group]) => {
+    const clearings = [...group.clearings.values()].filter((clearing) => clearing.cents !== 0);
+    return { day, lines: group.lines, clearings, accrual: paymentDay && clearings.length ? accrualCase(group.net > 0, day, paymentDay) : null };
+  });
+  const usedCases = caseOrder.filter((key) => dayGroups.some((group) => group.accrual === key));
+
+  // A case without a choice follows the suggestion; saved accounts that match it keep following it.
+  const [clearingChoices, setClearingChoices] = useState<Partial<Record<AccrualCase, string>>>(() =>
+    Object.fromEntries(Object.entries(accrualAccounts).filter(([key, id]) => id !== accrualSuggestions[key as AccrualCase])));
+  const clearingIdFor = (key: AccrualCase) => clearingChoices[key] ?? accrualSuggestions[key] ?? "";
   const clearingOptions = options.filter((option) => accrualAccountTypes.includes(option.type));
   const clearingGroups = Object.entries(bookingAccountTypeLabels)
     .map(([type, label]) => ({ label, options: clearingOptions.filter((option) => option.type === type) }))
     .filter((group) => group.options.length);
-  const labels = new Map([...options, ...unavailable].map((option) => [option.id, option.label]));
-  // Mirrors saveOwnedJournal: one clearing line per partner of the counter lines.
-  const clearingSums = new Map<string, { partner: string | null; cents: number }>();
-  rows.forEach((row, index) => {
-    const name = partnerName(row.partner);
-    const key = name?.toLocaleLowerCase("de-DE") ?? "";
-    const entry = clearingSums.get(key) ?? { partner: name, cents: 0 };
-    entry.cents += (parsed[index].debit ?? 0) - (parsed[index].credit ?? 0);
-    clearingSums.set(key, entry);
-  });
-  const clearingByPartner = [...clearingSums.values()].filter((entry) => entry.cents !== 0).map((entry) => ({ label: labels.get(clearingId) ?? "", ...entry }));
+  const preview = paymentDay && transactionLine && dayGroups.length > 0 && usedCases.every((key) => clearingIdFor(key)) ? [
+    ...dayGroups.map((group) => ({
+      day: group.day, title: "Leistung",
+      lines: [...group.lines, ...group.clearings.map((clearing) => ({ label: labels.get(clearingIdFor(group.accrual!)) ?? "", partner: clearing.partner, cents: -clearing.cents }))],
+    })),
+    {
+      day: paymentDay, title: "Zahlung",
+      lines: [
+        { label: transactionLine.accountLabel, partner: null, cents: fixedCents },
+        ...directLines,
+        ...dayGroups.flatMap((group) => group.clearings.map((clearing) => ({
+          label: `${labels.get(clearingIdFor(group.accrual!)) ?? ""} (Leistung ${formatDay(group.day)})`, partner: clearing.partner, cents: clearing.cents,
+        }))),
+      ],
+    },
+  ].sort((a, b) => a.day.localeCompare(b.day)) : null;
 
   const groups = Object.entries(bookingAccountTypeLabels)
     .map(([type, label]) => ({ label, options: options.filter((option) => option.type === type) }))
@@ -133,12 +210,43 @@ export function JournalEditor({
   function update(key: number, patch: Partial<Row>) {
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   }
+  function addRow(cents = 0) {
+    // A new row takes over the Leistungsdatum of the last one, e.g. for the next salary component.
+    setRows((current) => {
+      const last = current.at(-1);
+      const service = last ? { serviceMode: last.serviceMode, serviceDay: last.serviceDay, spreadFrom: last.spreadFrom, spreadTo: last.spreadTo } : {};
+      return [...current, makeRow(cents, { ...serviceDefaults, ...service, partner: defaultPartner })];
+    });
+  }
   function balance() {
     // Puts the remaining difference on the last row without an amount, or on a new row.
     const target = rows.findLast((row) => !row.debit && !row.credit);
     const fill = { debit: difference < 0 ? formatInput(difference) : "", credit: difference > 0 ? formatInput(difference) : "" };
     if (target) update(target.key, fill);
-    else setRows((current) => [...current, { ...emptyRow(0, defaultPartner), ...fill }]);
+    else addRow(-difference);
+  }
+  function toggleAccrual(on: boolean) {
+    setAccrualOn(on);
+    // Switching on with no deviating row moves all rows to the default service day.
+    if (on && rows.every((row) => row.serviceMode === "payment")) setRows((current) => current.map((row) => ({ ...row, serviceMode: "day" })));
+  }
+  function chooseClearing(key: AccrualCase, id: string) {
+    setClearingChoices((current) => {
+      const next = { ...current };
+      if (id) next[key] = id;
+      else delete next[key];
+      return next;
+    });
+  }
+  function spreadHint(index: number) {
+    const pieces = piecesByRow[index];
+    if (!pieces) return null;
+    const first = Math.abs(pieces[0]?.cents ?? 0);
+    const last = Math.abs(pieces.at(-1)?.cents ?? 0);
+    if (!first) return `${pieces.length} Monate, jeweils zum Monatsultimo`;
+    return first === last
+      ? `${pieces.length} × ${money.format(first / 100)}, jeweils zum Monatsultimo`
+      : `${pieces.length} Monate: ${money.format(first / 100)} bis ${money.format(last / 100)}, jeweils zum Monatsultimo`;
   }
 
   function run(action: () => Promise<{ error?: string }>, onSuccess: () => void) {
@@ -158,8 +266,11 @@ export function JournalEditor({
     if (pending) return;
     const payload = {
       description: text,
-      lines: rows.map(({ accountId, debit, credit, description, partner }) => ({ accountId, debit, credit, description, partner })),
-      accrual: paymentDay && accrualOn ? { date: serviceDay, accountId: clearingId } : null,
+      lines: rows.map((row) => ({
+        accountId: row.accountId, debit: row.debit, credit: row.credit, description: row.description, partner: row.partner,
+        service: showService ? servicePayload(row) : null,
+      })),
+      accrualAccounts: showService ? Object.fromEntries(usedCases.map((key) => [key, clearingIdFor(key)])) : null,
     };
     run(() => saveJournal(journalId, payload), () => { router.refresh(); });
   }
@@ -178,12 +289,13 @@ export function JournalEditor({
       </p>}
       <fieldset disabled={pending} className="disabled:opacity-60">
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[960px] text-sm">
+          <table className={`w-full text-sm ${showService ? "min-w-[1200px]" : "min-w-[960px]"}`}>
             <thead className="text-left text-xs text-slate-500">
               <tr>
-                <th scope="col" className="w-[30%] py-2 pr-3 font-medium">Konto</th>
-                <th scope="col" className="w-[22%] py-2 pr-3 font-medium">Partner</th>
+                <th scope="col" className={`${showService ? "w-[24%]" : "w-[30%]"} py-2 pr-3 font-medium`}>Konto</th>
+                <th scope="col" className={`${showService ? "w-[17%]" : "w-[22%]"} py-2 pr-3 font-medium`}>Partner</th>
                 <th scope="col" className="py-2 pr-3 font-medium">Text</th>
+                {showService && <th scope="col" className="w-80 py-2 pr-3 font-medium">Leistungsdatum</th>}
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Soll ({currency})</th>
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Haben ({currency})</th>
                 <th scope="col" className="w-10 py-2"><span className="sr-only">Aktionen</span></th>
@@ -194,6 +306,7 @@ export function JournalEditor({
                 <td className="px-3 py-2.5 font-medium">{transactionLine.accountLabel} <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-normal text-slate-600">aus Transaktion</span></td>
                 <td className="px-3 py-2.5 text-slate-500">{partnerName(defaultPartner)}</td>
                 <td className="px-3 py-2.5 text-slate-500">Bucket-Buchung, folgt automatisch der Transaktion</td>
+                {showService && paymentDay && <td className="px-3 py-2.5 text-slate-500">{formatDay(paymentDay)} (Zahlung)</td>}
                 <td className="px-3 py-2.5 text-right tabular-nums">{fixedCents > 0 ? money.format(fixedCents / 100) : ""}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{fixedCents < 0 ? money.format(-fixedCents / 100) : ""}</td>
                 <td />
@@ -201,6 +314,7 @@ export function JournalEditor({
               {rows.map((row, index) => {
                 const label = `Zeile ${index + 1}`;
                 const rowParsed = parsed[index];
+                const serviceError = piecesByRow[index] === null;
                 return <tr key={row.key} className="border-t border-slate-100 align-top">
                   <td className="py-2 pr-3">
                     <select aria-label={`${label}: Konto`} value={row.accountId} onChange={(event) => update(row.key, { accountId: event.target.value })} className={inputClass}>
@@ -215,6 +329,27 @@ export function JournalEditor({
                     <PartnerCombobox label={`${label}: Partner`} partners={partners} pending={pendingPartners} value={row.partner} onChange={(partner) => update(row.key, { partner })} />
                   </td>
                   <td className="py-2 pr-3"><input aria-label={`${label}: Text`} value={row.description} maxLength={200} autoComplete="off" onChange={(event) => update(row.key, { description: event.target.value })} className={inputClass} /></td>
+                  {showService && <td className="py-2 pr-3">
+                    <select aria-label={`${label}: Leistungsdatum`} value={row.serviceMode} onChange={(event) => update(row.key, { serviceMode: event.target.value as ServiceMode })} className={inputClass}>
+                      <option value="payment">Zahlungsdatum</option>
+                      <option value="day">Abweichendes Datum</option>
+                      <option value="spread">Gleichmäßig verteilen</option>
+                    </select>
+                    {row.serviceMode === "day" && <input type="date" aria-label={`${label}: Abweichendes Leistungsdatum`} aria-invalid={serviceError} value={row.serviceDay}
+                      onChange={(event) => update(row.key, { serviceDay: event.target.value })} className={`mt-1 ${inputClass} ${serviceError ? "border-red-400" : ""}`} />}
+                    {row.serviceMode === "spread" && <>
+                      <div className="mt-1 flex items-center gap-1">
+                        <input type="month" aria-label={`${label}: Verteilen ab Monat`} aria-invalid={serviceError} placeholder="JJJJ-MM" value={row.spreadFrom}
+                          onChange={(event) => update(row.key, { spreadFrom: event.target.value })} className={`${inputClass} min-w-0 px-2 ${serviceError ? "border-red-400" : ""}`} />
+                        <span aria-hidden="true" className="text-slate-400">–</span>
+                        <input type="month" aria-label={`${label}: Verteilen bis Monat`} aria-invalid={serviceError} placeholder="JJJJ-MM" value={row.spreadTo}
+                          onChange={(event) => update(row.key, { spreadTo: event.target.value })} className={`${inputClass} min-w-0 px-2 ${serviceError ? "border-red-400" : ""}`} />
+                      </div>
+                      <p className={`mt-1 text-xs ${serviceError ? "text-red-700" : "text-slate-500"}`}>
+                        {serviceError ? `Bitte gib einen gültigen Zeitraum von höchstens ${MAX_SPREAD_MONTHS} Monaten an.` : spreadHint(index)}
+                      </p>
+                    </>}
+                  </td>}
                   <td className="py-2 pr-3"><input aria-label={`${label}: Soll`} aria-invalid={rowParsed.debit === null} inputMode="decimal" autoComplete="off" placeholder="0,00" value={row.debit}
                     onChange={(event) => update(row.key, { debit: event.target.value, ...(event.target.value ? { credit: "" } : {}) })} className={`${amountClass} ${rowParsed.debit === null ? "border-red-400" : ""}`} /></td>
                   <td className="py-2 pr-3"><input aria-label={`${label}: Haben`} aria-invalid={rowParsed.credit === null} inputMode="decimal" autoComplete="off" placeholder="0,00" value={row.credit}
@@ -228,7 +363,7 @@ export function JournalEditor({
             </tbody>
             <tfoot className="tabular-nums">
               <tr className="border-t-2 border-slate-300 font-semibold">
-                <th scope="row" colSpan={3} className="py-2.5 pr-3 text-left">Summe</th>
+                <th scope="row" colSpan={showService ? 4 : 3} className="py-2.5 pr-3 text-left">Summe</th>
                 <td className="py-2.5 pr-6 text-right">{money.format(debitTotal / 100)}</td>
                 <td className="py-2.5 pr-6 text-right">{money.format(creditTotal / 100)}</td>
                 <td />
@@ -238,7 +373,7 @@ export function JournalEditor({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => setRows((current) => [...current, emptyRow(0, defaultPartner)])} className={secondaryClass}>+ Zeile</button>
+          <button type="button" onClick={() => addRow()} className={secondaryClass}>+ Zeile</button>
           {!invalid && difference !== 0 && <button type="button" onClick={balance} className={secondaryClass}>Differenz übernehmen</button>}
           <p role="status" className={`ml-auto rounded-full px-3 py-1 text-xs font-semibold ${invalid ? "bg-red-50 text-red-700" : balanced ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
             {invalid ? "Ungültiger Betrag" : balanced ? "✓ Soll = Haben" : difference !== 0
@@ -249,44 +384,33 @@ export function JournalEditor({
 
         {paymentDay && <div className="mt-6 rounded-lg border border-slate-200 p-4">
           <label className="flex items-center gap-2 text-sm font-medium">
-            <input type="checkbox" checked={accrualOn} onChange={(event) => setAccrualOn(event.target.checked)} className="size-4 accent-emerald-700" />
+            <input type="checkbox" checked={accrualOn} onChange={(event) => toggleAccrual(event.target.checked)} className="size-4 accent-emerald-700" />
             Abweichendes Leistungsdatum
           </label>
           {accrualOn && <>
             <p className="mt-2 text-sm text-slate-600">
-              Die Gegenbuchungen werden dem Leistungsdatum zugeordnet, das Geld fließt weiter am {formatDay(paymentDay)}.
-              Dazwischen steht der Betrag als {currentCase ? accrualCases[currentCase].label : "Abgrenzung"} in der Bilanz.
+              Wähle je Zeile ein eigenes Leistungsdatum oder verteile den Betrag gleichmäßig auf Monate (gebucht jeweils zum Monatsultimo, Rundungsrest in den ersten Monaten).
+              Das Geld fließt weiter am {formatDay(paymentDay)}; dazwischen steht der Betrag auf einem Abgrenzungskonto in der Bilanz.
             </p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-[12rem_1fr]">
-              <div>
-                <label htmlFor={prefix + "-service"} className="text-xs font-medium text-slate-600">Leistungsdatum</label>
-                <input id={prefix + "-service"} type="date" required value={serviceDay} onChange={(event) => setServiceDay(event.target.value)} className={`mt-1 ${inputClass}`} />
-              </div>
-              <div>
-                <label htmlFor={prefix + "-clearing"} className="text-xs font-medium text-slate-600">Abgrenzungskonto</label>
-                <select id={prefix + "-clearing"} value={clearingId} onChange={(event) => setClearingChoice(event.target.value || null)} className={`mt-1 ${inputClass}`}>
-                  <option value="">{suggested ? "Vorschlag verwenden" : "Konto wählen…"}</option>
-                  {unavailable.some((option) => option.id === clearingId) && <option value={clearingId}>{labels.get(clearingId)}</option>}
-                  {clearingGroups.map((group) => <optgroup key={group.label} label={group.label}>
-                    {group.options.map((option) => <option key={option.id} value={option.id}>{option.label}{option.id === suggested ? " (Vorschlag)" : ""}</option>)}
-                  </optgroup>)}
-                </select>
-              </div>
-            </div>
-            {validServiceDay && serviceDay === paymentDay && <p className="mt-3 text-sm text-amber-800">Das Leistungsdatum entspricht dem Zahlungsdatum, eine Abgrenzung ist nicht nötig.</p>}
-            {validServiceDay && serviceDay !== paymentDay && counterCents !== 0 && clearingId && transactionLine && <AccrualPreview
-              entries={[
-                {
-                  day: serviceDay, title: "Leistung",
-                  lines: [
-                    ...rows.map((row, index) => ({ label: labels.get(row.accountId) ?? "Konto wählen…", partner: partnerName(row.partner), cents: (parsed[index].debit ?? 0) - (parsed[index].credit ?? 0) })).filter((line) => line.cents !== 0),
-                    ...clearingByPartner.map((line) => ({ ...line, cents: -line.cents })),
-                  ],
-                },
-                { day: paymentDay, title: "Zahlung", lines: [...clearingByPartner, { label: transactionLine.accountLabel, partner: null, cents: fixedCents }] },
-              ].sort((a, b) => a.day.localeCompare(b.day))}
-              money={money}
-            />}
+            {usedCases.length > 0 && <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {usedCases.map((key) => {
+                const suggested = accrualSuggestions[key];
+                const clearingId = clearingIdFor(key);
+                return <div key={key}>
+                  <label htmlFor={`${prefix}-clearing-${key}`} className="text-xs font-medium text-slate-600">Abgrenzungskonto · {accrualCases[key].hint}</label>
+                  <select id={`${prefix}-clearing-${key}`} value={clearingId} onChange={(event) => chooseClearing(key, event.target.value)} className={`mt-1 ${inputClass}`}>
+                    <option value="">{suggested ? "Vorschlag verwenden" : "Konto wählen…"}</option>
+                    {unavailable.some((option) => option.id === clearingId) && <option value={clearingId}>{labels.get(clearingId)}</option>}
+                    {clearingGroups.map((group) => <optgroup key={group.label} label={group.label}>
+                      {group.options.map((option) => <option key={option.id} value={option.id}>{option.label}{option.id === suggested ? " (Vorschlag)" : ""}</option>)}
+                    </optgroup>)}
+                  </select>
+                </div>;
+              })}
+            </div>}
+            {!serviceInvalid && dayGroups.length === 0 && <p className="mt-3 text-sm text-amber-800">Keine Zeile hat ein vom Zahlungsdatum abweichendes Leistungsdatum, eine Abgrenzung ist nicht nötig.</p>}
+            {serviceInvalid && <p className="mt-3 text-sm text-red-700">Bitte vervollständige die markierten Leistungsdaten.</p>}
+            {preview && !serviceInvalid && <AccrualPreview entries={preview} money={money} />}
           </>}
         </div>}
 
@@ -312,13 +436,13 @@ function AccrualPreview({ entries, money }: {
 }) {
   return (
     <div className="mt-4">
-      <p className="text-xs font-medium text-slate-600">Wird als zwei Buchungssätze gebucht:</p>
-      <div className="mt-2 grid gap-3 md:grid-cols-2">
-        {entries.map((entry) => <div key={entry.title} className="rounded-lg bg-slate-50 p-3">
+      <p className="text-xs font-medium text-slate-600">Wird als {entries.length} Buchungssätze gebucht:</p>
+      <div className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {entries.map((entry) => <div key={entry.day + entry.title} className="rounded-lg bg-slate-50 p-3">
           <p className="text-xs text-slate-500">{formatDay(entry.day)} · {entry.title}</p>
           <table className="mt-1 w-full text-sm tabular-nums">
             <tbody>
-              {[...entry.lines].sort((a, b) => b.cents - a.cents).map((line, index) => <tr key={index}>
+              {[...entry.lines].sort((a, b) => Number(b.cents > 0) - Number(a.cents > 0)).map((line, index) => <tr key={index}>
                 <td className="w-14 py-0.5 text-xs text-slate-500">{line.cents > 0 ? "Soll" : "Haben"}</td>
                 <td className="py-0.5 pr-3">{line.label}{line.partner && <span className="text-slate-500"> · {line.partner}</span>}</td>
                 <td className="py-0.5 text-right">{money.format(Math.abs(line.cents) / 100)}</td>

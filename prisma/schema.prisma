@@ -314,11 +314,12 @@ model BalanceCheckpoint {
 // booking account that mirrors the transaction (amount and date are kept in sync
 // by lib/balance-service.ts); all other lines are the user's counter entries.
 // Unbalanced journals are allowed and shown as open.
-// Accruals (abweichendes Leistungsdatum): the transaction journal then holds the
-// transaction line and one clearing line (isClearingLine) on an accrual account
-// (Verbindlichkeit, Anzahlung, Forderung); the user's counter lines move to an
-// accrual journal (accrualOfId) dated on the service date, balanced by the
-// opposite clearing line. Accrual journals are derived: they are only written
+// Accruals (abweichendes Leistungsdatum, set per counter line, or spread evenly
+// over months): every service date gets one accrual journal (accrualOfId) dated
+// on it that holds the counter lines of that date, balanced by clearing lines
+// (isClearingLine) on an accrual account (Verbindlichkeit, Anzahlung, Forderung).
+// The transaction journal holds the transaction line, the counter lines dated on
+// the payment day and the opposite clearing lines, one per service date and partner. Accrual journals are derived: they are only written
 // through their transaction journal (lib/journal-service.ts) and carry no
 // transactionId, so the transaction sync never moves their date.
 model Journal {
@@ -357,6 +358,10 @@ model JournalLine {
   // Geschäftspartner of the line, e.g. whom a receivable or liability is owed by/to.
   partnerId         String?
   partner           Partner?       @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  // Gleichmäßig verteilen: first and last month (first day of each) of the editor
+  // line this monthly share belongs to; null for lines that are not spread.
+  spreadFrom        DateTime?
+  spreadTo          DateTime?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 

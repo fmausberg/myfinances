@@ -1825,6 +1825,8 @@ export const JournalLineScalarFieldEnum = {
   isTransactionLine: 'isTransactionLine',
   isClearingLine: 'isClearingLine',
   partnerId: 'partnerId',
+  spreadFrom: 'spreadFrom',
+  spreadTo: 'spreadTo',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

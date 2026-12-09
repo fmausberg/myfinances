@@ -66,11 +66,11 @@ export function postingAccountOptions(accounts: PostingAccountSource[]): Posting
  */
 export type AccrualCase = "outBefore" | "outAfter" | "inBefore" | "inAfter";
 
-export const accrualCases: Record<AccrualCase, { type: BookingAccountType; templateCode: string; label: string }> = {
-  outBefore: { type: "LIABILITIES", templateCode: "Offene Rechnungen", label: "Verbindlichkeit" },
-  outAfter: { type: "PREPAYMENTS", templateCode: "Geleistete Anzahlungen", label: "geleistete Anzahlung" },
-  inBefore: { type: "RECEIVABLES", templateCode: "Ausstehende Einnahmen", label: "Forderung" },
-  inAfter: { type: "LIABILITIES", templateCode: "Erhaltene Anzahlungen", label: "erhaltene Anzahlung" },
+export const accrualCases: Record<AccrualCase, { type: BookingAccountType; templateCode: string; label: string; hint: string }> = {
+  outBefore: { type: "LIABILITIES", templateCode: "Offene Rechnungen", label: "Verbindlichkeit", hint: "Leistung vor Zahlung (Verbindlichkeit)" },
+  outAfter: { type: "PREPAYMENTS", templateCode: "Geleistete Anzahlungen", label: "geleistete Anzahlung", hint: "Leistung nach Zahlung (geleistete Anzahlung)" },
+  inBefore: { type: "RECEIVABLES", templateCode: "Ausstehende Einnahmen", label: "Forderung", hint: "Leistung vor Zahlung (Forderung)" },
+  inAfter: { type: "LIABILITIES", templateCode: "Erhaltene Anzahlungen", label: "erhaltene Anzahlung", hint: "Leistung nach Zahlung (erhaltene Anzahlung)" },
 };
 
 /** Account types a clearing line may be booked on. */
@@ -120,4 +120,76 @@ export function toCents(amount: string) {
   const [integer, decimals = ""] = amount.replace(/^[+-]/, "").split(".");
   const cents = Number(integer) * 100 + Number(decimals.padEnd(2, "0").slice(0, 2));
   return negative ? -cents : cents;
+}
+
+/** A calendar month, month 1-12. */
+export type Month = { year: number; month: number };
+
+/** At most this many months per evenly spread line. */
+export const MAX_SPREAD_MONTHS = 60;
+
+/** Reads "2027-01" (month input) as well as "01/2027" or "1.2027"; null when invalid. */
+export function parseMonth(raw: string): Month | null {
+  const value = raw.trim();
+  const iso = /^(\d{4})-(\d{1,2})$/.exec(value);
+  const local = /^(\d{1,2})[./](\d{4})$/.exec(value);
+  const year = Number(iso ? iso[1] : local?.[2]);
+  const month = Number(iso ? iso[2] : local?.[1]);
+  if (!iso && !local) return null;
+  return month >= 1 && month <= 12 && year >= 1900 && year <= 2999 ? { year, month } : null;
+}
+
+/** { year: 2027, month: 1 } -> "2027-01" */
+export const formatMonth = ({ year, month }: Month) => `${year}-${String(month).padStart(2, "0")}`;
+
+/** Number of months from `from` to `to`, both included; 0 or less when `to` lies before `from`. */
+export const monthCount = (from: Month, to: Month) => (to.year - from.year) * 12 + to.month - from.month + 1;
+
+/** Ultimo of a month as "YYYY-MM-DD". */
+export const monthEnd = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+
+/**
+ * Gleichmäßig verteilen: equal monthly shares, each dated on the month's
+ * ultimo. Leftover cents go to the first months, so 100 € over three months
+ * become 33,34 + 33,33 + 33,33.
+ */
+export function spreadMonthly(cents: number, from: Month, to: Month): { day: string; cents: number }[] {
+  const count = monthCount(from, to);
+  const sign = cents < 0 ? -1 : 1;
+  const base = Math.floor(Math.abs(cents) / count);
+  const rest = Math.abs(cents) % count;
+  return Array.from({ length: Math.max(count, 0) }, (_, index) => {
+    const month = from.year * 12 + from.month - 1 + index;
+    return { day: monthEnd(Math.floor(month / 12), (month % 12) + 1), cents: sign * (base + (index < rest ? 1 : 0)) };
+  });
+}
+
+/** Leistungsdatum of a counter line: one day, an even monthly spread, or null for the payment day. */
+export type LineService = { date: string } | { from: string; to: string } | null;
+
+export type CounterPiece = {
+  line: {
+    id: string; amount: { toFixed(digits: number): string }; description: string | null; bookingAccountId: string; partnerId: string | null;
+    position: number; spreadFrom: Date | null; spreadTo: Date | null;
+  };
+  /** Service day of the accrual journal holding the piece; null for the transaction journal itself. */
+  day: string | null;
+};
+
+/** Rebuilds the editor lines: the monthly shares of an evenly spread line become one line again. */
+export function collectEditorLines(pieces: CounterPiece[]) {
+  const rows = new Map<string, { position: number; accountId: string; cents: number; description: string | null; partnerId: string | null; service: LineService }>();
+  for (const { line, day: serviceDay } of pieces) {
+    const spread = line.spreadFrom && line.spreadTo ? { from: line.spreadFrom.toISOString().slice(0, 7), to: line.spreadTo.toISOString().slice(0, 7) } : null;
+    const key = spread ? `spread:${line.position}:${spread.from}:${spread.to}` : line.id;
+    const row = rows.get(key) ?? {
+      position: line.position, accountId: line.bookingAccountId, cents: 0, description: line.description, partnerId: line.partnerId,
+      service: spread ?? (serviceDay ? { date: serviceDay } : null),
+    };
+    row.cents += toCents(line.amount.toFixed(2));
+    rows.set(key, row);
+  }
+  return [...rows.values()]
+    .sort((a, b) => a.position - b.position)
+    .map((row) => ({ accountId: row.accountId, amount: fromCents(row.cents), description: row.description, partnerId: row.partnerId, service: row.service }));
 }
