@@ -2,28 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { MAX_YEARS, loadIncomeStatement, readRange } from "@/lib/income-statement";
+import { rangePresets } from "@/lib/report-periods";
 import { IncomeStatementTable } from "./income-statement-table";
 
 export const metadata: Metadata = { title: "Erfolgsrechnung | My Finances" };
 
 const inputClass = "mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone: "UTC" });
-
-function iso(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function presets() {
-  const now = new Date();
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth();
-  return [
-    { label: "Dieses Jahr", from: iso(new Date(Date.UTC(year, 0, 1))), to: iso(new Date(Date.UTC(year, 11, 31))) },
-    { label: "Letztes Jahr", from: iso(new Date(Date.UTC(year - 1, 0, 1))), to: iso(new Date(Date.UTC(year - 1, 11, 31))) },
-    { label: "Dieser Monat", from: iso(new Date(Date.UTC(year, month, 1))), to: iso(new Date(Date.UTC(year, month + 1, 0))) },
-    { label: "Letzte 12 Monate", from: iso(new Date(Date.UTC(year, month - 11, 1))), to: iso(new Date(Date.UTC(year, month + 1, 0))) },
-  ];
-}
 
 export default async function IncomeStatementPage({ searchParams }: PageProps<"/income-statement">) {
   const { user } = await requireSession();
@@ -49,7 +34,7 @@ export default async function IncomeStatementPage({ searchParams }: PageProps<"/
           </form>
         </div>
         <nav aria-label="Zeitraum-Vorlagen" className="mt-4 flex flex-wrap gap-2 text-sm">
-          {presets().map((preset) => {
+          {rangePresets().map((preset) => {
             const active = preset.from === range.from && preset.to === range.to;
             return <Link key={preset.label} href={`/income-statement?${new URLSearchParams({ from: preset.from, to: preset.to })}`} aria-current={active ? "page" : undefined}
               className={`rounded-full border px-3 py-1 ${active ? "border-emerald-700 bg-emerald-50 font-medium text-emerald-800" : "border-slate-300 bg-white hover:bg-slate-50"}`}>{preset.label}</Link>;

@@ -2,6 +2,8 @@
 
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import type { StatementAccount, StatementValue } from "@/lib/income-statement";
+import { Toggle } from "@/components/report-toggle";
+import { buildPeriods, fullDay, monthName, utc, type Month, type Year } from "@/lib/report-periods";
 
 type Section = "INCOME" | "EXPENSES";
 const SECTIONS: { type: Section; label: string }[] = [
@@ -10,26 +12,7 @@ const SECTIONS: { type: Section; label: string }[] = [
 ];
 const RESULT = "RESULT";
 
-type Month = { key: string; days: string[] };
-type Year = { key: string; months: Month[] };
 type Column = { key: string; kind: "year" | "month" | "day" | "yearTotal" | "monthTotal" | "total" };
-
-const monthName = new Intl.DateTimeFormat("de-DE", { month: "short", timeZone: "UTC" });
-const fullDay = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const utc = (day: string) => new Date(day + "T00:00:00Z");
-
-function buildPeriods(from: string, to: string): Year[] {
-  const years: Year[] = [];
-  for (let date = utc(from); date <= utc(to); date = new Date(date.getTime() + 86400000)) {
-    const day = date.toISOString().slice(0, 10);
-    let year = years.at(-1);
-    if (year?.key !== day.slice(0, 4)) years.push(year = { key: day.slice(0, 4), months: [] });
-    let month = year.months.at(-1);
-    if (month?.key !== day.slice(0, 7)) year.months.push(month = { key: day.slice(0, 7), days: [] });
-    month.days.push(day);
-  }
-  return years;
-}
 
 /** Sums per row id (account, section, result) and period key ("all", "2026", "2026-03", "2026-03-05"). */
 function aggregate(accounts: StatementAccount[], values: StatementValue[]) {
@@ -56,13 +39,6 @@ function aggregate(accounts: StatementAccount[], values: StatementValue[]) {
     filled.add(account.type);
   }
   return { sums, filled };
-}
-
-function Toggle({ open, onClick, label, children }: { open: boolean; onClick: () => void; label: string; children: ReactNode }) {
-  return <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${label} ${open ? "zuklappen" : "aufklappen"}`}
-    className="inline-flex items-center gap-1 rounded px-1 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-emerald-700">
-    <span aria-hidden="true" className="inline-block w-3 text-slate-500">{open ? "▾" : "▸"}</span>{children}
-  </button>;
 }
 
 export function IncomeStatementTable({ from, to, currency, accounts, values }: {
