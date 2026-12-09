@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition, type FormEvent } from "react";
+import { useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
 import {
@@ -119,6 +119,9 @@ export function JournalEditor({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [text, setText] = useState(description ?? "");
+  // Note (Text) of a counter line, edited in a modal dialog since it is rarely needed.
+  const noteDialog = useRef<HTMLDialogElement>(null);
+  const [note, setNote] = useState<{ key: number; index: number; draft: string } | null>(null);
   const fixedCents = transactionLine ? toCents(transactionLine.amount) : 0;
   const defaultPartner: PartnerChoice = defaultPartnerId ? { id: defaultPartnerId } : null;
   // Defaults: the month before the payment (fees charged in arrears), or the twelve months after it.
@@ -225,6 +228,14 @@ export function JournalEditor({
     if (target) update(target.key, fill);
     else addRow(-difference);
   }
+  function openNote(key: number, index: number) {
+    setNote({ key, index, draft: rows.find((row) => row.key === key)?.description ?? "" });
+    noteDialog.current?.showModal();
+  }
+  function saveNote(draft: string) {
+    if (note) update(note.key, { description: draft.trim() });
+    noteDialog.current?.close();
+  }
   function toggleAccrual(on: boolean) {
     setAccrualOn(on);
     // Switching on with no deviating row moves all rows to the default service day.
@@ -292,20 +303,18 @@ export function JournalEditor({
           <table className={`w-full text-sm ${showService ? "min-w-[1200px]" : "min-w-[960px]"}`}>
             <thead className="text-left text-xs text-slate-500">
               <tr>
-                <th scope="col" className={`${showService ? "w-[24%]" : "w-[30%]"} py-2 pr-3 font-medium`}>Konto</th>
+                <th scope="col" className="py-2 pr-3 font-medium">Konto</th>
                 <th scope="col" className={`${showService ? "w-[17%]" : "w-[22%]"} py-2 pr-3 font-medium`}>Partner</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Text</th>
                 {showService && <th scope="col" className="w-80 py-2 pr-3 font-medium">Leistungsdatum</th>}
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Soll ({currency})</th>
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Haben ({currency})</th>
-                <th scope="col" className="w-10 py-2"><span className="sr-only">Aktionen</span></th>
+                <th scope="col" className="w-20 py-2"><span className="sr-only">Notiz und Aktionen</span></th>
               </tr>
             </thead>
             <tbody>
               {transactionLine && <tr className="border-t border-slate-200 bg-slate-50 align-middle">
                 <td className="px-3 py-2.5 font-medium">{transactionLine.accountLabel} <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-normal text-slate-600">aus Transaktion</span></td>
                 <td className="px-3 py-2.5 text-slate-500">{partnerName(defaultPartner)}</td>
-                <td className="px-3 py-2.5 text-slate-500">Bucket-Buchung, folgt automatisch der Transaktion</td>
                 {showService && paymentDay && <td className="px-3 py-2.5 text-slate-500">{formatDay(paymentDay)} (Zahlung)</td>}
                 <td className="px-3 py-2.5 text-right tabular-nums">{fixedCents > 0 ? money.format(fixedCents / 100) : ""}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{fixedCents < 0 ? money.format(-fixedCents / 100) : ""}</td>
@@ -328,7 +337,6 @@ export function JournalEditor({
                   <td className="py-2 pr-3">
                     <PartnerCombobox label={`${label}: Partner`} partners={partners} pending={pendingPartners} value={row.partner} onChange={(partner) => update(row.key, { partner })} />
                   </td>
-                  <td className="py-2 pr-3"><input aria-label={`${label}: Text`} value={row.description} maxLength={200} autoComplete="off" onChange={(event) => update(row.key, { description: event.target.value })} className={inputClass} /></td>
                   {showService && <td className="py-2 pr-3">
                     <select aria-label={`${label}: Leistungsdatum`} value={row.serviceMode} onChange={(event) => update(row.key, { serviceMode: event.target.value as ServiceMode })} className={inputClass}>
                       <option value="payment">Zahlungsdatum</option>
@@ -354,7 +362,15 @@ export function JournalEditor({
                     onChange={(event) => update(row.key, { debit: event.target.value, ...(event.target.value ? { credit: "" } : {}) })} className={`${amountClass} ${rowParsed.debit === null ? "border-red-400" : ""}`} /></td>
                   <td className="py-2 pr-3"><input aria-label={`${label}: Haben`} aria-invalid={rowParsed.credit === null} inputMode="decimal" autoComplete="off" placeholder="0,00" value={row.credit}
                     onChange={(event) => update(row.key, { credit: event.target.value, ...(event.target.value ? { debit: "" } : {}) })} className={`${amountClass} ${rowParsed.credit === null ? "border-red-400" : ""}`} /></td>
-                  <td className="py-2 text-right">
+                  <td className="whitespace-nowrap py-2 text-right">
+                    <button type="button" aria-label={`${label}: Notiz ${row.description.trim() ? "bearbeiten (vorhanden)" : "hinzufügen"}`} aria-haspopup="dialog"
+                      title={row.description.trim() ? `Notiz: ${row.description.trim()}` : "Notiz hinzufügen"} onClick={() => openNote(row.key, index)}
+                      className={`relative rounded-lg px-2 py-2 hover:bg-slate-100 ${row.description.trim() ? "text-emerald-700" : "text-slate-400 hover:text-slate-700"}`}>
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M8 13h8M8 17h5" />
+                      </svg>
+                      {row.description.trim() && <span aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full bg-emerald-600 ring-2 ring-white" />}
+                    </button>
                     <button type="button" aria-label={`${label} entfernen`} title="Zeile entfernen" onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
                       className="rounded-lg px-2 py-2 text-slate-400 hover:bg-red-50 hover:text-red-700">✕</button>
                   </td>
@@ -363,7 +379,7 @@ export function JournalEditor({
             </tbody>
             <tfoot className="tabular-nums">
               <tr className="border-t-2 border-slate-300 font-semibold">
-                <th scope="row" colSpan={showService ? 4 : 3} className="py-2.5 pr-3 text-left">Summe</th>
+                <th scope="row" colSpan={showService ? 3 : 2} className="py-2.5 pr-3 text-left">Summe</th>
                 <td className="py-2.5 pr-6 text-right">{money.format(debitTotal / 100)}</td>
                 <td className="py-2.5 pr-6 text-right">{money.format(creditTotal / 100)}</td>
                 <td />
@@ -425,6 +441,23 @@ export function JournalEditor({
           <button type="button" onClick={discard} className="rounded-lg border border-red-200 px-4 py-2.5 text-sm text-red-700 hover:bg-red-50">Buchungssatz verwerfen</button>
         </div>
       </fieldset>
+      <dialog ref={noteDialog} aria-labelledby={prefix + "-note-title"} onClose={() => setNote(null)}
+        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-slate-200 p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/30">
+        {note && <div className="p-5">
+          <h3 id={prefix + "-note-title"} className="text-base font-semibold">Notiz zu Zeile {note.index + 1}</h3>
+          <textarea aria-labelledby={prefix + "-note-title"} autoFocus rows={4} maxLength={200} value={note.draft}
+            onChange={(event) => setNote({ ...note, draft: event.target.value })}
+            onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); saveNote(note.draft); } }}
+            className={`mt-3 resize-y ${inputClass}`} />
+          <p className="mt-1 text-xs text-slate-500">{note.draft.length}/200 Zeichen · Strg+Enter übernimmt</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="button" onClick={() => saveNote(note.draft)} className={buttonClass}>Übernehmen</button>
+            <button type="button" onClick={() => noteDialog.current?.close()} className={secondaryClass}>Abbrechen</button>
+            {rows.find((row) => row.key === note.key)?.description.trim() && <button type="button" onClick={() => saveNote("")}
+              className="ml-auto rounded-lg px-3 py-2.5 text-sm text-red-700 hover:bg-red-50">Notiz entfernen</button>}
+          </div>
+        </div>}
+      </dialog>
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
     </form>
   );
