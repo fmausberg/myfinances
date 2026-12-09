@@ -90,9 +90,11 @@ jobs:
           compose pull app migrate
 
           # Back up the database before migrations run; keep the 14 newest dumps.
+          # stdin is closed for exec: this script itself arrives via stdin (bash -s),
+          # and docker compose exec would otherwise consume the rest of it.
           if [ -n "$(compose ps --status running -q db)" ]; then
             mkdir -p backups
-            compose exec -T db pg_dump -U myfinances -d myfinances -Fc > "backups/myfinances-$(date -u +%Y%m%dT%H%M%SZ)-${IMAGE_TAG:0:7}.dump"
+            compose exec -T db pg_dump -U myfinances -d myfinances -Fc </dev/null > "backups/myfinances-$(date -u +%Y%m%dT%H%M%SZ)-${IMAGE_TAG:0:7}.dump"
             ls -1t backups/myfinances-*.dump | tail -n +15 | xargs -r rm --
           fi
 
