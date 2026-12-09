@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@/lib/journal";
 import type { PartnerChoice, PartnerOption } from "@/lib/partner-choice";
 import type { ProjectOption } from "@/lib/project";
+import type { AmountMode, JournalSuggestion } from "@/lib/journal-suggestions";
 import { PartnerCombobox } from "@/components/partner-combobox";
 import { createJournal, deleteJournal, saveJournal } from "../actions";
 
@@ -92,9 +94,10 @@ const partnerKey = (partner: PartnerChoice) => (!partner ? "" : "id" in partner 
 const caseOrder = Object.keys(accrualCases) as AccrualCase[];
 
 type PreviewLine = { label: string; partner: string | null; project: string | null; cents: number };
+type EditorLine = { accountId: string; amount: string; description: string | null; partnerId: string | null; projectId: string | null; service: LineService };
 
 export function JournalEditor({
-  journalId, date, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, lines, partners, projects, defaultPartnerId, options, unavailable, backHref,
+  journalId, date, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, lines, partners, projects, defaultPartnerId, options, unavailable, backHref, suggestions = [],
 }: {
   /** Null while a journal without a transaction is being created. */
   journalId: string | null;
@@ -110,7 +113,9 @@ export function JournalEditor({
   /** Saved clearing account per accrual case. */
   accrualAccounts: Partial<Record<AccrualCase, string>>;
   accrualSuggestions: Record<AccrualCase, string | null>;
-  lines: { accountId: string; amount: string; description: string | null; partnerId: string | null; projectId: string | null; service: LineService }[];
+  lines: EditorLine[];
+  /** Counter lines of similar earlier bookings, best first; only for a transaction journal without counter lines. */
+  suggestions?: JournalSuggestion[];
   partners: PartnerOption[];
   /** All projects in tree order; closed ones are only offered where already assigned. */
   projects: ProjectOption[];
@@ -135,15 +140,18 @@ export function JournalEditor({
   const defaultPartner: PartnerChoice = defaultPartnerId ? { id: defaultPartnerId } : null;
   // Defaults: the month before the payment (fees charged in arrears), or the twelve months after it.
   const serviceDefaults = paymentDay ? { serviceDay: previousMonthEnd(paymentDay), spreadFrom: shiftMonth(paymentDay, 1), spreadTo: shiftMonth(paymentDay, 12) } : {};
-  const [rows, setRows] = useState<Row[]>(() => lines.length
-    ? lines.map((line) => makeRow(toCents(line.amount), {
-      ...serviceDefaults, accountId: line.accountId, description: line.description ?? "", partner: line.partnerId ? { id: line.partnerId } : null,
-      projectId: line.projectId ?? "",
-      ...(line.service && "date" in line.service ? { serviceMode: "day" as const, serviceDay: line.service.date } : {}),
-      ...(line.service && "from" in line.service ? { serviceMode: "spread" as const, spreadFrom: line.service.from, spreadTo: line.service.to } : {}),
-    }))
-    // A fresh journal starts with one counter line that balances the transaction, a free one with a Soll and a Haben line.
-    : free ? [makeRow(0, {}), makeRow(0, {})] : [makeRow(-fixedCents, { ...serviceDefaults, partner: defaultPartner })]);
+  const rowsFrom = (source: EditorLine[]) => source.map((line) => makeRow(toCents(line.amount), {
+    ...serviceDefaults, accountId: line.accountId, description: line.description ?? "", partner: line.partnerId ? { id: line.partnerId } : null,
+    projectId: line.projectId ?? "",
+    ...(line.service && "date" in line.service ? { serviceMode: "day" as const, serviceDay: line.service.date } : {}),
+    ...(line.service && "from" in line.service ? { serviceMode: "spread" as const, spreadFrom: line.service.from, spreadTo: line.service.to } : {}),
+  }));
+  // A fresh journal starts with one counter line that balances the transaction, a free one with a Soll and a Haben line.
+  const defaultRows = () => (free ? [makeRow(0, {}), makeRow(0, {})] : [makeRow(-fixedCents, { ...serviceDefaults, partner: defaultPartner })]);
+  // Without saved lines the best suggestion prefills the editor; nothing is stored until the user saves.
+  const [suggestionIndex, setSuggestionIndex] = useState<number | null>(!lines.length && suggestions.length ? 0 : null);
+  const initialLines = lines.length ? lines : suggestions[0]?.lines ?? [];
+  const [rows, setRows] = useState<Row[]>(() => (initialLines.length ? rowsFrom(initialLines) : defaultRows()));
   // New partners chosen in some row, offered in the other rows as well.
   const pendingPartners = rows.flatMap((row) => (row.partner && !("id" in row.partner) ? [row.partner] : []));
   const partnerNames = new Map(partners.map((partner) => [partner.id, partner.name]));
@@ -152,7 +160,13 @@ export function JournalEditor({
   const projectName = (id: string) => (id ? projectLabels.get(id) ?? null : null);
   const showProjects = projects.length > 0;
 
-  const [accrualOn, setAccrualOn] = useState(lines.some((line) => line.service));
+  const [accrualOn, setAccrualOn] = useState(initialLines.some((line) => line.service));
+  function chooseSuggestion(index: number | null) {
+    setSuggestionIndex(index);
+    const chosen = index === null ? null : suggestions[index];
+    setRows(chosen ? rowsFrom(chosen.lines) : defaultRows());
+    setAccrualOn(Boolean(chosen?.lines.some((line) => line.service)));
+  }
   const showService = Boolean(paymentDay) && accrualOn;
 
   const money = new Intl.NumberFormat("de-DE", { style: "currency", currency });
@@ -338,6 +352,9 @@ export function JournalEditor({
         <input id={prefix + "-date"} type="date" required value={bookingDay} onChange={(event) => setBookingDay(event.target.value)} disabled={pending} className={`mt-1 ${inputClass}`} />
       </div>}
       <fieldset disabled={pending} className="disabled:opacity-60">
+        {suggestions.length > 0 && <SuggestionBanner
+          suggestions={suggestions} index={suggestionIndex} onChoose={chooseSuggestion} labels={labels} money={money}
+        />}
         <div className="mt-4 overflow-x-auto">
           <table className={`w-full text-sm ${showService ? (showProjects ? "min-w-[1400px]" : "min-w-[1200px]") : showProjects ? "min-w-[1160px]" : "min-w-[960px]"}`}>
             <thead className="text-left text-xs text-slate-500">
@@ -534,6 +551,60 @@ function AccrualPreview({ entries, money }: {
             </tbody>
           </table>
         </div>)}
+      </div>
+    </div>
+  );
+}
+
+const amountHints: Record<AmountMode, string> = {
+  same: "Beträge unverändert übernommen.",
+  single: "Betrag an die Transaktion angepasst.",
+  remainder: "Die übrigen Beträge sind übernommen, die Differenz trägt",
+  proportional: "Beträge anteilig an die Transaktion angepasst.",
+};
+
+/** Which earlier booking prefilled the lines, with the other patterns to choose from. */
+function SuggestionBanner({ suggestions, index, onChoose, labels, money }: {
+  suggestions: JournalSuggestion[];
+  index: number | null;
+  onChoose: (index: number | null) => void;
+  labels: Map<string, string>;
+  money: Intl.NumberFormat;
+}) {
+  const id = useId();
+  const current = index === null ? null : suggestions[index];
+  const accounts = (suggestion: JournalSuggestion) => suggestion.lines.map((line) => labels.get(line.accountId)?.split(" › ").at(-1) ?? "?").join(" + ");
+  return (
+    <div role="status" className={`mt-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${current ? "border-sky-200 bg-sky-50 text-sky-950" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
+      <div className="min-w-0">
+        {current
+          ? <>
+            <p>
+              <span aria-hidden="true">💡 </span>Vorschlag nach{" "}
+              <Link href={`/journal/${current.sourceJournalId}`} target="_blank" className="font-medium underline hover:no-underline">Buchungssatz Nr. {current.sourceJournalNumber}</Link>{" "}
+              vom {formatDay(current.sourceDate)} ({money.format(Number(current.sourceAmount))}{current.counterpartyName ? ` · ${current.counterpartyName}` : ""})
+              {current.occurrences > 1 && <> · {current.occurrences}× so gebucht</>}
+            </p>
+            <p className="mt-1 text-xs text-sky-900">
+              {amountHints[current.amountMode]}
+              {current.amountMode === "remainder" && current.remainderAccountId && <> <strong>{labels.get(current.remainderAccountId)}</strong>.</>}
+              {" "}Bitte prüfen und speichern.
+            </p>
+          </>
+          : <p>{suggestions.length === 1 ? "Ein Vorschlag" : `${suggestions.length} Vorschläge`} aus ähnlichen Buchungen verfügbar.</p>}
+      </div>
+      <div className="flex items-center gap-2">
+        {(suggestions.length > 1 || !current) && <>
+          <label htmlFor={id} className="sr-only">Vorlage</label>
+          <select id={id} value={index ?? ""} onChange={(event) => onChoose(event.target.value === "" ? null : Number(event.target.value))}
+            className="max-w-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
+            {suggestions.map((suggestion, position) => <option key={suggestion.sourceJournalId} value={position}>
+              {accounts(suggestion)} · Nr. {suggestion.sourceJournalNumber} vom {formatDay(suggestion.sourceDate)}
+            </option>)}
+            <option value="">Ohne Vorschlag</option>
+          </select>
+        </>}
+        {current && suggestions.length === 1 && <button type="button" onClick={() => onChoose(null)} className="rounded-lg px-2 py-1.5 text-xs text-sky-900 hover:bg-sky-100">Verwerfen</button>}
       </div>
     </div>
   );

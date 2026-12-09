@@ -20,6 +20,7 @@
     "test:balances": "node --conditions=react-server --import tsx --test scripts/balances.test.ts",
     "test:transactions": "node --conditions=react-server --import tsx --test scripts/transactions.test.ts",
     "test:journals": "node --conditions=react-server --import tsx --test scripts/journals.test.ts",
+    "test:journal-suggestions": "node --conditions=react-server --import tsx --test scripts/journal-suggestions.test.ts",
     "test:income-statement": "node --conditions=react-server --import tsx --test scripts/income-statement.test.ts",
     "test:transaction-list": "node --conditions=react-server --import tsx --test scripts/transaction-list.test.ts",
     "test:balance-sheet": "node --conditions=react-server --import tsx --test scripts/balance-sheet.test.ts",

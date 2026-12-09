@@ -8,6 +8,7 @@ import {
   type AccrualCase,
 } from "@/lib/journal";
 import { projectOptions, projectSelect } from "@/lib/project";
+import { suggestJournalLines } from "@/lib/journal-suggestions";
 import { JournalEditor } from "./journal-editor";
 
 export async function generateMetadata({ params }: PageProps<"/journal/[id]">): Promise<Metadata> {
@@ -90,6 +91,10 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
     .filter((line, index, all) => !known.has(line.bookingAccountId) && all.findIndex((other) => other.bookingAccountId === line.bookingAccountId) === index)
     .map((line) => ({ id: line.bookingAccountId, label: `${line.bookingAccount.name} (nicht mehr bebuchbar)` }));
   const transactionLine = journal.lines.find((line) => line.isTransactionLine);
+  // A transaction booked for the first time starts with the counter lines of a similar booking.
+  const suggestions = journal.transaction && !journal.transaction.balanceCheckpoint && editorLines.length === 0
+    ? await suggestJournalLines(user.id, journal.transaction.id)
+    : [];
 
   return (
     <main className="flex-1 bg-slate-50 px-6 py-10 text-slate-900">
@@ -143,6 +148,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
               accrualAccounts={accrualAccounts}
               accrualSuggestions={accrualSuggestions(accounts, options)}
               lines={editorLines}
+              suggestions={suggestions}
               partners={partners}
               projects={projectOptions(projects)}
               defaultPartnerId={transaction?.counterpartyId ?? null}
