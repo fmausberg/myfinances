@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { prisma } from "../lib/prisma";
 import { createOwnedCheckpoint } from "../lib/balance-service";
-import { createOwnedTransaction, deleteOwnedTransaction, updateOwnedTransaction } from "../lib/transaction-service";
+import { assignOwnedTransactionPartner, createOwnedTransaction, deleteOwnedTransaction, updateOwnedTransaction } from "../lib/transaction-service";
 import { JournalError, deleteOwnedJournal, openTransactionJournal, saveOwnedJournal } from "../lib/journal-service";
 import { isJournalBalanced } from "../lib/journal";
 
@@ -182,6 +182,67 @@ test("Journals", async (t) => {
       const againAccrual = (await accrualsOf(again.id))[0].id;
       await deleteOwnedTransaction(owner.id, transaction.id);
       assert.equal(await prisma.journal.count({ where: { id: { in: [again.id, againAccrual] } } }), 0);
+    });
+
+    await t.test("lines carry partners; new partners are created once; accrual clearing lines split by partner", async () => {
+      const bucket = await newBucket("Partner");
+      const payable = await account("Schulden", "LIABILITIES");
+      const tim = await prisma.partner.create({ data: { ownerId: owner.id, name: "Tim Müller", type: "NATURAL_PERSON" } });
+      const foreign = await prisma.partner.create({ data: { ownerId: stranger.id, name: "Fremd", type: "LEGAL_ENTITY" } });
+      const transaction = await createOwnedTransaction(owner.id, form({ bucketId: bucket.id, date: iso(5), direction: "in", amount: "10" }));
+      const journal = await openTransactionJournal(owner.id, transaction.id);
+      const withPartner = (accountId: string, credit: string, partner: unknown) => ({ ...line(accountId, "", credit), partner });
+
+      // Tim pays 10 €, owed half to Tim and half to Annika (new, typed in two rows).
+      const annika = { name: "Annika", type: "NATURAL_PERSON" };
+      await saveOwnedJournal(owner.id, journal.id, {
+        description: "", lines: [withPartner(payable.id, "5", { id: tim.id }), withPartner(payable.id, "2", annika), withPartner(payable.id, "3", { ...annika, name: "annika " })],
+      });
+      const created = await prisma.partner.findMany({ where: { ownerId: owner.id, name: { equals: "Annika", mode: "insensitive" } } });
+      assert.equal(created.length, 1);
+      assert.equal(created[0].type, "NATURAL_PERSON");
+      const counter = (await lines(journal.id)).filter((item) => !item.isTransactionLine);
+      assert.deepEqual(counter.map((item) => item.partnerId), [tim.id, created[0].id, created[0].id]);
+      assert.equal(isJournalBalanced(await lines(journal.id)), true);
+
+      // Saving the same name again reuses the partner; a company of the same name is a different partner.
+      await saveOwnedJournal(owner.id, journal.id, { description: "", lines: [withPartner(payable.id, "5", annika), withPartner(payable.id, "5", { name: "Annika", type: "LEGAL_ENTITY" })] });
+      const annikas = await prisma.partner.findMany({ where: { ownerId: owner.id, name: "Annika" }, orderBy: { number: "asc" } });
+      assert.deepEqual(annikas.map((item) => item.type), ["NATURAL_PERSON", "LEGAL_ENTITY"]);
+
+      await assert.rejects(saveOwnedJournal(owner.id, journal.id, { description: "", lines: [withPartner(payable.id, "10", { id: foreign.id })] }), JournalError);
+      await assert.rejects(saveOwnedJournal(owner.id, journal.id, { description: "", lines: [withPartner(payable.id, "10", { name: "X", type: "ALIEN" })] }), JournalError);
+
+      // Accrual: one clearing line per partner on both journals, cancelling amounts dropped.
+      const income = await account("Erstattungen", "INCOME");
+      await saveOwnedJournal(owner.id, journal.id, {
+        description: "", accrual: { date: iso(1), accountId: payable.id },
+        lines: [withPartner(income.id, "6", { id: tim.id }), withPartner(income.id, "4", annika), { ...line(food.id, "1"), partner: null }, withPartner(food.id, "1", null)],
+      });
+      const clearing = (await lines(journal.id)).filter((item) => item.isClearingLine);
+      assert.deepEqual(clearing.map((item) => [item.partnerId, item.amount.toFixed(2)]), [[tim.id, "-6.00"], [annikas[0].id, "-4.00"]]);
+      const [accrual] = await prisma.journal.findMany({ where: { accrualOfId: journal.id }, include: { lines: { where: { isClearingLine: true }, orderBy: { position: "asc" } } } });
+      assert.deepEqual(accrual.lines.map((item) => [item.partnerId, item.amount.toFixed(2)]), [[tim.id, "6.00"], [annikas[0].id, "4.00"]]);
+      assert.equal(isJournalBalanced(await lines(journal.id)), true);
+
+      // Transactions: assign, create new, clear; foreign partners are rejected; deleting a partner keeps the lines.
+      await assignOwnedTransactionPartner(owner.id, transaction.id, { id: tim.id });
+      assert.equal((await prisma.transaction.findUniqueOrThrow({ where: { id: transaction.id } })).counterpartyId, tim.id);
+      await assignOwnedTransactionPartner(owner.id, transaction.id, { name: "Bäckerei Schmidt", type: "LEGAL_ENTITY" });
+      const bakery = await prisma.partner.findFirstOrThrow({ where: { ownerId: owner.id, name: "Bäckerei Schmidt" } });
+      assert.equal((await prisma.transaction.findUniqueOrThrow({ where: { id: transaction.id } })).counterpartyId, bakery.id);
+      await assert.rejects(assignOwnedTransactionPartner(owner.id, transaction.id, { id: foreign.id }));
+      await assert.rejects(assignOwnedTransactionPartner(stranger.id, transaction.id, null));
+      await assignOwnedTransactionPartner(owner.id, transaction.id, null);
+      assert.equal((await prisma.transaction.findUniqueOrThrow({ where: { id: transaction.id } })).counterpartyId, null);
+
+      // Editing a manual booking keeps a hand-assigned partner while the name is unchanged.
+      await assignOwnedTransactionPartner(owner.id, transaction.id, { id: tim.id });
+      await updateOwnedTransaction(owner.id, transaction.id, form({ date: iso(5), direction: "in", amount: "10" }));
+      assert.equal((await prisma.transaction.findUniqueOrThrow({ where: { id: transaction.id } })).counterpartyId, tim.id);
+
+      await prisma.partner.delete({ where: { id: tim.id } });
+      assert.equal((await lines(journal.id)).filter((item) => item.isClearingLine).length, 2);
     });
   } finally {
     const buckets = await prisma.bucket.findMany({ where: { ownerId: { in: userIds } }, select: { id: true } });

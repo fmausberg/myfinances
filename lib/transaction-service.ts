@@ -2,6 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { parseAmount, parseDate } from "@/lib/csv-import";
 import { withBalanceRecalculation } from "@/lib/balance-service";
+import { readPartnerChoice } from "@/lib/partner-choice";
+import { resolvePartnerChoices } from "@/lib/partner-service";
 
 /** Validation or access error whose message can be shown to the user as is. */
 export class TransactionError extends Error {}
@@ -48,7 +50,7 @@ async function matchPartner(ownerId: string, name: string | null) {
 async function ownedManualTransaction(ownerId: string, id: string) {
   const transaction = await prisma.transaction.findFirst({
     where: { id, bucket: { ownerId } },
-    select: { id: true, bucketId: true, source: true },
+    select: { id: true, bucketId: true, source: true, counterpartyName: true, counterpartyId: true },
   });
   if (!transaction) throw new TransactionError("Buchung nicht gefunden oder kein Zugriff.");
   if (transaction.source !== "MANUAL") throw new TransactionError("Nur manuell erfasste Buchungen können bearbeitet oder gelöscht werden.");
@@ -76,7 +78,10 @@ export async function createOwnedTransaction(ownerId: string, form: FormData) {
 export async function updateOwnedTransaction(ownerId: string, id: string, form: FormData) {
   const data = readTransaction(form);
   const transaction = await ownedManualTransaction(ownerId, id);
-  const counterpartyId = await matchPartner(ownerId, data.counterpartyName);
+  // An unchanged name keeps the partner, which may have been assigned by hand.
+  const counterpartyId = data.counterpartyName === transaction.counterpartyName
+    ? transaction.counterpartyId
+    : await matchPartner(ownerId, data.counterpartyName);
   return withBalanceRecalculation(transaction.bucketId, (tx) =>
     tx.transaction.update({ where: { id: transaction.id }, data: { ...data, counterpartyId }, select: { id: true } }),
   );
@@ -85,4 +90,21 @@ export async function updateOwnedTransaction(ownerId: string, id: string, form: 
 export async function deleteOwnedTransaction(ownerId: string, id: string) {
   const transaction = await ownedManualTransaction(ownerId, id);
   return withBalanceRecalculation(transaction.bucketId, (tx) => tx.transaction.delete({ where: { id: transaction.id } }));
+}
+
+/**
+ * Assigns the partner of any booking, imported ones included; a partner chosen
+ * as new is created. Balance adjustments have no partner.
+ */
+export async function assignOwnedTransactionPartner(ownerId: string, id: string, input: unknown) {
+  const choice = readPartnerChoice(input);
+  if (choice === undefined) throw new TransactionError("Ungültiger Partner.");
+  const transaction = await prisma.transaction.findFirst({ where: { id, bucket: { ownerId } }, select: { id: true, source: true } });
+  if (!transaction) throw new TransactionError("Buchung nicht gefunden oder kein Zugriff.");
+  if (transaction.source === "BALANCE_ADJUSTMENT") throw new TransactionError("Einem Saldoabgleich kann kein Partner zugeordnet werden.");
+  return prisma.$transaction(async (tx) => {
+    const [partnerId] = await resolvePartnerChoices(tx, ownerId, [choice]);
+    if (choice && !partnerId) throw new TransactionError("Der Partner wurde nicht gefunden. Bitte wähle ihn erneut aus.");
+    return tx.transaction.update({ where: { id: transaction.id }, data: { counterpartyId: partnerId }, select: { id: true } });
+  });
 }

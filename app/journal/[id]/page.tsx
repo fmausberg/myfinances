@@ -11,12 +11,13 @@ export const metadata: Metadata = { title: "Buchungssatz | My Finances" };
 const day = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
 
 const lineSelect = {
-  id: true, amount: true, description: true, isTransactionLine: true, isClearingLine: true, bookingAccountId: true,
+  id: true, amount: true, description: true, isTransactionLine: true, isClearingLine: true, bookingAccountId: true, partnerId: true,
   bookingAccount: { select: { name: true } },
+  partner: { select: { name: true } },
 } as const;
 const lineOrder = [{ isTransactionLine: "desc" as const }, { position: "asc" as const }];
 const transactionSelect = {
-  id: true, number: true, amount: true, occurredAt: true, description: true, counterpartyName: true,
+  id: true, number: true, amount: true, occurredAt: true, description: true, counterpartyName: true, counterpartyId: true,
   bucket: { select: { name: true, currency: true } },
   balanceCheckpoint: { select: { id: true } },
 } as const;
@@ -24,7 +25,7 @@ const transactionSelect = {
 export default async function JournalPage({ params }: PageProps<"/journal/[id]">) {
   const { user } = await requireSession();
   const { id } = await params;
-  const [journal, accounts] = await Promise.all([
+  const [journal, accounts, partners] = await Promise.all([
     prisma.journal.findFirst({
       where: { id, ownerId: user.id },
       select: {
@@ -36,6 +37,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
       },
     }),
     prisma.bookingAccount.findMany({ where: { ownerId: user.id }, select: postingAccountSelect }),
+    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
   ]);
   if (!journal) notFound();
 
@@ -110,7 +112,9 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
               paymentDay={journal.transaction ? journal.transaction.occurredAt.toISOString().slice(0, 10) : null}
               accrual={accrual && clearingLine ? { date: accrual.date.toISOString().slice(0, 10), accountId: clearingLine.bookingAccountId } : null}
               accrualSuggestions={accrualSuggestions(accounts, options)}
-              lines={counterLines.map((line) => ({ accountId: line.bookingAccountId, amount: line.amount.toFixed(2), description: line.description }))}
+              lines={counterLines.map((line) => ({ accountId: line.bookingAccountId, amount: line.amount.toFixed(2), description: line.description, partnerId: line.partnerId }))}
+              partners={partners}
+              defaultPartnerId={transaction?.counterpartyId ?? null}
               options={options}
               unavailable={unavailable}
               backHref={backHref}
@@ -122,7 +126,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
 }
 
 function LinesTable({ lines, money, currency }: {
-  lines: { id: string; amount: { isNegative(): boolean; abs(): { toNumber(): number } }; description: string | null; isClearingLine: boolean; bookingAccount: { name: string } }[];
+  lines: { id: string; amount: { isNegative(): boolean; abs(): { toNumber(): number } }; description: string | null; isClearingLine: boolean; bookingAccount: { name: string }; partner: { name: string } | null }[];
   money: Intl.NumberFormat;
   currency: string;
 }) {
@@ -132,6 +136,7 @@ function LinesTable({ lines, money, currency }: {
         <thead className="text-left text-xs text-slate-500">
           <tr>
             <th scope="col" className="py-2 pr-3 font-medium">Konto</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Partner</th>
             <th scope="col" className="py-2 pr-3 font-medium">Text</th>
             <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Soll ({currency})</th>
             <th scope="col" className="w-32 py-2 text-right font-medium">Haben ({currency})</th>
@@ -140,6 +145,7 @@ function LinesTable({ lines, money, currency }: {
         <tbody className="tabular-nums">
           {lines.map((line) => <tr key={line.id} className={`border-t border-slate-100 ${line.isClearingLine ? "bg-slate-50" : ""}`}>
             <td className="py-2 pr-3">{line.bookingAccount.name}{line.isClearingLine && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs text-slate-600">Abgrenzung</span>}</td>
+            <td className="py-2 pr-3">{line.partner?.name}</td>
             <td className="py-2 pr-3 text-slate-600">{line.description}</td>
             <td className="py-2 pr-3 text-right">{line.amount.isNegative() ? "" : money.format(line.amount.abs().toNumber())}</td>
             <td className="py-2 text-right">{line.amount.isNegative() ? money.format(line.amount.abs().toNumber()) : ""}</td>

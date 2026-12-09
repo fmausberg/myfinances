@@ -4,6 +4,8 @@ import { useId, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
 import { accrualAccountTypes, accrualCase, accrualCases, toCents, type AccrualCase, type PostingAccountOption } from "@/lib/journal";
+import type { PartnerChoice, PartnerOption } from "@/lib/partner-choice";
+import { PartnerCombobox } from "@/components/partner-combobox";
 import { deleteJournal, saveJournal } from "../actions";
 
 const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
@@ -11,7 +13,7 @@ const amountClass = `${inputClass} text-right tabular-nums`;
 const buttonClass = "rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50";
 const secondaryClass = "rounded-lg border border-slate-300 px-4 py-2.5 text-sm hover:bg-slate-50 disabled:opacity-50";
 
-type Row = { key: number; accountId: string; debit: string; credit: string; description: string };
+type Row = { key: number; accountId: string; debit: string; credit: string; description: string; partner: PartnerChoice };
 
 /** Cents -> "1234,56" for editing (no thousands separators). */
 function formatInput(cents: number) {
@@ -38,13 +40,13 @@ function previousMonthEnd(paymentDay: string) {
 }
 
 let nextKey = 0;
-const emptyRow = (cents = 0): Row => ({
-  key: nextKey++, accountId: "", description: "",
+const emptyRow = (cents = 0, partner: PartnerChoice = null): Row => ({
+  key: nextKey++, accountId: "", description: "", partner,
   debit: cents > 0 ? formatInput(cents) : "", credit: cents < 0 ? formatInput(cents) : "",
 });
 
 export function JournalEditor({
-  journalId, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrual, accrualSuggestions, lines, options, unavailable, backHref,
+  journalId, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrual, accrualSuggestions, lines, partners, defaultPartnerId, options, unavailable, backHref,
 }: {
   journalId: string;
   currency: string;
@@ -57,7 +59,10 @@ export function JournalEditor({
   /** Saved abweichendes Leistungsdatum with its clearing account. */
   accrual: { date: string; accountId: string } | null;
   accrualSuggestions: Record<AccrualCase, string | null>;
-  lines: { accountId: string; amount: string; description: string | null }[];
+  lines: { accountId: string; amount: string; description: string | null; partnerId: string | null }[];
+  partners: PartnerOption[];
+  /** Partner of the transaction, preset on new counter lines. */
+  defaultPartnerId: string | null;
   options: PostingAccountOption[];
   unavailable: { id: string; label: string }[];
   backHref: string;
@@ -68,10 +73,18 @@ export function JournalEditor({
   const [error, setError] = useState("");
   const [text, setText] = useState(description ?? "");
   const fixedCents = transactionLine ? toCents(transactionLine.amount) : 0;
+  const defaultPartner: PartnerChoice = defaultPartnerId ? { id: defaultPartnerId } : null;
   const [rows, setRows] = useState<Row[]>(() => lines.length
-    ? lines.map((line) => { const cents = toCents(line.amount); return { ...emptyRow(cents), accountId: line.accountId, description: line.description ?? "" }; })
+    ? lines.map((line) => {
+      const cents = toCents(line.amount);
+      return { ...emptyRow(cents, line.partnerId ? { id: line.partnerId } : null), accountId: line.accountId, description: line.description ?? "" };
+    })
     // A fresh journal starts with one counter line that balances the transaction.
-    : [emptyRow(-fixedCents)]);
+    : [emptyRow(-fixedCents, defaultPartner)]);
+  // New partners chosen in some row, offered in the other rows as well.
+  const pendingPartners = rows.flatMap((row) => (row.partner && !("id" in row.partner) ? [row.partner] : []));
+  const partnerNames = new Map(partners.map((partner) => [partner.id, partner.name]));
+  const partnerName = (partner: PartnerChoice) => (!partner ? null : "id" in partner ? partnerNames.get(partner.id) ?? null : partner.name);
 
   const [accrualOn, setAccrualOn] = useState(accrual !== null);
   const [serviceDay, setServiceDay] = useState(accrual?.date ?? (paymentDay ? previousMonthEnd(paymentDay) : ""));
@@ -102,6 +115,16 @@ export function JournalEditor({
     .map(([type, label]) => ({ label, options: clearingOptions.filter((option) => option.type === type) }))
     .filter((group) => group.options.length);
   const labels = new Map([...options, ...unavailable].map((option) => [option.id, option.label]));
+  // Mirrors saveOwnedJournal: one clearing line per partner of the counter lines.
+  const clearingSums = new Map<string, { partner: string | null; cents: number }>();
+  rows.forEach((row, index) => {
+    const name = partnerName(row.partner);
+    const key = name?.toLocaleLowerCase("de-DE") ?? "";
+    const entry = clearingSums.get(key) ?? { partner: name, cents: 0 };
+    entry.cents += (parsed[index].debit ?? 0) - (parsed[index].credit ?? 0);
+    clearingSums.set(key, entry);
+  });
+  const clearingByPartner = [...clearingSums.values()].filter((entry) => entry.cents !== 0).map((entry) => ({ label: labels.get(clearingId) ?? "", ...entry }));
 
   const groups = Object.entries(bookingAccountTypeLabels)
     .map(([type, label]) => ({ label, options: options.filter((option) => option.type === type) }))
@@ -115,7 +138,7 @@ export function JournalEditor({
     const target = rows.findLast((row) => !row.debit && !row.credit);
     const fill = { debit: difference < 0 ? formatInput(difference) : "", credit: difference > 0 ? formatInput(difference) : "" };
     if (target) update(target.key, fill);
-    else setRows((current) => [...current, { ...emptyRow(), ...fill }]);
+    else setRows((current) => [...current, { ...emptyRow(0, defaultPartner), ...fill }]);
   }
 
   function run(action: () => Promise<{ error?: string }>, onSuccess: () => void) {
@@ -135,7 +158,7 @@ export function JournalEditor({
     if (pending) return;
     const payload = {
       description: text,
-      lines: rows.map(({ accountId, debit, credit, description }) => ({ accountId, debit, credit, description })),
+      lines: rows.map(({ accountId, debit, credit, description, partner }) => ({ accountId, debit, credit, description, partner })),
       accrual: paymentDay && accrualOn ? { date: serviceDay, accountId: clearingId } : null,
     };
     run(() => saveJournal(journalId, payload), () => { router.refresh(); });
@@ -155,10 +178,11 @@ export function JournalEditor({
       </p>}
       <fieldset disabled={pending} className="disabled:opacity-60">
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[960px] text-sm">
             <thead className="text-left text-xs text-slate-500">
               <tr>
-                <th scope="col" className="w-[38%] py-2 pr-3 font-medium">Konto</th>
+                <th scope="col" className="w-[30%] py-2 pr-3 font-medium">Konto</th>
+                <th scope="col" className="w-[22%] py-2 pr-3 font-medium">Partner</th>
                 <th scope="col" className="py-2 pr-3 font-medium">Text</th>
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Soll ({currency})</th>
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Haben ({currency})</th>
@@ -168,6 +192,7 @@ export function JournalEditor({
             <tbody>
               {transactionLine && <tr className="border-t border-slate-200 bg-slate-50 align-middle">
                 <td className="px-3 py-2.5 font-medium">{transactionLine.accountLabel} <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-normal text-slate-600">aus Transaktion</span></td>
+                <td className="px-3 py-2.5 text-slate-500">{partnerName(defaultPartner)}</td>
                 <td className="px-3 py-2.5 text-slate-500">Bucket-Buchung, folgt automatisch der Transaktion</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{fixedCents > 0 ? money.format(fixedCents / 100) : ""}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{fixedCents < 0 ? money.format(-fixedCents / 100) : ""}</td>
@@ -186,6 +211,9 @@ export function JournalEditor({
                       </optgroup>)}
                     </select>
                   </td>
+                  <td className="py-2 pr-3">
+                    <PartnerCombobox label={`${label}: Partner`} partners={partners} pending={pendingPartners} value={row.partner} onChange={(partner) => update(row.key, { partner })} />
+                  </td>
                   <td className="py-2 pr-3"><input aria-label={`${label}: Text`} value={row.description} maxLength={200} autoComplete="off" onChange={(event) => update(row.key, { description: event.target.value })} className={inputClass} /></td>
                   <td className="py-2 pr-3"><input aria-label={`${label}: Soll`} aria-invalid={rowParsed.debit === null} inputMode="decimal" autoComplete="off" placeholder="0,00" value={row.debit}
                     onChange={(event) => update(row.key, { debit: event.target.value, ...(event.target.value ? { credit: "" } : {}) })} className={`${amountClass} ${rowParsed.debit === null ? "border-red-400" : ""}`} /></td>
@@ -200,7 +228,7 @@ export function JournalEditor({
             </tbody>
             <tfoot className="tabular-nums">
               <tr className="border-t-2 border-slate-300 font-semibold">
-                <th scope="row" colSpan={2} className="py-2.5 pr-3 text-left">Summe</th>
+                <th scope="row" colSpan={3} className="py-2.5 pr-3 text-left">Summe</th>
                 <td className="py-2.5 pr-6 text-right">{money.format(debitTotal / 100)}</td>
                 <td className="py-2.5 pr-6 text-right">{money.format(creditTotal / 100)}</td>
                 <td />
@@ -210,7 +238,7 @@ export function JournalEditor({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => setRows((current) => [...current, emptyRow()])} className={secondaryClass}>+ Zeile</button>
+          <button type="button" onClick={() => setRows((current) => [...current, emptyRow(0, defaultPartner)])} className={secondaryClass}>+ Zeile</button>
           {!invalid && difference !== 0 && <button type="button" onClick={balance} className={secondaryClass}>Differenz übernehmen</button>}
           <p role="status" className={`ml-auto rounded-full px-3 py-1 text-xs font-semibold ${invalid ? "bg-red-50 text-red-700" : balanced ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
             {invalid ? "Ungültiger Betrag" : balanced ? "✓ Soll = Haben" : difference !== 0
@@ -251,11 +279,11 @@ export function JournalEditor({
                 {
                   day: serviceDay, title: "Leistung",
                   lines: [
-                    ...rows.map((row, index) => ({ label: labels.get(row.accountId) ?? "Konto wählen…", cents: (parsed[index].debit ?? 0) - (parsed[index].credit ?? 0) })).filter((line) => line.cents !== 0),
-                    { label: labels.get(clearingId) ?? "", cents: -counterCents },
+                    ...rows.map((row, index) => ({ label: labels.get(row.accountId) ?? "Konto wählen…", partner: partnerName(row.partner), cents: (parsed[index].debit ?? 0) - (parsed[index].credit ?? 0) })).filter((line) => line.cents !== 0),
+                    ...clearingByPartner.map((line) => ({ ...line, cents: -line.cents })),
                   ],
                 },
-                { day: paymentDay, title: "Zahlung", lines: [{ label: labels.get(clearingId) ?? "", cents: counterCents }, { label: transactionLine.accountLabel, cents: fixedCents }] },
+                { day: paymentDay, title: "Zahlung", lines: [...clearingByPartner, { label: transactionLine.accountLabel, partner: null, cents: fixedCents }] },
               ].sort((a, b) => a.day.localeCompare(b.day))}
               money={money}
             />}
@@ -279,7 +307,7 @@ export function JournalEditor({
 }
 
 function AccrualPreview({ entries, money }: {
-  entries: { day: string; title: string; lines: { label: string; cents: number }[] }[];
+  entries: { day: string; title: string; lines: { label: string; partner: string | null; cents: number }[] }[];
   money: Intl.NumberFormat;
 }) {
   return (
@@ -292,7 +320,7 @@ function AccrualPreview({ entries, money }: {
             <tbody>
               {[...entry.lines].sort((a, b) => b.cents - a.cents).map((line, index) => <tr key={index}>
                 <td className="w-14 py-0.5 text-xs text-slate-500">{line.cents > 0 ? "Soll" : "Haben"}</td>
-                <td className="py-0.5 pr-3">{line.label}</td>
+                <td className="py-0.5 pr-3">{line.label}{line.partner && <span className="text-slate-500"> · {line.partner}</span>}</td>
                 <td className="py-0.5 text-right">{money.format(Math.abs(line.cents) / 100)}</td>
               </tr>)}
             </tbody>

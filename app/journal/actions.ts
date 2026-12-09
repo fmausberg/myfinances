@@ -34,6 +34,7 @@ export async function saveJournal(id: string, input: unknown): Promise<ActionRes
   }
   revalidatePath("/journal", "layout");
   revalidatePath("/transactions", "layout");
+  revalidatePath("/partners");
   return { success: true };
 }
 

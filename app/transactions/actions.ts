@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/session";
 import type { ActionResult } from "@/lib/action-result";
 import { BalanceError, createOwnedCheckpoint, deleteOwnedCheckpoint, updateOwnedCheckpoint } from "@/lib/balance-service";
-import { TransactionError, createOwnedTransaction, deleteOwnedTransaction, updateOwnedTransaction } from "@/lib/transaction-service";
+import { TransactionError, assignOwnedTransactionPartner, createOwnedTransaction, deleteOwnedTransaction, updateOwnedTransaction } from "@/lib/transaction-service";
 
 async function mutate(work: (ownerId: string) => Promise<unknown>, failure: string): Promise<ActionResult> {
   const { user } = await requireSession();
@@ -48,4 +48,11 @@ export async function updateTransaction(id: string, form: FormData): Promise<Act
 export async function deleteTransaction(id: string): Promise<ActionResult> {
   if (typeof id !== "string" || !id) return { error: "Ungültige Buchung." };
   return mutate((ownerId) => deleteOwnedTransaction(ownerId, id), "Die Buchung konnte nicht gelöscht werden. Bitte versuche es erneut.");
+}
+
+export async function assignTransactionPartner(id: string, partner: unknown): Promise<ActionResult> {
+  if (typeof id !== "string" || !id) return { error: "Ungültige Buchung." };
+  const result = await mutate((ownerId) => assignOwnedTransactionPartner(ownerId, id, partner), "Der Partner konnte nicht zugeordnet werden. Bitte versuche es erneut.");
+  if (result.success) revalidatePath("/partners");
+  return result;
 }

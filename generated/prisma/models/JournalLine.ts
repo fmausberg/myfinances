@@ -48,6 +48,7 @@ export type JournalLineMinAggregateOutputType = {
   position: number | null
   isTransactionLine: boolean | null
   isClearingLine: boolean | null
+  partnerId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -62,6 +63,7 @@ export type JournalLineMaxAggregateOutputType = {
   position: number | null
   isTransactionLine: boolean | null
   isClearingLine: boolean | null
+  partnerId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -76,6 +78,7 @@ export type JournalLineCountAggregateOutputType = {
   position: number
   isTransactionLine: number
   isClearingLine: number
+  partnerId: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -104,6 +107,7 @@ export type JournalLineMinAggregateInputType = {
   position?: true
   isTransactionLine?: true
   isClearingLine?: true
+  partnerId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -118,6 +122,7 @@ export type JournalLineMaxAggregateInputType = {
   position?: true
   isTransactionLine?: true
   isClearingLine?: true
+  partnerId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -132,6 +137,7 @@ export type JournalLineCountAggregateInputType = {
   position?: true
   isTransactionLine?: true
   isClearingLine?: true
+  partnerId?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -233,6 +239,7 @@ export type JournalLineGroupByOutputType = {
   position: number
   isTransactionLine: boolean
   isClearingLine: boolean
+  partnerId: string | null
   createdAt: Date
   updatedAt: Date
   _count: JournalLineCountAggregateOutputType | null
@@ -270,10 +277,12 @@ export type JournalLineWhereInput = {
   position?: Prisma.IntFilter<"JournalLine"> | number
   isTransactionLine?: Prisma.BoolFilter<"JournalLine"> | boolean
   isClearingLine?: Prisma.BoolFilter<"JournalLine"> | boolean
+  partnerId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
   createdAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   journal?: Prisma.XOR<Prisma.JournalScalarRelationFilter, Prisma.JournalWhereInput>
   bookingAccount?: Prisma.XOR<Prisma.BookingAccountScalarRelationFilter, Prisma.BookingAccountWhereInput>
+  partner?: Prisma.XOR<Prisma.PartnerNullableScalarRelationFilter, Prisma.PartnerWhereInput> | null
 }
 
 export type JournalLineOrderByWithRelationInput = {
@@ -286,10 +295,12 @@ export type JournalLineOrderByWithRelationInput = {
   position?: Prisma.SortOrder
   isTransactionLine?: Prisma.SortOrder
   isClearingLine?: Prisma.SortOrder
+  partnerId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   journal?: Prisma.JournalOrderByWithRelationInput
   bookingAccount?: Prisma.BookingAccountOrderByWithRelationInput
+  partner?: Prisma.PartnerOrderByWithRelationInput
 }
 
 export type JournalLineWhereUniqueInput = Prisma.AtLeast<{
@@ -305,10 +316,12 @@ export type JournalLineWhereUniqueInput = Prisma.AtLeast<{
   position?: Prisma.IntFilter<"JournalLine"> | number
   isTransactionLine?: Prisma.BoolFilter<"JournalLine"> | boolean
   isClearingLine?: Prisma.BoolFilter<"JournalLine"> | boolean
+  partnerId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
   createdAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   journal?: Prisma.XOR<Prisma.JournalScalarRelationFilter, Prisma.JournalWhereInput>
   bookingAccount?: Prisma.XOR<Prisma.BookingAccountScalarRelationFilter, Prisma.BookingAccountWhereInput>
+  partner?: Prisma.XOR<Prisma.PartnerNullableScalarRelationFilter, Prisma.PartnerWhereInput> | null
 }, "id" | "number">
 
 export type JournalLineOrderByWithAggregationInput = {
@@ -321,6 +334,7 @@ export type JournalLineOrderByWithAggregationInput = {
   position?: Prisma.SortOrder
   isTransactionLine?: Prisma.SortOrder
   isClearingLine?: Prisma.SortOrder
+  partnerId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.JournalLineCountOrderByAggregateInput
@@ -343,6 +357,7 @@ export type JournalLineScalarWhereWithAggregatesInput = {
   position?: Prisma.IntWithAggregatesFilter<"JournalLine"> | number
   isTransactionLine?: Prisma.BoolWithAggregatesFilter<"JournalLine"> | boolean
   isClearingLine?: Prisma.BoolWithAggregatesFilter<"JournalLine"> | boolean
+  partnerId?: Prisma.StringNullableWithAggregatesFilter<"JournalLine"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"JournalLine"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"JournalLine"> | Date | string
 }
@@ -359,6 +374,7 @@ export type JournalLineCreateInput = {
   updatedAt?: Date | string
   journal: Prisma.JournalCreateNestedOneWithoutLinesInput
   bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
+  partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
 }
 
 export type JournalLineUncheckedCreateInput = {
@@ -371,6 +387,7 @@ export type JournalLineUncheckedCreateInput = {
   position?: number
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -386,6 +403,7 @@ export type JournalLineUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journal?: Prisma.JournalUpdateOneRequiredWithoutLinesNestedInput
   bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
+  partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
 }
 
 export type JournalLineUncheckedUpdateInput = {
@@ -398,6 +416,7 @@ export type JournalLineUncheckedUpdateInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -412,6 +431,7 @@ export type JournalLineCreateManyInput = {
   position?: number
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -437,6 +457,7 @@ export type JournalLineUncheckedUpdateManyInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -461,6 +482,7 @@ export type JournalLineCountOrderByAggregateInput = {
   position?: Prisma.SortOrder
   isTransactionLine?: Prisma.SortOrder
   isClearingLine?: Prisma.SortOrder
+  partnerId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -481,6 +503,7 @@ export type JournalLineMaxOrderByAggregateInput = {
   position?: Prisma.SortOrder
   isTransactionLine?: Prisma.SortOrder
   isClearingLine?: Prisma.SortOrder
+  partnerId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -495,6 +518,7 @@ export type JournalLineMinOrderByAggregateInput = {
   position?: Prisma.SortOrder
   isTransactionLine?: Prisma.SortOrder
   isClearingLine?: Prisma.SortOrder
+  partnerId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -503,6 +527,48 @@ export type JournalLineSumOrderByAggregateInput = {
   number?: Prisma.SortOrder
   amount?: Prisma.SortOrder
   position?: Prisma.SortOrder
+}
+
+export type JournalLineCreateNestedManyWithoutPartnerInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutPartnerInput, Prisma.JournalLineUncheckedCreateWithoutPartnerInput> | Prisma.JournalLineCreateWithoutPartnerInput[] | Prisma.JournalLineUncheckedCreateWithoutPartnerInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutPartnerInput | Prisma.JournalLineCreateOrConnectWithoutPartnerInput[]
+  createMany?: Prisma.JournalLineCreateManyPartnerInputEnvelope
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+}
+
+export type JournalLineUncheckedCreateNestedManyWithoutPartnerInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutPartnerInput, Prisma.JournalLineUncheckedCreateWithoutPartnerInput> | Prisma.JournalLineCreateWithoutPartnerInput[] | Prisma.JournalLineUncheckedCreateWithoutPartnerInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutPartnerInput | Prisma.JournalLineCreateOrConnectWithoutPartnerInput[]
+  createMany?: Prisma.JournalLineCreateManyPartnerInputEnvelope
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+}
+
+export type JournalLineUpdateManyWithoutPartnerNestedInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutPartnerInput, Prisma.JournalLineUncheckedCreateWithoutPartnerInput> | Prisma.JournalLineCreateWithoutPartnerInput[] | Prisma.JournalLineUncheckedCreateWithoutPartnerInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutPartnerInput | Prisma.JournalLineCreateOrConnectWithoutPartnerInput[]
+  upsert?: Prisma.JournalLineUpsertWithWhereUniqueWithoutPartnerInput | Prisma.JournalLineUpsertWithWhereUniqueWithoutPartnerInput[]
+  createMany?: Prisma.JournalLineCreateManyPartnerInputEnvelope
+  set?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  disconnect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  delete?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  update?: Prisma.JournalLineUpdateWithWhereUniqueWithoutPartnerInput | Prisma.JournalLineUpdateWithWhereUniqueWithoutPartnerInput[]
+  updateMany?: Prisma.JournalLineUpdateManyWithWhereWithoutPartnerInput | Prisma.JournalLineUpdateManyWithWhereWithoutPartnerInput[]
+  deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
+}
+
+export type JournalLineUncheckedUpdateManyWithoutPartnerNestedInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutPartnerInput, Prisma.JournalLineUncheckedCreateWithoutPartnerInput> | Prisma.JournalLineCreateWithoutPartnerInput[] | Prisma.JournalLineUncheckedCreateWithoutPartnerInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutPartnerInput | Prisma.JournalLineCreateOrConnectWithoutPartnerInput[]
+  upsert?: Prisma.JournalLineUpsertWithWhereUniqueWithoutPartnerInput | Prisma.JournalLineUpsertWithWhereUniqueWithoutPartnerInput[]
+  createMany?: Prisma.JournalLineCreateManyPartnerInputEnvelope
+  set?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  disconnect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  delete?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  update?: Prisma.JournalLineUpdateWithWhereUniqueWithoutPartnerInput | Prisma.JournalLineUpdateWithWhereUniqueWithoutPartnerInput[]
+  updateMany?: Prisma.JournalLineUpdateManyWithWhereWithoutPartnerInput | Prisma.JournalLineUpdateManyWithWhereWithoutPartnerInput[]
+  deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
 }
 
 export type JournalLineCreateNestedManyWithoutBookingAccountInput = {
@@ -589,6 +655,78 @@ export type JournalLineUncheckedUpdateManyWithoutJournalNestedInput = {
   deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
 }
 
+export type JournalLineCreateWithoutPartnerInput = {
+  id?: string
+  number?: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  journal: Prisma.JournalCreateNestedOneWithoutLinesInput
+  bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
+}
+
+export type JournalLineUncheckedCreateWithoutPartnerInput = {
+  id?: string
+  number?: number
+  journalId: string
+  bookingAccountId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type JournalLineCreateOrConnectWithoutPartnerInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  create: Prisma.XOR<Prisma.JournalLineCreateWithoutPartnerInput, Prisma.JournalLineUncheckedCreateWithoutPartnerInput>
+}
+
+export type JournalLineCreateManyPartnerInputEnvelope = {
+  data: Prisma.JournalLineCreateManyPartnerInput | Prisma.JournalLineCreateManyPartnerInput[]
+  skipDuplicates?: boolean
+}
+
+export type JournalLineUpsertWithWhereUniqueWithoutPartnerInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  update: Prisma.XOR<Prisma.JournalLineUpdateWithoutPartnerInput, Prisma.JournalLineUncheckedUpdateWithoutPartnerInput>
+  create: Prisma.XOR<Prisma.JournalLineCreateWithoutPartnerInput, Prisma.JournalLineUncheckedCreateWithoutPartnerInput>
+}
+
+export type JournalLineUpdateWithWhereUniqueWithoutPartnerInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  data: Prisma.XOR<Prisma.JournalLineUpdateWithoutPartnerInput, Prisma.JournalLineUncheckedUpdateWithoutPartnerInput>
+}
+
+export type JournalLineUpdateManyWithWhereWithoutPartnerInput = {
+  where: Prisma.JournalLineScalarWhereInput
+  data: Prisma.XOR<Prisma.JournalLineUpdateManyMutationInput, Prisma.JournalLineUncheckedUpdateManyWithoutPartnerInput>
+}
+
+export type JournalLineScalarWhereInput = {
+  AND?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
+  OR?: Prisma.JournalLineScalarWhereInput[]
+  NOT?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
+  id?: Prisma.StringFilter<"JournalLine"> | string
+  number?: Prisma.IntFilter<"JournalLine"> | number
+  journalId?: Prisma.StringFilter<"JournalLine"> | string
+  bookingAccountId?: Prisma.StringFilter<"JournalLine"> | string
+  amount?: Prisma.DecimalFilter<"JournalLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.StringNullableFilter<"JournalLine"> | string | null
+  position?: Prisma.IntFilter<"JournalLine"> | number
+  isTransactionLine?: Prisma.BoolFilter<"JournalLine"> | boolean
+  isClearingLine?: Prisma.BoolFilter<"JournalLine"> | boolean
+  partnerId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
+  createdAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
+}
+
 export type JournalLineCreateWithoutBookingAccountInput = {
   id?: string
   number?: number
@@ -600,6 +738,7 @@ export type JournalLineCreateWithoutBookingAccountInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   journal: Prisma.JournalCreateNestedOneWithoutLinesInput
+  partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
 }
 
 export type JournalLineUncheckedCreateWithoutBookingAccountInput = {
@@ -611,6 +750,7 @@ export type JournalLineUncheckedCreateWithoutBookingAccountInput = {
   position?: number
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -641,23 +781,6 @@ export type JournalLineUpdateManyWithWhereWithoutBookingAccountInput = {
   data: Prisma.XOR<Prisma.JournalLineUpdateManyMutationInput, Prisma.JournalLineUncheckedUpdateManyWithoutBookingAccountInput>
 }
 
-export type JournalLineScalarWhereInput = {
-  AND?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
-  OR?: Prisma.JournalLineScalarWhereInput[]
-  NOT?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
-  id?: Prisma.StringFilter<"JournalLine"> | string
-  number?: Prisma.IntFilter<"JournalLine"> | number
-  journalId?: Prisma.StringFilter<"JournalLine"> | string
-  bookingAccountId?: Prisma.StringFilter<"JournalLine"> | string
-  amount?: Prisma.DecimalFilter<"JournalLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  description?: Prisma.StringNullableFilter<"JournalLine"> | string | null
-  position?: Prisma.IntFilter<"JournalLine"> | number
-  isTransactionLine?: Prisma.BoolFilter<"JournalLine"> | boolean
-  isClearingLine?: Prisma.BoolFilter<"JournalLine"> | boolean
-  createdAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
-}
-
 export type JournalLineCreateWithoutJournalInput = {
   id?: string
   number?: number
@@ -669,6 +792,7 @@ export type JournalLineCreateWithoutJournalInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
+  partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
 }
 
 export type JournalLineUncheckedCreateWithoutJournalInput = {
@@ -680,6 +804,7 @@ export type JournalLineUncheckedCreateWithoutJournalInput = {
   position?: number
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -710,6 +835,61 @@ export type JournalLineUpdateManyWithWhereWithoutJournalInput = {
   data: Prisma.XOR<Prisma.JournalLineUpdateManyMutationInput, Prisma.JournalLineUncheckedUpdateManyWithoutJournalInput>
 }
 
+export type JournalLineCreateManyPartnerInput = {
+  id?: string
+  number?: number
+  journalId: string
+  bookingAccountId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type JournalLineUpdateWithoutPartnerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  journal?: Prisma.JournalUpdateOneRequiredWithoutLinesNestedInput
+  bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
+}
+
+export type JournalLineUncheckedUpdateWithoutPartnerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  journalId?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type JournalLineUncheckedUpdateManyWithoutPartnerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  journalId?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type JournalLineCreateManyBookingAccountInput = {
   id?: string
   number?: number
@@ -719,6 +899,7 @@ export type JournalLineCreateManyBookingAccountInput = {
   position?: number
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -733,6 +914,7 @@ export type JournalLineUpdateWithoutBookingAccountInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journal?: Prisma.JournalUpdateOneRequiredWithoutLinesNestedInput
+  partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
 }
 
 export type JournalLineUncheckedUpdateWithoutBookingAccountInput = {
@@ -744,6 +926,7 @@ export type JournalLineUncheckedUpdateWithoutBookingAccountInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -757,6 +940,7 @@ export type JournalLineUncheckedUpdateManyWithoutBookingAccountInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -770,6 +954,7 @@ export type JournalLineCreateManyJournalInput = {
   position?: number
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -784,6 +969,7 @@ export type JournalLineUpdateWithoutJournalInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
+  partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
 }
 
 export type JournalLineUncheckedUpdateWithoutJournalInput = {
@@ -795,6 +981,7 @@ export type JournalLineUncheckedUpdateWithoutJournalInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -808,6 +995,7 @@ export type JournalLineUncheckedUpdateManyWithoutJournalInput = {
   position?: Prisma.IntFieldUpdateOperationsInput | number
   isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -824,10 +1012,12 @@ export type JournalLineSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   position?: boolean
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
+  partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
 }, ExtArgs["result"]["journalLine"]>
 
 export type JournalLineSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -840,10 +1030,12 @@ export type JournalLineSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   position?: boolean
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
+  partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
 }, ExtArgs["result"]["journalLine"]>
 
 export type JournalLineSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -856,10 +1048,12 @@ export type JournalLineSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   position?: boolean
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
+  partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
 }, ExtArgs["result"]["journalLine"]>
 
 export type JournalLineSelectScalar = {
@@ -872,22 +1066,26 @@ export type JournalLineSelectScalar = {
   position?: boolean
   isTransactionLine?: boolean
   isClearingLine?: boolean
+  partnerId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type JournalLineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "number" | "journalId" | "bookingAccountId" | "amount" | "description" | "position" | "isTransactionLine" | "isClearingLine" | "createdAt" | "updatedAt", ExtArgs["result"]["journalLine"]>
+export type JournalLineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "number" | "journalId" | "bookingAccountId" | "amount" | "description" | "position" | "isTransactionLine" | "isClearingLine" | "partnerId" | "createdAt" | "updatedAt", ExtArgs["result"]["journalLine"]>
 export type JournalLineInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
+  partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
 }
 export type JournalLineIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
+  partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
 }
 export type JournalLineIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
+  partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
 }
 
 export type $JournalLinePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -895,6 +1093,7 @@ export type $JournalLinePayload<ExtArgs extends runtime.Types.Extensions.Interna
   objects: {
     journal: Prisma.$JournalPayload<ExtArgs>
     bookingAccount: Prisma.$BookingAccountPayload<ExtArgs>
+    partner: Prisma.$PartnerPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -906,6 +1105,7 @@ export type $JournalLinePayload<ExtArgs extends runtime.Types.Extensions.Interna
     position: number
     isTransactionLine: boolean
     isClearingLine: boolean
+    partnerId: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["journalLine"]>
@@ -1304,6 +1504,7 @@ export interface Prisma__JournalLineClient<T, Null = never, ExtArgs extends runt
   readonly [Symbol.toStringTag]: "PrismaPromise"
   journal<T extends Prisma.JournalDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.JournalDefaultArgs<ExtArgs>>): Prisma.Prisma__JournalClient<runtime.Types.Result.GetResult<Prisma.$JournalPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   bookingAccount<T extends Prisma.BookingAccountDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingAccountDefaultArgs<ExtArgs>>): Prisma.Prisma__BookingAccountClient<runtime.Types.Result.GetResult<Prisma.$BookingAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  partner<T extends Prisma.JournalLine$partnerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.JournalLine$partnerArgs<ExtArgs>>): Prisma.Prisma__PartnerClient<runtime.Types.Result.GetResult<Prisma.$PartnerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1342,6 +1543,7 @@ export interface JournalLineFieldRefs {
   readonly position: Prisma.FieldRef<"JournalLine", 'Int'>
   readonly isTransactionLine: Prisma.FieldRef<"JournalLine", 'Boolean'>
   readonly isClearingLine: Prisma.FieldRef<"JournalLine", 'Boolean'>
+  readonly partnerId: Prisma.FieldRef<"JournalLine", 'String'>
   readonly createdAt: Prisma.FieldRef<"JournalLine", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"JournalLine", 'DateTime'>
 }
@@ -1742,6 +1944,25 @@ export type JournalLineDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many JournalLines to delete.
    */
   limit?: number
+}
+
+/**
+ * JournalLine.partner
+ */
+export type JournalLine$partnerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Partner
+   */
+  select?: Prisma.PartnerSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Partner
+   */
+  omit?: Prisma.PartnerOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PartnerInclude<ExtArgs> | null
+  where?: Prisma.PartnerWhereInput
 }
 
 /**

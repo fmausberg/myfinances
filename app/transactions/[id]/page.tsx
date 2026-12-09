@@ -9,6 +9,7 @@ import { isJournalBalanced } from "@/lib/journal";
 import { BookButton } from "../book-button";
 import { EditCheckpoint } from "../checkpoint-form";
 import { EditTransaction } from "../transaction-form";
+import { PartnerAssignment } from "../partner-assignment";
 
 export const metadata: Metadata = { title: "Transaktion | My Finances" };
 
@@ -25,7 +26,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
       select: {
         number: true, amount: true, occurredAt: true, valueDate: true, description: true,
         counterpartyName: true, reference: true, source: true, externalId: true, importData: true,
-        createdAt: true, updatedAt: true, bucketId: true,
+        createdAt: true, updatedAt: true, bucketId: true, counterpartyId: true,
         bucket: { select: { name: true, currency: true } },
         counterparty: { select: { name: true } },
         import: { select: { id: true, fileName: true } },
@@ -34,7 +35,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
       },
     }),
     prisma.bucket.findMany({ where: { ownerId: user.id }, select: { id: true, number: true, name: true } }),
-    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { name: true } }),
+    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
   ]);
   if (!transaction) notFound();
 
@@ -60,10 +61,13 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
           <h1 className="mt-1 break-words text-2xl font-semibold">{title}</h1>
           <p className={`mt-3 text-4xl font-semibold tabular-nums ${amount < 0 ? "text-red-700" : "text-emerald-700"}`}>{money.format(amount)}</p>
           {transaction.description && <p className="mt-4 whitespace-pre-wrap break-words text-slate-700">{transaction.description}</p>}
-          {(amount !== 0 || transaction.journal) && <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-            <span className="text-sm text-slate-600">Buchungssatz:</span>
-            <BookButton transactionId={id} size="large"
-              journal={transaction.journal ? { id: transaction.journal.id, balanced: isJournalBalanced(transaction.journal.lines) } : null} />
+          {(amount !== 0 || transaction.journal || !checkpoint) && <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-slate-100 pt-4">
+            {(amount !== 0 || transaction.journal) && <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm text-slate-600">Buchungssatz:</span>
+              <BookButton transactionId={id} size="large"
+                journal={transaction.journal ? { id: transaction.journal.id, balanced: isJournalBalanced(transaction.journal.lines) } : null} />
+            </div>}
+            {!checkpoint && <PartnerAssignment key={transaction.counterpartyId ?? "none"} transactionId={id} partnerId={transaction.counterpartyId} partners={partners} />}
           </div>}
         </section>
 

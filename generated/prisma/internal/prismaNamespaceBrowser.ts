@@ -328,6 +328,7 @@ export const JournalLineScalarFieldEnum = {
   position: 'position',
   isTransactionLine: 'isTransactionLine',
   isClearingLine: 'isClearingLine',
+  partnerId: 'partnerId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

@@ -114,6 +114,7 @@ model Partner {
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
   transactions Transaction[]
+  journalLines JournalLine[]
 
   @@index([ownerId])
 }
@@ -353,9 +354,13 @@ model JournalLine {
   isTransactionLine Boolean        @default(false)
   // System line on the accrual account, written together with the accrual journal.
   isClearingLine    Boolean        @default(false)
+  // Geschäftspartner of the line, e.g. whom a receivable or liability is owed by/to.
+  partnerId         String?
+  partner           Partner?       @relation(fields: [partnerId], references: [id], onDelete: SetNull)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
   @@index([journalId])
   @@index([bookingAccountId])
+  @@index([partnerId])
 }
