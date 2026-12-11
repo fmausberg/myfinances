@@ -39,14 +39,14 @@ export async function deleteCheckpoint(id: string): Promise<ActionResult> {
 // Saving a manual booking may create the partner chosen in it.
 export async function createTransaction(form: FormData): Promise<ActionResult> {
   const result = await mutate((ownerId) => createOwnedTransaction(ownerId, form), TRANSACTION_FAILURE);
-  if (result.success) revalidatePath("/partners");
+  if (result.success) revalidatePath("/partners", "layout");
   return result;
 }
 
 export async function updateTransaction(id: string, form: FormData): Promise<ActionResult> {
   if (typeof id !== "string" || !id) return { error: "Ungültige Buchung." };
   const result = await mutate((ownerId) => updateOwnedTransaction(ownerId, id, form), TRANSACTION_FAILURE);
-  if (result.success) revalidatePath("/partners");
+  if (result.success) revalidatePath("/partners", "layout");
   return result;
 }
 
@@ -58,6 +58,6 @@ export async function deleteTransaction(id: string): Promise<ActionResult> {
 export async function assignTransactionPartner(id: string, partner: unknown): Promise<ActionResult> {
   if (typeof id !== "string" || !id) return { error: "Ungültige Buchung." };
   const result = await mutate((ownerId) => assignOwnedTransactionPartner(ownerId, id, partner), "Der Partner konnte nicht zugeordnet werden. Bitte versuche es erneut.");
-  if (result.success) revalidatePath("/partners");
+  if (result.success) revalidatePath("/partners", "layout");
   return result;
 }

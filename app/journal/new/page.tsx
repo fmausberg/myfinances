@@ -4,16 +4,19 @@ import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { accrualSuggestions, postingAccountOptions, postingAccountSelect } from "@/lib/journal";
 import { projectOptions, projectSelect } from "@/lib/project";
+import { loadProjectParticipants } from "@/lib/project-service";
+import { splitShareSuggestions } from "@/lib/split";
 import { JournalEditor } from "../[id]/journal-editor";
 
 export const metadata: Metadata = { title: "Neuer Buchungssatz | My Finances" };
 
 export default async function NewJournalPage() {
   const { user } = await requireSession();
-  const [accounts, partners, projects] = await Promise.all([
+  const [accounts, partners, projects, participants] = await Promise.all([
     prisma.bookingAccount.findMany({ where: { ownerId: user.id }, select: postingAccountSelect }),
     prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
     prisma.project.findMany({ where: { ownerId: user.id }, select: projectSelect }),
+    loadProjectParticipants(user.id),
   ]);
   const options = postingAccountOptions(accounts);
   return (
@@ -32,6 +35,8 @@ export default async function NewJournalPage() {
             paymentDay={null}
             accrualAccounts={{}}
             accrualSuggestions={accrualSuggestions(accounts, options)}
+            shareSuggestions={splitShareSuggestions(accounts, options)}
+            projectParticipants={participants}
             lines={[]}
             partners={partners}
             projects={projectOptions(projects)}

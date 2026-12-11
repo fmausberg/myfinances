@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import {
-  accrualCase, accrualSuggestions, collectEditorLines, isJournalBalanced, journalDifferenceCents, postingAccountOptions, postingAccountSelect,
+  accrualCase, accrualSuggestions, collectEditorLines, isJournalBalanced, journalDifferenceCents, postingAccountOptions, postingAccountSelect, storedSplitSelect,
   type AccrualCase,
 } from "@/lib/journal";
+import { splitShareSuggestions } from "@/lib/split";
+import { loadProjectParticipants } from "@/lib/project-service";
 import { projectOptions, projectSelect } from "@/lib/project";
 import { suggestJournalLines } from "@/lib/journal-suggestions";
 import { JournalEditor } from "./journal-editor";
@@ -24,8 +26,9 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const lineSelect = {
   id: true, amount: true, description: true, isTransactionLine: true, isClearingLine: true, bookingAccountId: true, partnerId: true,
-  projectId: true, position: true, spreadFrom: true, spreadTo: true,
+  projectId: true, position: true, spreadFrom: true, spreadTo: true, purposeAccountId: true, splitId: true,
   bookingAccount: { select: { name: true } },
+  purposeAccount: { select: { name: true } },
   partner: { select: { name: true } },
   project: { select: { name: true } },
 } as const;
@@ -39,13 +42,14 @@ const transactionSelect = {
 export default async function JournalPage({ params }: PageProps<"/journal/[id]">) {
   const { user } = await requireSession();
   const { id } = await params;
-  const [journal, accounts, partners, projects] = await Promise.all([
+  const [journal, accounts, partners, projects, participants] = await Promise.all([
     prisma.journal.findFirst({
       where: { id, ownerId: user.id },
       select: {
         id: true, number: true, date: true, description: true, updatedAt: true,
         transaction: { select: transactionSelect },
         lines: { orderBy: lineOrder, select: lineSelect },
+        splits: { select: storedSplitSelect },
         accrualOf: { select: { id: true, number: true, date: true, transaction: { select: transactionSelect } } },
         accruals: { orderBy: [{ date: "asc" }, { number: "asc" }], select: { id: true, number: true, date: true, lines: { orderBy: lineOrder, select: lineSelect } } },
       },
@@ -53,6 +57,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
     prisma.bookingAccount.findMany({ where: { ownerId: user.id }, select: postingAccountSelect }),
     prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
     prisma.project.findMany({ where: { ownerId: user.id }, select: projectSelect }),
+    loadProjectParticipants(user.id),
   ]);
   if (!journal) notFound();
 
@@ -78,7 +83,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
     ...journal.lines.filter(isCounter).map((line) => ({ line, day: null as string | null })),
     ...accruals.flatMap((accrual) => accrual.lines.filter(isCounter).map((line) => ({ line, day: isoDay(accrual.date) }))),
   ];
-  const editorLines = collectEditorLines(pieces);
+  const editorLines = collectEditorLines(pieces, journal.splits);
   // Clearing account per accrual case, as last saved.
   const accrualAccounts: Partial<Record<AccrualCase, string>> = {};
   for (const accrual of accruals) {
@@ -87,9 +92,15 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
     if (clearing && paymentDay && net !== 0) accrualAccounts[accrualCase(net > 0, isoDay(accrual.date), paymentDay)] ??= clearing.bookingAccountId;
   }
   // Accounts archived after booking stay visible so the line can be reassigned.
-  const unavailable = [...pieces.map((piece) => piece.line), ...accruals.flatMap((accrual) => accrual.lines.filter((line) => line.isClearingLine))]
-    .filter((line, index, all) => !known.has(line.bookingAccountId) && all.findIndex((other) => other.bookingAccountId === line.bookingAccountId) === index)
-    .map((line) => ({ id: line.bookingAccountId, label: `${line.bookingAccount.name} (nicht mehr bebuchbar)` }));
+  const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
+  const usedIds = [
+    ...pieces.map((piece) => piece.line.bookingAccountId), ...accruals.flatMap((accrual) => accrual.lines.filter((line) => line.isClearingLine).map((line) => line.bookingAccountId)),
+    ...journal.splits.flatMap((split) => [split.bookingAccountId, split.shareAccountId]),
+    ...editorLines.flatMap((line) => (line.purposeAccountId ? [line.purposeAccountId] : [])),
+  ];
+  const unavailable = [...new Set(usedIds)]
+    .filter((accountId) => !known.has(accountId))
+    .map((accountId) => ({ id: accountId, label: `${accountNames.get(accountId) ?? "Unbekanntes Konto"} (nicht mehr bebuchbar)` }));
   const transactionLine = journal.lines.find((line) => line.isTransactionLine);
   // A transaction booked for the first time starts with the counter lines of a similar booking.
   const suggestions = journal.transaction && !journal.transaction.balanceCheckpoint && editorLines.length === 0
@@ -147,6 +158,8 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
               paymentDay={paymentDay}
               accrualAccounts={accrualAccounts}
               accrualSuggestions={accrualSuggestions(accounts, options)}
+              shareSuggestions={splitShareSuggestions(accounts, options)}
+              projectParticipants={participants}
               lines={editorLines}
               suggestions={suggestions}
               partners={partners}
@@ -165,7 +178,7 @@ export default async function JournalPage({ params }: PageProps<"/journal/[id]">
 function LinesTable({ lines, money, currency }: {
   lines: {
     id: string; amount: { isNegative(): boolean; abs(): { toNumber(): number } }; description: string | null; isClearingLine: boolean;
-    bookingAccount: { name: string }; partner: { name: string } | null; project: { name: string } | null;
+    bookingAccount: { name: string }; partner: { name: string } | null; project: { name: string } | null; purposeAccount: { name: string } | null;
   }[];
   money: Intl.NumberFormat;
   currency: string;
@@ -188,7 +201,10 @@ function LinesTable({ lines, money, currency }: {
             <td className="py-2 pr-3">{line.bookingAccount.name}{line.isClearingLine && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs text-slate-600">Abgrenzung</span>}</td>
             <td className="py-2 pr-3">{line.partner?.name}</td>
             <td className="py-2 pr-3">{line.project?.name}</td>
-            <td className="py-2 pr-3 text-slate-600">{line.description}</td>
+            <td className="py-2 pr-3 text-slate-600">
+              {line.description}
+              {line.purposeAccount && <span className="block text-xs text-slate-500">Zweck: {line.purposeAccount.name}</span>}
+            </td>
             <td className="py-2 pr-3 text-right">{line.amount.isNegative() ? "" : money.format(line.amount.abs().toNumber())}</td>
             <td className="py-2 text-right">{line.amount.isNegative() ? money.format(line.amount.abs().toNumber()) : ""}</td>
           </tr>)}

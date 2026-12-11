@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { collectEditorLines, fromCents, isJournalBalanced, postingAccountOptions, postingAccountSelect, toCents, type LineService } from "@/lib/journal";
+import {
+  collectEditorLines, fromCents, isJournalBalanced, postingAccountOptions, postingAccountSelect, storedSplitSelect, toCents, type EditorSplit, type LineService,
+} from "@/lib/journal";
 
 /**
  * Buchungsvorschläge: when a transaction is booked for the first time, its counter
@@ -9,7 +11,12 @@ import { collectEditorLines, fromCents, isJournalBalanced, postingAccountOptions
  * Nothing is written: the editor shows the suggestion and the user saves it.
  */
 
-export type SuggestedLine = { accountId: string; amount: string; description: string | null; partnerId: string | null; projectId: string | null; service: LineService };
+export type SuggestedLine = {
+  accountId: string; amount: string; description: string | null; partnerId: string | null; projectId: string | null; service: LineService;
+  purposeAccountId: string | null;
+  /** Aufteilung of the template line; its shares follow the new amount. */
+  split: EditorSplit | null;
+};
 
 /** How the amounts were derived from the template. */
 export type AmountMode = "same" | "single" | "remainder" | "proportional";
@@ -161,7 +168,7 @@ export function shiftService(service: LineService, from: Date, to: Date): LineSe
 
 const lineSelect = {
   id: true, amount: true, description: true, isTransactionLine: true, isClearingLine: true, bookingAccountId: true, partnerId: true, projectId: true,
-  position: true, spreadFrom: true, spreadTo: true,
+  position: true, spreadFrom: true, spreadTo: true, purposeAccountId: true, splitId: true,
 } as const;
 
 const subjectSelect = {
@@ -174,6 +181,7 @@ const candidateSelect = {
     select: {
       id: true, number: true,
       lines: { select: lineSelect },
+      splits: { select: storedSplitSelect },
       accruals: { select: { date: true, lines: { select: lineSelect } } },
     },
   },
@@ -227,8 +235,8 @@ export async function suggestJournalLines(ownerId: string, transactionId: string
       ...journal.lines.filter(isCounter).map((line) => ({ line, day: null as string | null })),
       ...journal.accruals.flatMap((accrual) => accrual.lines.filter(isCounter).map((line) => ({ line, day: isoDay(accrual.date) }))),
     ];
-    const lines = collectEditorLines(pieces).filter((line) => toCents(line.amount) !== 0);
-    if (!lines.length || lines.some((line) => !postable.has(line.accountId))) continue;
+    const lines = collectEditorLines(pieces, journal.splits).filter((line) => toCents(line.amount) !== 0);
+    if (!lines.length || lines.some((line) => !postable.has(line.accountId) || (line.split && !postable.has(line.split.shareAccountId)))) continue;
     // The partner of the template transaction becomes the partner of the new one.
     const partnerOf = (id: string | null) => (id && id === candidate.counterpartyId ? "@transaction" : id);
     const key = lines.map((line) => `${line.accountId}|${partnerOf(line.partnerId) ?? ""}|${line.projectId ?? ""}`).sort().join(";");

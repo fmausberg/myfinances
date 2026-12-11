@@ -66,7 +66,10 @@ export const ModelName = {
   BalanceCheckpoint: 'BalanceCheckpoint',
   Journal: 'Journal',
   JournalLine: 'JournalLine',
-  Project: 'Project'
+  JournalSplit: 'JournalSplit',
+  JournalSplitShare: 'JournalSplitShare',
+  Project: 'Project',
+  ProjectParticipant: 'ProjectParticipant'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -333,11 +336,47 @@ export const JournalLineScalarFieldEnum = {
   spreadFrom: 'spreadFrom',
   spreadTo: 'spreadTo',
   projectId: 'projectId',
+  purposeAccountId: 'purposeAccountId',
+  splitId: 'splitId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type JournalLineScalarFieldEnum = (typeof JournalLineScalarFieldEnum)[keyof typeof JournalLineScalarFieldEnum]
+
+
+export const JournalSplitScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  journalId: 'journalId',
+  position: 'position',
+  bookingAccountId: 'bookingAccountId',
+  shareAccountId: 'shareAccountId',
+  amount: 'amount',
+  mode: 'mode',
+  seed: 'seed',
+  serviceDate: 'serviceDate',
+  spreadFrom: 'spreadFrom',
+  spreadTo: 'spreadTo',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JournalSplitScalarFieldEnum = (typeof JournalSplitScalarFieldEnum)[keyof typeof JournalSplitScalarFieldEnum]
+
+
+export const JournalSplitShareScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  splitId: 'splitId',
+  partnerId: 'partnerId',
+  position: 'position',
+  value: 'value',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JournalSplitShareScalarFieldEnum = (typeof JournalSplitShareScalarFieldEnum)[keyof typeof JournalSplitShareScalarFieldEnum]
 
 
 export const ProjectScalarFieldEnum = {
@@ -356,6 +395,18 @@ export const ProjectScalarFieldEnum = {
 } as const
 
 export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const ProjectParticipantScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  projectId: 'projectId',
+  partnerId: 'partnerId',
+  position: 'position',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectParticipantScalarFieldEnum = (typeof ProjectParticipantScalarFieldEnum)[keyof typeof ProjectParticipantScalarFieldEnum]
 
 
 export const SortOrder = {

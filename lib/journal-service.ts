@@ -8,6 +8,9 @@ import {
 } from "@/lib/journal";
 import { readPartnerChoice, type PartnerChoice } from "@/lib/partner-choice";
 import { resolvePartnerChoices } from "@/lib/partner-service";
+import {
+  MAX_SPLIT_PARTICIPANTS, computeSplit, parseShareAmount, parseWeight, purposeAccountTypes, splitModes, splitShareAccountTypes, type SplitMode,
+} from "@/lib/split";
 
 /** Validation or access error whose message can be shown to the user as is. */
 export class JournalError extends Error {}
@@ -50,7 +53,14 @@ export type JournalLineInput = {
   projectId?: string | null;
   /** Abweichendes Leistungsdatum: a day ("YYYY-MM-DD") or months ("YYYY-MM") to spread over; null for the payment day. */
   service?: LineService;
+  /** Zweck of a receivable or liability line: an income or expense account; ignored on other accounts. */
+  purposeAccountId?: string | null;
+  /** Aufteilen on the owner and partners; only on income and expense accounts. */
+  split?: JournalSplitInput | null;
 };
+/** One participant: the owner, or a partner; value as typed ("12,50"), unused for EQUAL and the owner in AMOUNT. */
+export type JournalSplitShareInput = { owner: true; value?: string } | { owner?: false; partner: PartnerChoice; value?: string };
+export type JournalSplitInput = { mode: SplitMode; shareAccountId: string; seed: number; shares: JournalSplitShareInput[] };
 /** Clearing account per accrual case that occurs in the journal. */
 export type JournalAccrualAccounts = Partial<Record<AccrualCase, string>>;
 export type JournalInput = {
@@ -94,6 +104,49 @@ function readService(input: unknown, row: number): ReadService {
   return { kind: "spread", from, to };
 }
 
+type ReadSplit = {
+  mode: SplitMode; shareAccountId: string; seed: number;
+  shares: { owner: boolean; partner: PartnerChoice; value: bigint | null }[];
+};
+
+function readSplit(input: unknown, row: number): ReadSplit | null {
+  if (input === null || input === undefined) return null;
+  const raw = (typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const mode = typeof raw.mode === "string" && raw.mode in splitModes ? raw.mode as SplitMode : null;
+  if (!mode) throw new JournalError(`Zeile ${row}: Ungültige Aufteilung.`);
+  const shareAccountId = text(raw.shareAccountId);
+  if (!shareAccountId) throw new JournalError(`Zeile ${row}: Bitte wähle das Konto für die Anteile der Partner.`);
+  const seed = typeof raw.seed === "number" && Number.isInteger(raw.seed) && raw.seed >= 0 && raw.seed < 2 ** 31 ? raw.seed : null;
+  if (seed === null) throw new JournalError(`Zeile ${row}: Ungültige Aufteilung.`);
+  if (!Array.isArray(raw.shares) || !raw.shares.length) throw new JournalError(`Zeile ${row}: Bitte wähle die Personen der Aufteilung.`);
+  if (raw.shares.length > MAX_SPLIT_PARTICIPANTS) throw new JournalError(`Zeile ${row}: Es können höchstens ${MAX_SPLIT_PARTICIPANTS} Personen teilen.`);
+  const shares = raw.shares.map((item: unknown) => {
+    const share = (item ?? {}) as Record<string, unknown>;
+    const owner = share.owner === true;
+    const partner = owner ? null : readPartnerChoice(share.partner);
+    if (!owner && !partner) throw new JournalError(`Zeile ${row}: Bitte wähle für jede Person der Aufteilung einen Partner.`);
+    const typed = text(share.value);
+    let value: bigint | null = null;
+    if (mode === "AMOUNT" && !owner) {
+      value = parseShareAmount(typed);
+      if (value === null) throw new JournalError(`Zeile ${row}: Bitte gib für jeden Partner einen Betrag mit höchstens zwei Nachkommastellen an.`);
+    } else if (mode === "SHARES" || mode === "PERCENT") {
+      value = parseWeight(typed);
+      if (value === null) throw new JournalError(`Zeile ${row}: Bitte gib für jede Person ${mode === "PERCENT" ? "einen Prozentsatz" : "einen Anteil"} an (höchstens vier Nachkommastellen).`);
+    }
+    return { owner, partner: partner ?? null, value };
+  });
+  if (shares.filter((share) => share.owner).length > 1) throw new JournalError(`Zeile ${row}: Du kannst nur einmal an der Aufteilung teilnehmen.`);
+  if (!shares.some((share) => !share.owner)) throw new JournalError(`Zeile ${row}: Bitte wähle mindestens einen Partner für die Aufteilung.`);
+  return { mode, shareAccountId, seed, shares };
+}
+
+/** 125000 with 4 decimals -> "12.5000" */
+const scaled = (value: bigint, decimals: number) => {
+  const digits = String(value).padStart(decimals + 1, "0");
+  return `${digits.slice(0, -decimals)}.${digits.slice(-decimals)}`;
+};
+
 function readAccrualAccounts(input: unknown): JournalAccrualAccounts {
   if (!input || typeof input !== "object") return {};
   const raw = input as Record<string, unknown>;
@@ -109,6 +162,7 @@ export function readJournalInput(input: unknown) {
     return {
       accountId: text(raw.accountId), debit: text(raw.debit), credit: text(raw.credit), description: text(raw.description),
       partner: readPartnerChoice(raw.partner), projectId: text(raw.projectId), service: raw.service,
+      purposeAccountId: text(raw.purposeAccountId), split: raw.split,
     };
   }).filter((line) => line.accountId || line.debit || line.credit || line.description);
   if (rows.length > MAX_LINES) throw new JournalError(`Ein Buchungssatz kann höchstens ${MAX_LINES} Gegenbuchungen enthalten.`);
@@ -120,11 +174,22 @@ export function readJournalInput(input: unknown) {
     const amount = line.debit ? readAmount(line.debit, row) : "-" + readAmount(line.credit, row);
     if (line.partner === undefined) throw new JournalError(`Zeile ${row}: Ungültiger Partner.`);
     const service = readService(line.service, row);
-    if (service?.kind === "spread" && Math.abs(toCents(amount)) < monthCount(service.from, service.to)) {
+    const split = readSplit(line.split, row);
+    let splitCents: number[] | null = null;
+    if (split) {
+      const computed = computeSplit(toCents(amount), split.mode, split.shares.map((share) => ({ owner: share.owner, value: share.value })), split.seed);
+      if ("error" in computed) throw new JournalError(`Zeile ${row}: ${computed.error}`);
+      splitCents = computed.cents;
+    }
+    // With a split only the owner's share is accrued or spread.
+    const ownIndex = split ? split.shares.findIndex((share) => share.owner) : -1;
+    const ownCents = splitCents ? (ownIndex >= 0 ? splitCents[ownIndex] : 0) : toCents(amount);
+    if (service?.kind === "spread" && ownCents !== 0 && Math.abs(ownCents) < monthCount(service.from, service.to)) {
       throw new JournalError(`Zeile ${row}: Der Betrag ist zu klein, um ihn auf ${monthCount(service.from, service.to)} Monate zu verteilen.`);
     }
     return {
       bookingAccountId: line.accountId, amount, description: line.description.slice(0, 200) || null, partner: line.partner, projectId: line.projectId || null, service,
+      purposeAccountId: line.purposeAccountId || null, split, splitCents, ownCents,
     };
   });
   const date = text(value.date) ? parseDate(text(value.date), "YYYY-MM-DD") : null;
@@ -199,6 +264,23 @@ async function saveJournalLines(ownerId: string, id: string | null, input: unkno
         throw new JournalError(`Zeile ${index + 1}: Das Konto ist nicht bebuchbar. Wähle ein aktives Konto ohne Unterkonten, das nicht zu einem Bucket gehört.`);
       }
     });
+    // Zweck: kept on receivable and liability lines only; any income or expense account of the owner (also archived ones).
+    const typeById = new Map(accounts.map((account) => [account.id, account.type]));
+    const purposes = inputLines.map((line, index) => {
+      if (!line.purposeAccountId || line.split || !splitShareAccountTypes.includes(allowed.get(line.bookingAccountId)!.type)) return null;
+      if (!purposeAccountTypes.includes(typeById.get(line.purposeAccountId)!)) throw new JournalError(`Zeile ${index + 1}: Als Zweck ist nur ein Aufwands- oder Ertragskonto möglich.`);
+      return line.purposeAccountId;
+    });
+    inputLines.forEach((line, index) => {
+      if (!line.split) return;
+      if (!purposeAccountTypes.includes(allowed.get(line.bookingAccountId)!.type)) {
+        throw new JournalError(`Zeile ${index + 1}: Aufteilen ist nur auf Aufwands- und Ertragskonten möglich.`);
+      }
+      const share = allowed.get(line.split.shareAccountId);
+      if (!share || !splitShareAccountTypes.includes(share.type)) {
+        throw new JournalError(`Zeile ${index + 1}: Bitte wähle für die Anteile der Partner ein bebuchbares Forderungs- oder Verbindlichkeitskonto.`);
+      }
+    });
     const projectIds = [...new Set(inputLines.flatMap((line) => (line.projectId ? [line.projectId] : [])))];
     const ownedProjects = new Set(projectIds.length
       ? (await tx.project.findMany({ where: { ownerId, id: { in: projectIds } }, select: { id: true } })).map((project) => project.id)
@@ -206,9 +288,27 @@ async function saveJournalLines(ownerId: string, id: string | null, input: unkno
     inputLines.forEach((line, index) => {
       if (line.projectId && !ownedProjects.has(line.projectId)) throw new JournalError(`Zeile ${index + 1}: Das Projekt wurde nicht gefunden. Bitte wähle es erneut aus.`);
     });
-    const partnerIds = await resolvePartnerChoices(tx, ownerId, inputLines.map((line) => line.partner));
+    // Partners of the lines and of all split shares in one go, so a new partner is created once.
+    const shareChoices = inputLines.flatMap((line) => line.split?.shares.map((share) => share.partner) ?? []);
+    const resolved = await resolvePartnerChoices(tx, ownerId, [...inputLines.map((line) => line.partner), ...shareChoices]);
+    const partnerIds = resolved.slice(0, inputLines.length);
     inputLines.forEach((line, index) => {
       if (line.partner && !partnerIds[index]) throw new JournalError(`Zeile ${index + 1}: Der Partner wurde nicht gefunden. Bitte wähle ihn erneut aus.`);
+    });
+    let shareOffset = inputLines.length;
+    const sharePartnerIds = inputLines.map((line, index) => {
+      if (!line.split) return [];
+      // Every share has a slot in resolved (null for the owner).
+      const ids = line.split.shares.map((share) => {
+        const id = resolved[shareOffset++];
+        return share.owner ? null : id;
+      });
+      line.split.shares.forEach((share, position) => {
+        if (!share.owner && !ids[position]) throw new JournalError(`Zeile ${index + 1}: Ein Partner der Aufteilung wurde nicht gefunden. Bitte wähle ihn erneut aus.`);
+      });
+      const partners = ids.filter(Boolean);
+      if (new Set(partners).size !== partners.length) throw new JournalError(`Zeile ${index + 1}: Jeder Partner darf nur einmal an der Aufteilung teilnehmen.`);
+      return ids;
     });
     const journalId = journal.id ?? (await tx.journal.create({ data: { ownerId, date: read.date!, description }, select: { id: true } })).id;
     const occurredAt = transaction
@@ -217,18 +317,29 @@ async function saveJournalLines(ownerId: string, id: string | null, input: unkno
     const paymentDay = occurredAt ? isoDay(occurredAt) : null;
 
     // Each line becomes one or more pieces; day null means the payment day (or no transaction).
+    // A split line becomes the owner's share (with the line's Leistungsdatum) and one piece per partner share on the payment day.
     const pieces = inputLines.flatMap((line, index) => {
       const base = {
         bookingAccountId: line.bookingAccountId, description: line.description, partnerId: partnerIds[index], projectId: line.projectId, position: index + 1,
-        spreadFrom: null as Date | null, spreadTo: null as Date | null,
+        spreadFrom: null as Date | null, spreadTo: null as Date | null, purposeAccountId: purposes[index], splitRow: line.split ? index : null,
       };
       const onDay = (day: string | null) => (day === paymentDay ? null : day);
       const service = line.service;
-      if (!service) return [{ ...base, amount: line.amount, day: null }];
-      if (service.kind === "day") return [{ ...base, amount: line.amount, day: onDay(service.day) }];
-      return spreadMonthly(toCents(line.amount), service.from, service.to).map((share) => ({
-        ...base, amount: fromCents(share.cents), day: onDay(share.day), spreadFrom: monthStart(service.from), spreadTo: monthStart(service.to),
-      }));
+      const own = line.split ? (line.ownCents === 0 ? [] : [fromCents(line.ownCents)]) : [line.amount];
+      const ownPieces = own.flatMap((amount) => {
+        if (!service) return [{ ...base, amount, day: null as string | null }];
+        if (service.kind === "day") return [{ ...base, amount, day: onDay(service.day) }];
+        return spreadMonthly(toCents(amount), service.from, service.to).map((share) => ({
+          ...base, amount: fromCents(share.cents), day: onDay(share.day), spreadFrom: monthStart(service.from), spreadTo: monthStart(service.to),
+        }));
+      });
+      const split = line.split;
+      if (!split) return ownPieces;
+      const partnerPieces = split.shares.flatMap((share, position) => (share.owner || line.splitCents![position] === 0 ? [] : [{
+        ...base, bookingAccountId: split.shareAccountId, partnerId: sharePartnerIds[index][position], purposeAccountId: line.bookingAccountId,
+        amount: fromCents(line.splitCents![position]), day: null,
+      }]));
+      return [...ownPieces, ...partnerPieces];
     });
     const days = new Map<string, typeof pieces>();
     for (const piece of pieces) if (piece.day) days.set(piece.day, [...(days.get(piece.day) ?? []), piece]);
@@ -257,11 +368,37 @@ async function saveJournalLines(ownerId: string, id: string | null, input: unkno
       return { day, pieces: dayPieces, clearings, accountId };
     });
 
+    await tx.journalLine.deleteMany({ where: { journalId, isTransactionLine: false } });
+    // Splits are written anew on every save; lines of reused accrual journals lose their link here and are replaced below.
+    await tx.journalSplit.deleteMany({ where: { journalId } });
+    const splitIds = new Map<number, string>();
+    for (const [index, input] of inputLines.entries()) {
+      const split = input.split;
+      if (!split) continue;
+      const service = input.service;
+      const created = await tx.journalSplit.create({
+        data: {
+          journalId, position: index + 1, bookingAccountId: input.bookingAccountId, shareAccountId: split.shareAccountId, amount: input.amount,
+          mode: split.mode, seed: split.seed,
+          serviceDate: service?.kind === "day" ? utcDay(service.day) : null,
+          spreadFrom: service?.kind === "spread" ? monthStart(service.from) : null,
+          spreadTo: service?.kind === "spread" ? monthStart(service.to) : null,
+          shares: {
+            create: split.shares.map((share, position) => ({
+              partnerId: sharePartnerIds[index][position], position,
+              value: share.value === null ? null : scaled(share.value, split.mode === "AMOUNT" ? 2 : 4),
+            })),
+          },
+        },
+        select: { id: true },
+      });
+      splitIds.set(index, created.id);
+    }
     const line = (piece: (typeof pieces)[number], journalId: string) => ({
       journalId, bookingAccountId: piece.bookingAccountId, amount: piece.amount, description: piece.description, partnerId: piece.partnerId,
       projectId: piece.projectId, position: piece.position, spreadFrom: piece.spreadFrom, spreadTo: piece.spreadTo,
+      purposeAccountId: piece.purposeAccountId, splitId: piece.splitRow === null ? null : splitIds.get(piece.splitRow) ?? null,
     });
-    await tx.journalLine.deleteMany({ where: { journalId, isTransactionLine: false } });
     let position = inputLines.length;
     await tx.journalLine.createMany({
       data: [

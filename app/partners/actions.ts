@@ -55,7 +55,7 @@ export async function savePartner(id: string | null, formData: FormData): Promis
   } catch {
     return { error: "Der Partner konnte nicht gespeichert werden. Bitte versuche es erneut." };
   }
-  revalidatePath("/partners");
+  revalidatePath("/partners", "layout");
   return { success: true } as const;
 }
 
@@ -63,11 +63,13 @@ export async function deletePartner(id: string): Promise<ActionResult> {
   const { user } = await requireSession();
   if (typeof id !== "string" || !id) return { error: "Ungültiger Partner." };
   try {
+    const shares = await prisma.journalSplitShare.count({ where: { partnerId: id, partner: { ownerId: user.id } } });
+    if (shares) return { error: "Der Partner ist an Aufteilungen in Buchungssätzen beteiligt. Entferne ihn dort zuerst." };
     const result = await prisma.partner.deleteMany({ where: { id, ownerId: user.id } });
     if (!result.count) return { error: "Partner nicht gefunden oder kein Zugriff." };
   } catch {
     return { error: "Der Partner konnte nicht gelöscht werden. Bitte versuche es erneut." };
   }
-  revalidatePath("/partners");
+  revalidatePath("/partners", "layout");
   return { success: true } as const;
 }

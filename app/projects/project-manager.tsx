@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { isProjectDescendant } from "@/lib/project";
+import type { PartnerChoice, PartnerOption } from "@/lib/partner-choice";
+import { PartnerCombobox } from "@/components/partner-combobox";
 import { deleteProject, saveProject } from "./actions";
 
 export type ProjectRow = {
   id: string; number: number; name: string; description: string | null; parentId: string | null; status: "ACTIVE" | "CLOSED";
   startDate: string | null; endDate: string | null;
+  /** Teilnehmer, preselected when a line of the project is split. */
+  participants: { id: string; name: string }[];
   /** Tree position and the path of names, e.g. "Immobilien › Wohnung". */
   depth: number; path: string;
   hasChildren: boolean; hasBookings: boolean;
@@ -31,8 +35,11 @@ function reportQuery(project: ProjectRow) {
   return new URLSearchParams({ from, to, project: project.id }).toString();
 }
 
-function ProjectForm({ project, parentId, projects, onSaved, onCancel }: {
+let participantKey = 0;
+
+function ProjectForm({ project, parentId, projects, partners, onSaved, onCancel }: {
   project: ProjectRow | null;
+  partners: PartnerOption[];
   /** Preset parent for a new sub-project. */
   parentId: string | null;
   projects: ProjectRow[];
@@ -44,11 +51,16 @@ function ProjectForm({ project, parentId, projects, onSaved, onCancel }: {
   const [error, setError] = useState("");
   // A project cannot move below itself or one of its sub-projects.
   const parents = project ? projects.filter((other) => !isProjectDescendant(other.id, project.id, projects)) : projects;
+  const [participants, setParticipants] = useState<{ key: number; partner: PartnerChoice }[]>(
+    () => (project?.participants ?? []).map((partner) => ({ key: participantKey++, partner: { id: partner.id } })),
+  );
+  const pendingPartners = participants.flatMap((item) => (item.partner && !("id" in item.partner) ? [item.partner] : []));
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
     const data = new FormData(event.currentTarget);
+    data.set("participants", JSON.stringify(participants.flatMap((item) => (item.partner ? [item.partner] : []))));
     setError("");
     startTransition(async () => {
       try {
@@ -99,6 +111,22 @@ function ProjectForm({ project, parentId, projects, onSaved, onCancel }: {
             <label htmlFor={prefix + "-description"} className="text-sm font-medium">Beschreibung</label>
             <textarea id={prefix + "-description"} name="description" rows={3} maxLength={2000} defaultValue={project?.description ?? ""} className={inputClass} />
           </div>
+          <div>
+            <p id={prefix + "-participants"} className="text-sm font-medium">Teilnehmer</p>
+            <p className="mt-1 text-xs text-slate-500">Z. B. die Freunde im Urlaub: Sie sind vorausgewählt, wenn du eine Zeile dieses Projekts aufteilst.</p>
+            <ul aria-labelledby={prefix + "-participants"} className="mt-2 space-y-2">
+              {participants.map((item, index) => <li key={item.key} className="flex items-center gap-2">
+                <div className="flex-1">
+                  <PartnerCombobox label={`Teilnehmer ${index + 1}`} partners={partners} pending={pendingPartners} value={item.partner}
+                    onChange={(partner) => setParticipants((current) => current.map((other) => (other.key === item.key ? { ...other, partner } : other)))} />
+                </div>
+                <button type="button" aria-label={`Teilnehmer ${index + 1} entfernen`} onClick={() => setParticipants((current) => current.filter((other) => other.key !== item.key))}
+                  className="rounded-lg px-2 py-2 text-slate-400 hover:bg-red-50 hover:text-red-700">✕</button>
+              </li>)}
+            </ul>
+            <button type="button" onClick={() => setParticipants((current) => [...current, { key: participantKey++, partner: null }])}
+              className="mt-2 rounded-lg px-2 py-1.5 text-sm text-emerald-700 hover:bg-emerald-50">+ Teilnehmer</button>
+          </div>
           <div className="flex flex-wrap gap-3">
             <button type="submit" className={buttonClass}>{pending ? "Wird gespeichert…" : "Speichern"}</button>
             <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm hover:bg-slate-50">Abbrechen</button>
@@ -144,6 +172,13 @@ function ProjectTableRow({ project, onEdit, onAddChild, onDeleted }: {
           Nr. {project.number}{period && <> · {period}</>}{project.status === "CLOSED" && <> · abgeschlossen</>}
         </span>
         {project.description && <span className="mt-1 block max-w-72 truncate text-xs text-slate-500" title={project.description}>{project.description}</span>}
+        {project.participants.length > 0 && <span className="mt-1 block max-w-72 text-xs text-slate-500">
+          Teilnehmer:{" "}
+          {project.participants.map((partner, index) => <span key={partner.id}>
+            {index > 0 && ", "}
+            <Link href={`/partners/${partner.id}?project=${project.id}`} className="text-emerald-700 hover:underline" title={`Abrechnung mit ${partner.name} für ${project.name}`}>{partner.name}</Link>
+          </span>)}
+        </span>}
       </th>
       <td className="px-4 py-3 text-right tabular-nums">{amount(project.income)}</td>
       <td className="px-4 py-3 text-right tabular-nums">{amount(project.expenses)}</td>
@@ -166,7 +201,7 @@ function ProjectTableRow({ project, onEdit, onAddChild, onDeleted }: {
   );
 }
 
-export function ProjectManager({ projects }: { projects: ProjectRow[] }) {
+export function ProjectManager({ projects, partners }: { projects: ProjectRow[]; partners: PartnerOption[] }) {
   const [editor, setEditor] = useState<{ project: ProjectRow | null; parentId: string | null } | null>(null);
   const [notice, setNotice] = useState("");
   const open = (project: ProjectRow | null, parentId: string | null = null) => {
@@ -187,7 +222,7 @@ export function ProjectManager({ projects }: { projects: ProjectRow[] }) {
         <button onClick={() => open(null)} disabled={editor !== null} className={buttonClass}>Projekt anlegen</button>
       </div>
       {notice && <p role="status" className="mt-5 text-sm text-emerald-700">{notice}</p>}
-      {editor !== null && <ProjectForm key={editor.project?.id ?? `new-${editor.parentId ?? ""}`} project={editor.project} parentId={editor.parentId} projects={projects}
+      {editor !== null && <ProjectForm key={editor.project?.id ?? `new-${editor.parentId ?? ""}`} project={editor.project} parentId={editor.parentId} projects={projects} partners={partners}
         onCancel={() => setEditor(null)} onSaved={() => { setEditor(null); setNotice("Projekt gespeichert."); }} />}
       <div className="mt-8 space-y-4">
         <p className="text-sm text-slate-500">{projects.length} {projects.length === 1 ? "Projekt" : "Projekte"}</p>

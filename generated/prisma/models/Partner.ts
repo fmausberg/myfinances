@@ -260,6 +260,8 @@ export type PartnerWhereInput = {
   userLink?: Prisma.XOR<Prisma.PartnerUserLinkNullableScalarRelationFilter, Prisma.PartnerUserLinkWhereInput> | null
   transactions?: Prisma.TransactionListRelationFilter
   journalLines?: Prisma.JournalLineListRelationFilter
+  splitShares?: Prisma.JournalSplitShareListRelationFilter
+  projects?: Prisma.ProjectParticipantListRelationFilter
 }
 
 export type PartnerOrderByWithRelationInput = {
@@ -277,6 +279,8 @@ export type PartnerOrderByWithRelationInput = {
   userLink?: Prisma.PartnerUserLinkOrderByWithRelationInput
   transactions?: Prisma.TransactionOrderByRelationAggregateInput
   journalLines?: Prisma.JournalLineOrderByRelationAggregateInput
+  splitShares?: Prisma.JournalSplitShareOrderByRelationAggregateInput
+  projects?: Prisma.ProjectParticipantOrderByRelationAggregateInput
 }
 
 export type PartnerWhereUniqueInput = Prisma.AtLeast<{
@@ -297,6 +301,8 @@ export type PartnerWhereUniqueInput = Prisma.AtLeast<{
   userLink?: Prisma.XOR<Prisma.PartnerUserLinkNullableScalarRelationFilter, Prisma.PartnerUserLinkWhereInput> | null
   transactions?: Prisma.TransactionListRelationFilter
   journalLines?: Prisma.JournalLineListRelationFilter
+  splitShares?: Prisma.JournalSplitShareListRelationFilter
+  projects?: Prisma.ProjectParticipantListRelationFilter
 }, "id" | "number">
 
 export type PartnerOrderByWithAggregationInput = {
@@ -347,6 +353,8 @@ export type PartnerCreateInput = {
   userLink?: Prisma.PartnerUserLinkCreateNestedOneWithoutPartnerInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCounterpartyInput
   journalLines?: Prisma.JournalLineCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerUncheckedCreateInput = {
@@ -363,6 +371,8 @@ export type PartnerUncheckedCreateInput = {
   userLink?: Prisma.PartnerUserLinkUncheckedCreateNestedOneWithoutPartnerInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCounterpartyInput
   journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareUncheckedCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerUpdateInput = {
@@ -378,6 +388,8 @@ export type PartnerUpdateInput = {
   userLink?: Prisma.PartnerUserLinkUpdateOneWithoutPartnerNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCounterpartyNestedInput
   journalLines?: Prisma.JournalLineUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerUncheckedUpdateInput = {
@@ -394,6 +406,8 @@ export type PartnerUncheckedUpdateInput = {
   userLink?: Prisma.PartnerUserLinkUncheckedUpdateOneWithoutPartnerNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCounterpartyNestedInput
   journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUncheckedUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerCreateManyInput = {
@@ -592,6 +606,36 @@ export type PartnerUpdateOneWithoutJournalLinesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PartnerUpdateToOneWithWhereWithoutJournalLinesInput, Prisma.PartnerUpdateWithoutJournalLinesInput>, Prisma.PartnerUncheckedUpdateWithoutJournalLinesInput>
 }
 
+export type PartnerCreateNestedOneWithoutSplitSharesInput = {
+  create?: Prisma.XOR<Prisma.PartnerCreateWithoutSplitSharesInput, Prisma.PartnerUncheckedCreateWithoutSplitSharesInput>
+  connectOrCreate?: Prisma.PartnerCreateOrConnectWithoutSplitSharesInput
+  connect?: Prisma.PartnerWhereUniqueInput
+}
+
+export type PartnerUpdateOneWithoutSplitSharesNestedInput = {
+  create?: Prisma.XOR<Prisma.PartnerCreateWithoutSplitSharesInput, Prisma.PartnerUncheckedCreateWithoutSplitSharesInput>
+  connectOrCreate?: Prisma.PartnerCreateOrConnectWithoutSplitSharesInput
+  upsert?: Prisma.PartnerUpsertWithoutSplitSharesInput
+  disconnect?: Prisma.PartnerWhereInput | boolean
+  delete?: Prisma.PartnerWhereInput | boolean
+  connect?: Prisma.PartnerWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PartnerUpdateToOneWithWhereWithoutSplitSharesInput, Prisma.PartnerUpdateWithoutSplitSharesInput>, Prisma.PartnerUncheckedUpdateWithoutSplitSharesInput>
+}
+
+export type PartnerCreateNestedOneWithoutProjectsInput = {
+  create?: Prisma.XOR<Prisma.PartnerCreateWithoutProjectsInput, Prisma.PartnerUncheckedCreateWithoutProjectsInput>
+  connectOrCreate?: Prisma.PartnerCreateOrConnectWithoutProjectsInput
+  connect?: Prisma.PartnerWhereUniqueInput
+}
+
+export type PartnerUpdateOneRequiredWithoutProjectsNestedInput = {
+  create?: Prisma.XOR<Prisma.PartnerCreateWithoutProjectsInput, Prisma.PartnerUncheckedCreateWithoutProjectsInput>
+  connectOrCreate?: Prisma.PartnerCreateOrConnectWithoutProjectsInput
+  upsert?: Prisma.PartnerUpsertWithoutProjectsInput
+  connect?: Prisma.PartnerWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PartnerUpdateToOneWithWhereWithoutProjectsInput, Prisma.PartnerUpdateWithoutProjectsInput>, Prisma.PartnerUncheckedUpdateWithoutProjectsInput>
+}
+
 export type PartnerCreateWithoutOwnerInput = {
   id?: string
   number?: number
@@ -605,6 +649,8 @@ export type PartnerCreateWithoutOwnerInput = {
   userLink?: Prisma.PartnerUserLinkCreateNestedOneWithoutPartnerInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCounterpartyInput
   journalLines?: Prisma.JournalLineCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerUncheckedCreateWithoutOwnerInput = {
@@ -620,6 +666,8 @@ export type PartnerUncheckedCreateWithoutOwnerInput = {
   userLink?: Prisma.PartnerUserLinkUncheckedCreateNestedOneWithoutPartnerInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCounterpartyInput
   journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareUncheckedCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerCreateOrConnectWithoutOwnerInput = {
@@ -677,6 +725,8 @@ export type PartnerCreateWithoutUserLinkInput = {
   owner: Prisma.UserCreateNestedOneWithoutOwnedPartnersInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCounterpartyInput
   journalLines?: Prisma.JournalLineCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerUncheckedCreateWithoutUserLinkInput = {
@@ -692,6 +742,8 @@ export type PartnerUncheckedCreateWithoutUserLinkInput = {
   updatedAt?: Date | string
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCounterpartyInput
   journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareUncheckedCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerCreateOrConnectWithoutUserLinkInput = {
@@ -722,6 +774,8 @@ export type PartnerUpdateWithoutUserLinkInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedPartnersNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCounterpartyNestedInput
   journalLines?: Prisma.JournalLineUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerUncheckedUpdateWithoutUserLinkInput = {
@@ -737,6 +791,8 @@ export type PartnerUncheckedUpdateWithoutUserLinkInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCounterpartyNestedInput
   journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUncheckedUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerCreateWithoutTransactionsInput = {
@@ -752,6 +808,8 @@ export type PartnerCreateWithoutTransactionsInput = {
   owner: Prisma.UserCreateNestedOneWithoutOwnedPartnersInput
   userLink?: Prisma.PartnerUserLinkCreateNestedOneWithoutPartnerInput
   journalLines?: Prisma.JournalLineCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerUncheckedCreateWithoutTransactionsInput = {
@@ -767,6 +825,8 @@ export type PartnerUncheckedCreateWithoutTransactionsInput = {
   updatedAt?: Date | string
   userLink?: Prisma.PartnerUserLinkUncheckedCreateNestedOneWithoutPartnerInput
   journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareUncheckedCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerCreateOrConnectWithoutTransactionsInput = {
@@ -797,6 +857,8 @@ export type PartnerUpdateWithoutTransactionsInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedPartnersNestedInput
   userLink?: Prisma.PartnerUserLinkUpdateOneWithoutPartnerNestedInput
   journalLines?: Prisma.JournalLineUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerUncheckedUpdateWithoutTransactionsInput = {
@@ -812,6 +874,8 @@ export type PartnerUncheckedUpdateWithoutTransactionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userLink?: Prisma.PartnerUserLinkUncheckedUpdateOneWithoutPartnerNestedInput
   journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUncheckedUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerCreateWithoutJournalLinesInput = {
@@ -827,6 +891,8 @@ export type PartnerCreateWithoutJournalLinesInput = {
   owner: Prisma.UserCreateNestedOneWithoutOwnedPartnersInput
   userLink?: Prisma.PartnerUserLinkCreateNestedOneWithoutPartnerInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCounterpartyInput
+  splitShares?: Prisma.JournalSplitShareCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerUncheckedCreateWithoutJournalLinesInput = {
@@ -842,6 +908,8 @@ export type PartnerUncheckedCreateWithoutJournalLinesInput = {
   updatedAt?: Date | string
   userLink?: Prisma.PartnerUserLinkUncheckedCreateNestedOneWithoutPartnerInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCounterpartyInput
+  splitShares?: Prisma.JournalSplitShareUncheckedCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutPartnerInput
 }
 
 export type PartnerCreateOrConnectWithoutJournalLinesInput = {
@@ -872,6 +940,8 @@ export type PartnerUpdateWithoutJournalLinesInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedPartnersNestedInput
   userLink?: Prisma.PartnerUserLinkUpdateOneWithoutPartnerNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCounterpartyNestedInput
+  splitShares?: Prisma.JournalSplitShareUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerUncheckedUpdateWithoutJournalLinesInput = {
@@ -887,6 +957,174 @@ export type PartnerUncheckedUpdateWithoutJournalLinesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userLink?: Prisma.PartnerUserLinkUncheckedUpdateOneWithoutPartnerNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCounterpartyNestedInput
+  splitShares?: Prisma.JournalSplitShareUncheckedUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutPartnerNestedInput
+}
+
+export type PartnerCreateWithoutSplitSharesInput = {
+  id?: string
+  number?: number
+  type: $Enums.PartnerType
+  name: string
+  email?: string | null
+  notes?: string | null
+  contactLink?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutOwnedPartnersInput
+  userLink?: Prisma.PartnerUserLinkCreateNestedOneWithoutPartnerInput
+  transactions?: Prisma.TransactionCreateNestedManyWithoutCounterpartyInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantCreateNestedManyWithoutPartnerInput
+}
+
+export type PartnerUncheckedCreateWithoutSplitSharesInput = {
+  id?: string
+  number?: number
+  type: $Enums.PartnerType
+  name: string
+  email?: string | null
+  notes?: string | null
+  contactLink?: string | null
+  ownerId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  userLink?: Prisma.PartnerUserLinkUncheckedCreateNestedOneWithoutPartnerInput
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCounterpartyInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutPartnerInput
+  projects?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutPartnerInput
+}
+
+export type PartnerCreateOrConnectWithoutSplitSharesInput = {
+  where: Prisma.PartnerWhereUniqueInput
+  create: Prisma.XOR<Prisma.PartnerCreateWithoutSplitSharesInput, Prisma.PartnerUncheckedCreateWithoutSplitSharesInput>
+}
+
+export type PartnerUpsertWithoutSplitSharesInput = {
+  update: Prisma.XOR<Prisma.PartnerUpdateWithoutSplitSharesInput, Prisma.PartnerUncheckedUpdateWithoutSplitSharesInput>
+  create: Prisma.XOR<Prisma.PartnerCreateWithoutSplitSharesInput, Prisma.PartnerUncheckedCreateWithoutSplitSharesInput>
+  where?: Prisma.PartnerWhereInput
+}
+
+export type PartnerUpdateToOneWithWhereWithoutSplitSharesInput = {
+  where?: Prisma.PartnerWhereInput
+  data: Prisma.XOR<Prisma.PartnerUpdateWithoutSplitSharesInput, Prisma.PartnerUncheckedUpdateWithoutSplitSharesInput>
+}
+
+export type PartnerUpdateWithoutSplitSharesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPartnerTypeFieldUpdateOperationsInput | $Enums.PartnerType
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contactLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutOwnedPartnersNestedInput
+  userLink?: Prisma.PartnerUserLinkUpdateOneWithoutPartnerNestedInput
+  transactions?: Prisma.TransactionUpdateManyWithoutCounterpartyNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUpdateManyWithoutPartnerNestedInput
+}
+
+export type PartnerUncheckedUpdateWithoutSplitSharesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumPartnerTypeFieldUpdateOperationsInput | $Enums.PartnerType
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contactLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  userLink?: Prisma.PartnerUserLinkUncheckedUpdateOneWithoutPartnerNestedInput
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCounterpartyNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutPartnerNestedInput
+}
+
+export type PartnerCreateWithoutProjectsInput = {
+  id?: string
+  number?: number
+  type: $Enums.PartnerType
+  name: string
+  email?: string | null
+  notes?: string | null
+  contactLink?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutOwnedPartnersInput
+  userLink?: Prisma.PartnerUserLinkCreateNestedOneWithoutPartnerInput
+  transactions?: Prisma.TransactionCreateNestedManyWithoutCounterpartyInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareCreateNestedManyWithoutPartnerInput
+}
+
+export type PartnerUncheckedCreateWithoutProjectsInput = {
+  id?: string
+  number?: number
+  type: $Enums.PartnerType
+  name: string
+  email?: string | null
+  notes?: string | null
+  contactLink?: string | null
+  ownerId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  userLink?: Prisma.PartnerUserLinkUncheckedCreateNestedOneWithoutPartnerInput
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCounterpartyInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutPartnerInput
+  splitShares?: Prisma.JournalSplitShareUncheckedCreateNestedManyWithoutPartnerInput
+}
+
+export type PartnerCreateOrConnectWithoutProjectsInput = {
+  where: Prisma.PartnerWhereUniqueInput
+  create: Prisma.XOR<Prisma.PartnerCreateWithoutProjectsInput, Prisma.PartnerUncheckedCreateWithoutProjectsInput>
+}
+
+export type PartnerUpsertWithoutProjectsInput = {
+  update: Prisma.XOR<Prisma.PartnerUpdateWithoutProjectsInput, Prisma.PartnerUncheckedUpdateWithoutProjectsInput>
+  create: Prisma.XOR<Prisma.PartnerCreateWithoutProjectsInput, Prisma.PartnerUncheckedCreateWithoutProjectsInput>
+  where?: Prisma.PartnerWhereInput
+}
+
+export type PartnerUpdateToOneWithWhereWithoutProjectsInput = {
+  where?: Prisma.PartnerWhereInput
+  data: Prisma.XOR<Prisma.PartnerUpdateWithoutProjectsInput, Prisma.PartnerUncheckedUpdateWithoutProjectsInput>
+}
+
+export type PartnerUpdateWithoutProjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPartnerTypeFieldUpdateOperationsInput | $Enums.PartnerType
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contactLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutOwnedPartnersNestedInput
+  userLink?: Prisma.PartnerUserLinkUpdateOneWithoutPartnerNestedInput
+  transactions?: Prisma.TransactionUpdateManyWithoutCounterpartyNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUpdateManyWithoutPartnerNestedInput
+}
+
+export type PartnerUncheckedUpdateWithoutProjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  type?: Prisma.EnumPartnerTypeFieldUpdateOperationsInput | $Enums.PartnerType
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contactLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  userLink?: Prisma.PartnerUserLinkUncheckedUpdateOneWithoutPartnerNestedInput
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCounterpartyNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUncheckedUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerCreateManyOwnerInput = {
@@ -913,6 +1151,8 @@ export type PartnerUpdateWithoutOwnerInput = {
   userLink?: Prisma.PartnerUserLinkUpdateOneWithoutPartnerNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCounterpartyNestedInput
   journalLines?: Prisma.JournalLineUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerUncheckedUpdateWithoutOwnerInput = {
@@ -928,6 +1168,8 @@ export type PartnerUncheckedUpdateWithoutOwnerInput = {
   userLink?: Prisma.PartnerUserLinkUncheckedUpdateOneWithoutPartnerNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCounterpartyNestedInput
   journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutPartnerNestedInput
+  splitShares?: Prisma.JournalSplitShareUncheckedUpdateManyWithoutPartnerNestedInput
+  projects?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutPartnerNestedInput
 }
 
 export type PartnerUncheckedUpdateManyWithoutOwnerInput = {
@@ -950,11 +1192,15 @@ export type PartnerUncheckedUpdateManyWithoutOwnerInput = {
 export type PartnerCountOutputType = {
   transactions: number
   journalLines: number
+  splitShares: number
+  projects: number
 }
 
 export type PartnerCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   transactions?: boolean | PartnerCountOutputTypeCountTransactionsArgs
   journalLines?: boolean | PartnerCountOutputTypeCountJournalLinesArgs
+  splitShares?: boolean | PartnerCountOutputTypeCountSplitSharesArgs
+  projects?: boolean | PartnerCountOutputTypeCountProjectsArgs
 }
 
 /**
@@ -981,6 +1227,20 @@ export type PartnerCountOutputTypeCountJournalLinesArgs<ExtArgs extends runtime.
   where?: Prisma.JournalLineWhereInput
 }
 
+/**
+ * PartnerCountOutputType without action
+ */
+export type PartnerCountOutputTypeCountSplitSharesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.JournalSplitShareWhereInput
+}
+
+/**
+ * PartnerCountOutputType without action
+ */
+export type PartnerCountOutputTypeCountProjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectParticipantWhereInput
+}
+
 
 export type PartnerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -997,6 +1257,8 @@ export type PartnerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   userLink?: boolean | Prisma.Partner$userLinkArgs<ExtArgs>
   transactions?: boolean | Prisma.Partner$transactionsArgs<ExtArgs>
   journalLines?: boolean | Prisma.Partner$journalLinesArgs<ExtArgs>
+  splitShares?: boolean | Prisma.Partner$splitSharesArgs<ExtArgs>
+  projects?: boolean | Prisma.Partner$projectsArgs<ExtArgs>
   _count?: boolean | Prisma.PartnerCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["partner"]>
 
@@ -1047,6 +1309,8 @@ export type PartnerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   userLink?: boolean | Prisma.Partner$userLinkArgs<ExtArgs>
   transactions?: boolean | Prisma.Partner$transactionsArgs<ExtArgs>
   journalLines?: boolean | Prisma.Partner$journalLinesArgs<ExtArgs>
+  splitShares?: boolean | Prisma.Partner$splitSharesArgs<ExtArgs>
+  projects?: boolean | Prisma.Partner$projectsArgs<ExtArgs>
   _count?: boolean | Prisma.PartnerCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PartnerIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1063,6 +1327,8 @@ export type $PartnerPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     userLink: Prisma.$PartnerUserLinkPayload<ExtArgs> | null
     transactions: Prisma.$TransactionPayload<ExtArgs>[]
     journalLines: Prisma.$JournalLinePayload<ExtArgs>[]
+    splitShares: Prisma.$JournalSplitSharePayload<ExtArgs>[]
+    projects: Prisma.$ProjectParticipantPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1473,6 +1739,8 @@ export interface Prisma__PartnerClient<T, Null = never, ExtArgs extends runtime.
   userLink<T extends Prisma.Partner$userLinkArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Partner$userLinkArgs<ExtArgs>>): Prisma.Prisma__PartnerUserLinkClient<runtime.Types.Result.GetResult<Prisma.$PartnerUserLinkPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   transactions<T extends Prisma.Partner$transactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Partner$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   journalLines<T extends Prisma.Partner$journalLinesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Partner$journalLinesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  splitShares<T extends Prisma.Partner$splitSharesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Partner$splitSharesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalSplitSharePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  projects<T extends Prisma.Partner$projectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Partner$projectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectParticipantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1977,6 +2245,54 @@ export type Partner$journalLinesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.JournalLineScalarFieldEnum | Prisma.JournalLineScalarFieldEnum[]
+}
+
+/**
+ * Partner.splitShares
+ */
+export type Partner$splitSharesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the JournalSplitShare
+   */
+  select?: Prisma.JournalSplitShareSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the JournalSplitShare
+   */
+  omit?: Prisma.JournalSplitShareOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JournalSplitShareInclude<ExtArgs> | null
+  where?: Prisma.JournalSplitShareWhereInput
+  orderBy?: Prisma.JournalSplitShareOrderByWithRelationInput | Prisma.JournalSplitShareOrderByWithRelationInput[]
+  cursor?: Prisma.JournalSplitShareWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.JournalSplitShareScalarFieldEnum | Prisma.JournalSplitShareScalarFieldEnum[]
+}
+
+/**
+ * Partner.projects
+ */
+export type Partner$projectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectParticipant
+   */
+  select?: Prisma.ProjectParticipantSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectParticipant
+   */
+  omit?: Prisma.ProjectParticipantOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectParticipantInclude<ExtArgs> | null
+  where?: Prisma.ProjectParticipantWhereInput
+  orderBy?: Prisma.ProjectParticipantOrderByWithRelationInput | Prisma.ProjectParticipantOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectParticipantWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectParticipantScalarFieldEnum | Prisma.ProjectParticipantScalarFieldEnum[]
 }
 
 /**

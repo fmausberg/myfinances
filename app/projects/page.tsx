@@ -11,10 +11,13 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 export default async function ProjectsPage() {
   const { user } = await requireSession();
-  const [projects, sums] = await Promise.all([
+  const [projects, sums, partners] = await Promise.all([
     prisma.project.findMany({
       where: { ownerId: user.id },
-      select: { id: true, number: true, name: true, description: true, parentId: true, position: true, status: true, startDate: true, endDate: true },
+      select: {
+        id: true, number: true, name: true, description: true, parentId: true, position: true, status: true, startDate: true, endDate: true,
+        participants: { orderBy: [{ position: "asc" }, { number: "asc" }], select: { partner: { select: { id: true, name: true } } } },
+      },
     }),
     // Lifetime totals per project and account type, with the first and last booking day.
     prisma.$queryRaw<{ projectId: string; type: string; amount: string; first: Date; last: Date }[]>`
@@ -24,6 +27,7 @@ export default async function ProjectsPage() {
       JOIN "BookingAccount" AS a ON a."id" = l."bookingAccountId"
       WHERE j."ownerId" = ${user.id} AND l."projectId" IS NOT NULL
       GROUP BY 1, 2`,
+    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
   ]);
 
   type Totals = { income: number; expenses: number; capital: number; first: string | null; last: string | null };
@@ -55,6 +59,7 @@ export default async function ProjectsPage() {
     return {
       id: project.id, number: project.number, name: project.name, description: project.description, parentId: project.parentId, status: project.status,
       startDate: project.startDate ? isoDay(project.startDate) : null, endDate: project.endDate ? isoDay(project.endDate) : null,
+      participants: project.participants.map((item) => item.partner),
       depth, path: path.map((item) => item.name).join(" › "), hasChildren: projects.some((other) => other.parentId === project.id), hasBookings: direct.has(project.id),
       ...totals,
     };
@@ -63,7 +68,7 @@ export default async function ProjectsPage() {
   return (
     <main className="flex-1 bg-slate-50 px-6 py-10 text-slate-900">
       <div className="mx-auto max-w-6xl">
-        <ProjectManager projects={rows} />
+        <ProjectManager projects={rows} partners={partners} />
       </div>
     </main>
   );

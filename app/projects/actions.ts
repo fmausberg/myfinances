@@ -8,17 +8,24 @@ import type { ActionResult } from "@/lib/action-result";
 import { parseDate } from "@/lib/csv-import";
 import { nextPosition } from "@/lib/list-position";
 import { isProjectDescendant } from "@/lib/project";
+import { readPartnerChoice, type PartnerChoice } from "@/lib/partner-choice";
+import { resolvePartnerChoices } from "@/lib/partner-service";
+import { MAX_SPLIT_PARTICIPANTS } from "@/lib/split";
 
 const transactionOptions = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 } as const;
 
 function revalidate() {
   revalidatePath("/projects");
+  revalidatePath("/partners", "layout");
   revalidatePath("/journal", "layout");
   revalidatePath("/income-statement");
   revalidatePath("/balance-sheet");
 }
 
+class ParticipantError extends Error {}
+
 function failure(error: unknown, message: string): ActionResult {
+  if (error instanceof ParticipantError) return { error: "Ein Teilnehmer wurde nicht gefunden. Bitte wähle ihn erneut aus." };
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2034") return { error: "Die Daten wurden gleichzeitig geändert. Bitte lade die Seite neu und versuche es erneut." };
     if (error.code === "P2003") return { error: "Das Projekt wird noch verwendet und kann nicht gelöscht werden." };
@@ -48,6 +55,18 @@ export async function saveProject(id: string | null, formData: FormData): Promis
   if (rawEnd && !endDate) return { error: "Bitte gib ein gültiges Enddatum an." };
   if (startDate && endDate && startDate > endDate) return { error: "Das Enddatum liegt vor dem Startdatum." };
   const data = { name, description: read("description").slice(0, 2000) || null, status, startDate, endDate, parentId } as const;
+  // Teilnehmer: existing partners or new ones to create, as JSON; missing for forms without the field.
+  let participants: PartnerChoice[] | null = null;
+  if (formData.has("participants")) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(read("participants"));
+    } catch {
+      raw = null;
+    }
+    if (!Array.isArray(raw) || raw.length > MAX_SPLIT_PARTICIPANTS) return { error: "Ungültige Teilnehmer." };
+    participants = raw.map(readPartnerChoice).filter((choice): choice is NonNullable<PartnerChoice> => Boolean(choice));
+  }
 
   try {
     const result = await prisma.$transaction(async (tx): Promise<ActionResult> => {
@@ -61,8 +80,17 @@ export async function saveProject(id: string | null, formData: FormData): Promis
       const position = !current || current.parentId !== parentId
         ? nextPosition(projects.filter((project) => project.parentId === parentId))
         : current.position;
-      if (current) await tx.project.update({ where: { id: current.id, ownerId: user.id }, data: { ...data, position } });
-      else await tx.project.create({ data: { ...data, position, ownerId: user.id } });
+      const projectId = current
+        ? (await tx.project.update({ where: { id: current.id, ownerId: user.id }, data: { ...data, position }, select: { id: true } })).id
+        : (await tx.project.create({ data: { ...data, position, ownerId: user.id }, select: { id: true } })).id;
+      if (participants) {
+        const partnerIds = await resolvePartnerChoices(tx, user.id, participants);
+        // Thrown, not returned, so the project changes above are rolled back as well.
+        if (partnerIds.some((partnerId) => !partnerId)) throw new ParticipantError();
+        const unique = [...new Set(partnerIds as string[])];
+        await tx.projectParticipant.deleteMany({ where: { projectId } });
+        if (unique.length) await tx.projectParticipant.createMany({ data: unique.map((partnerId, position) => ({ projectId, partnerId, position })) });
+      }
       return { success: true };
     }, transactionOptions);
     if (result.error) return result;

@@ -1,5 +1,6 @@
 import type { BookingAccountType } from "@/generated/prisma/enums";
 import { bookingAccountGroups } from "@/lib/booking-account-types";
+import type { SplitMode } from "@/lib/split";
 
 export type PostingAccountSource = {
   id: string;
@@ -167,33 +168,93 @@ export function spreadMonthly(cents: number, from: Month, to: Month): { day: str
 /** Leistungsdatum of a counter line: one day, an even monthly spread, or null for the payment day. */
 export type LineService = { date: string } | { from: string; to: string } | null;
 
+/** Aufteilung of an editor line as the editor works with it; partnerId null is the owner, values use a dot ("12.5"). */
+export type EditorSplit = {
+  mode: SplitMode; shareAccountId: string; seed: number;
+  shares: { partnerId: string | null; value: string | null }[];
+};
+
+/** Saved split as read from the database, to rebuild its editor line. */
+export type StoredSplit = {
+  id: string; bookingAccountId: string; shareAccountId: string; amount: { toFixed(digits: number): string }; mode: SplitMode; seed: number; position: number;
+  serviceDate: Date | null; spreadFrom: Date | null; spreadTo: Date | null;
+  shares: { partnerId: string | null; value: { toFixed(digits: number): string } | null }[];
+};
+
+export const storedSplitSelect = {
+  id: true, bookingAccountId: true, shareAccountId: true, amount: true, mode: true, seed: true, position: true, serviceDate: true, spreadFrom: true, spreadTo: true,
+  shares: { orderBy: { position: "asc" }, select: { partnerId: true, value: true } },
+} as const;
+
+/** "12.5000" -> "12.5" */
+const trimDecimal = (value: string) => value.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+
 export type CounterPiece = {
   line: {
     id: string; amount: { toFixed(digits: number): string }; description: string | null; bookingAccountId: string; partnerId: string | null;
     projectId: string | null; position: number; spreadFrom: Date | null; spreadTo: Date | null;
+    purposeAccountId?: string | null; splitId?: string | null;
   };
   /** Service day of the accrual journal holding the piece; null for the transaction journal itself. */
   day: string | null;
 };
 
-/** Rebuilds the editor lines: the monthly shares of an evenly spread line become one line again. */
-export function collectEditorLines(pieces: CounterPiece[]) {
+export type CollectedEditorLine = {
+  accountId: string; amount: string; description: string | null; partnerId: string | null; projectId: string | null; service: LineService;
+  purposeAccountId: string | null; split: EditorSplit | null;
+};
+
+/**
+ * Rebuilds the editor lines: the monthly shares of an evenly spread line become one line again,
+ * and so do all lines of a split (own share and partner shares) when its split is passed in.
+ * Without the split, its lines stay separate lines (e.g. for suggestions).
+ */
+export function collectEditorLines(pieces: CounterPiece[], splits: StoredSplit[] = []): CollectedEditorLine[] {
+  const splitById = new Map(splits.map((split) => [split.id, split]));
   const rows = new Map<string, {
     position: number; accountId: string; cents: number; description: string | null; partnerId: string | null; projectId: string | null; service: LineService;
+    purposeAccountId: string | null; split: StoredSplit | null; ownPartner: boolean;
   }>();
   for (const { line, day: serviceDay } of pieces) {
+    const split = line.splitId ? splitById.get(line.splitId) ?? null : null;
     const spread = line.spreadFrom && line.spreadTo ? { from: line.spreadFrom.toISOString().slice(0, 7), to: line.spreadTo.toISOString().slice(0, 7) } : null;
-    const key = spread ? `spread:${line.position}:${spread.from}:${spread.to}` : line.id;
+    const key = split ? `split:${split.id}` : spread ? `spread:${line.position}:${spread.from}:${spread.to}` : line.id;
+    const own = split ? line.bookingAccountId === split.bookingAccountId && !line.purposeAccountId : true;
     const row = rows.get(key) ?? {
-      position: line.position, accountId: line.bookingAccountId, cents: 0, description: line.description, partnerId: line.partnerId, projectId: line.projectId,
-      service: spread ?? (serviceDay ? { date: serviceDay } : null),
+      position: line.position, accountId: split?.bookingAccountId ?? line.bookingAccountId, cents: 0, description: line.description,
+      partnerId: split && !own ? null : line.partnerId, projectId: line.projectId,
+      service: split ? splitService(split) : spread ?? (serviceDay ? { date: serviceDay } : null),
+      purposeAccountId: split ? null : line.purposeAccountId ?? null, split, ownPartner: own,
     };
+    // The partner of a split line is the one of the owner's share (e.g. the restaurant).
+    if (split && own && !row.ownPartner) {
+      row.partnerId = line.partnerId;
+      row.ownPartner = true;
+    }
     row.cents += toCents(line.amount.toFixed(2));
     rows.set(key, row);
+  }
+  // A split whose lines are all gone (amounts of 0) still shows up with its total.
+  for (const split of splits) {
+    if (rows.has(`split:${split.id}`)) continue;
+    rows.set(`split:${split.id}`, {
+      position: split.position, accountId: split.bookingAccountId, cents: 0, description: null, partnerId: null, projectId: null,
+      service: splitService(split), purposeAccountId: null, split, ownPartner: false,
+    });
   }
   return [...rows.values()]
     .sort((a, b) => a.position - b.position)
     .map((row) => ({
-      accountId: row.accountId, amount: fromCents(row.cents), description: row.description, partnerId: row.partnerId, projectId: row.projectId, service: row.service,
+      accountId: row.accountId, amount: row.split ? row.split.amount.toFixed(2) : fromCents(row.cents), description: row.description, partnerId: row.partnerId,
+      projectId: row.projectId, service: row.service, purposeAccountId: row.purposeAccountId,
+      split: row.split ? {
+        mode: row.split.mode, shareAccountId: row.split.shareAccountId, seed: row.split.seed,
+        shares: row.split.shares.map((share) => ({ partnerId: share.partnerId, value: share.value ? trimDecimal(share.value.toFixed(4)) : null })),
+      } : null,
     }));
+}
+
+function splitService(split: StoredSplit): LineService {
+  if (split.spreadFrom && split.spreadTo) return { from: split.spreadFrom.toISOString().slice(0, 7), to: split.spreadTo.toISOString().slice(0, 7) };
+  return split.serviceDate ? { date: split.serviceDate.toISOString().slice(0, 10) } : null;
 }

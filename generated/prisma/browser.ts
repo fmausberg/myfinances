@@ -93,7 +93,22 @@ export type Journal = Prisma.JournalModel
  */
 export type JournalLine = Prisma.JournalLineModel
 /**
+ * Model JournalSplit
+ * 
+ */
+export type JournalSplit = Prisma.JournalSplitModel
+/**
+ * Model JournalSplitShare
+ * 
+ */
+export type JournalSplitShare = Prisma.JournalSplitShareModel
+/**
  * Model Project
  * 
  */
 export type Project = Prisma.ProjectModel
+/**
+ * Model ProjectParticipant
+ * 
+ */
+export type ProjectParticipant = Prisma.ProjectParticipantModel

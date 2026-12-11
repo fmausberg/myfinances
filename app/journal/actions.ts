@@ -30,7 +30,7 @@ export async function createJournal(input: unknown): Promise<{ id: string; error
   try {
     const journal = await createOwnedJournal(user.id, input);
     revalidatePath("/journal", "layout");
-    revalidatePath("/partners");
+    revalidatePath("/partners", "layout");
     return { id: journal.id };
   } catch (error) {
     return failure(error, "Der Buchungssatz konnte nicht angelegt werden. Bitte versuche es erneut.");
@@ -47,7 +47,7 @@ export async function saveJournal(id: string, input: unknown): Promise<ActionRes
   }
   revalidatePath("/journal", "layout");
   revalidatePath("/transactions", "layout");
-  revalidatePath("/partners");
+  revalidatePath("/partners", "layout");
   return { success: true };
 }
 
@@ -61,5 +61,6 @@ export async function deleteJournal(id: string): Promise<ActionResult> {
   }
   revalidatePath("/journal", "layout");
   revalidatePath("/transactions", "layout");
+  revalidatePath("/partners", "layout");
   return { success: true };
 }

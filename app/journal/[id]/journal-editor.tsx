@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
 import {
   accrualAccountTypes, accrualCase, accrualCases, formatMonth, monthCount, MAX_SPREAD_MONTHS, parseMonth, spreadMonthly, toCents,
-  type AccrualCase, type LineService, type PostingAccountOption,
+  type AccrualCase, type EditorSplit, type LineService, type PostingAccountOption,
 } from "@/lib/journal";
+import { purposeAccountTypes, splitShareAccountTypes } from "@/lib/split";
+import { SplitDialog, evaluateSplit, participantRow, type RowSplit } from "./split-dialog";
 import type { PartnerChoice, PartnerOption } from "@/lib/partner-choice";
 import type { ProjectOption } from "@/lib/project";
 import type { AmountMode, JournalSuggestion } from "@/lib/journal-suggestions";
@@ -24,6 +26,10 @@ type Row = {
   key: number; accountId: string; debit: string; credit: string; description: string; partner: PartnerChoice; projectId: string;
   /** Leistungsdatum; the inputs of every mode are kept while switching. */
   serviceMode: ServiceMode; serviceDay: string; spreadFrom: string; spreadTo: string;
+  /** Zweck of a receivable or liability line; "" for none. */
+  purposeAccountId: string;
+  /** Aufteilen on the owner and partners. */
+  split: RowSplit | null;
 };
 
 /** Cents -> "1234,56" for editing (no thousands separators). */
@@ -54,6 +60,7 @@ let nextKey = 0;
 function makeRow(cents: number, fields: Partial<Omit<Row, "key" | "debit" | "credit">>): Row {
   return {
     key: nextKey++, accountId: "", description: "", partner: null, projectId: "", serviceMode: "payment", serviceDay: "", spreadFrom: "", spreadTo: "",
+    purposeAccountId: "", split: null,
     ...fields,
     debit: cents > 0 ? formatInput(cents) : "", credit: cents < 0 ? formatInput(cents) : "",
   };
@@ -94,10 +101,31 @@ const partnerKey = (partner: PartnerChoice) => (!partner ? "" : "id" in partner 
 const caseOrder = Object.keys(accrualCases) as AccrualCase[];
 
 type PreviewLine = { label: string; partner: string | null; project: string | null; cents: number };
-type EditorLine = { accountId: string; amount: string; description: string | null; partnerId: string | null; projectId: string | null; service: LineService };
+type EditorLine = {
+  accountId: string; amount: string; description: string | null; partnerId: string | null; projectId: string | null; service: LineService;
+  purposeAccountId?: string | null; split?: EditorSplit | null;
+};
+
+/** Stored split -> dialog state; values use a comma for editing. */
+function rowSplitFrom(split: EditorSplit): RowSplit {
+  return {
+    mode: split.mode, shareAccountId: split.shareAccountId, seed: split.seed,
+    participants: split.shares.map((share) => participantRow({
+      owner: share.partnerId === null, partner: share.partnerId ? { id: share.partnerId } : null, value: share.value?.replace(".", ",") ?? "",
+    })),
+  };
+}
+
+function splitPayload(split: RowSplit, suggestedShareAccountId: string | null) {
+  return {
+    mode: split.mode, shareAccountId: split.shareAccountId || suggestedShareAccountId || "", seed: split.seed,
+    shares: split.participants.map((item) => (item.owner ? { owner: true, value: item.value } : { partner: item.partner, value: item.value })),
+  };
+}
 
 export function JournalEditor({
-  journalId, date, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, lines, partners, projects, defaultPartnerId, options, unavailable, backHref, suggestions = [],
+  journalId, date, currency, description, descriptionPlaceholder, transactionLine, paymentDay, accrualAccounts, accrualSuggestions, shareSuggestions, projectParticipants,
+  lines, partners, projects, defaultPartnerId, options, unavailable, backHref, suggestions = [],
 }: {
   /** Null while a journal without a transaction is being created. */
   journalId: string | null;
@@ -113,6 +141,10 @@ export function JournalEditor({
   /** Saved clearing account per accrual case. */
   accrualAccounts: Partial<Record<AccrualCase, string>>;
   accrualSuggestions: Record<AccrualCase, string | null>;
+  /** Default account for the partners' shares of a split Soll line (receivable) and Haben line (liability). */
+  shareSuggestions: { debit: string | null; credit: string | null };
+  /** Teilnehmer per project id, preselected when a line of the project is split. */
+  projectParticipants: Record<string, string[]>;
   lines: EditorLine[];
   /** Counter lines of similar earlier bookings, best first; only for a transaction journal without counter lines. */
   suggestions?: JournalSuggestion[];
@@ -142,7 +174,7 @@ export function JournalEditor({
   const serviceDefaults = paymentDay ? { serviceDay: previousMonthEnd(paymentDay), spreadFrom: shiftMonth(paymentDay, 1), spreadTo: shiftMonth(paymentDay, 12) } : {};
   const rowsFrom = (source: EditorLine[]) => source.map((line) => makeRow(toCents(line.amount), {
     ...serviceDefaults, accountId: line.accountId, description: line.description ?? "", partner: line.partnerId ? { id: line.partnerId } : null,
-    projectId: line.projectId ?? "",
+    projectId: line.projectId ?? "", purposeAccountId: line.purposeAccountId ?? "", split: line.split ? rowSplitFrom(line.split) : null,
     ...(line.service && "date" in line.service ? { serviceMode: "day" as const, serviceDay: line.service.date } : {}),
     ...(line.service && "from" in line.service ? { serviceMode: "spread" as const, spreadFrom: line.service.from, spreadTo: line.service.to } : {}),
   }));
@@ -152,8 +184,13 @@ export function JournalEditor({
   const [suggestionIndex, setSuggestionIndex] = useState<number | null>(!lines.length && suggestions.length ? 0 : null);
   const initialLines = lines.length ? lines : suggestions[0]?.lines ?? [];
   const [rows, setRows] = useState<Row[]>(() => (initialLines.length ? rowsFrom(initialLines) : defaultRows()));
-  // New partners chosen in some row, offered in the other rows as well.
-  const pendingPartners = rows.flatMap((row) => (row.partner && !("id" in row.partner) ? [row.partner] : []));
+  // Aufteilen: the row whose split dialog is open.
+  const [splitKey, setSplitKey] = useState<number | null>(null);
+  // New partners chosen in some row or split, offered in the other rows as well.
+  const pendingPartners = rows.flatMap((row) => [
+    ...(row.partner && !("id" in row.partner) ? [row.partner] : []),
+    ...(row.split?.participants.flatMap((item) => (item.partner && !("id" in item.partner) ? [item.partner] : [])) ?? []),
+  ]);
   const partnerNames = new Map(partners.map((partner) => [partner.id, partner.name]));
   const partnerName = (partner: PartnerChoice) => (!partner ? null : "id" in partner ? partnerNames.get(partner.id) ?? null : partner.name);
   const projectLabels = new Map(projects.map((project) => [project.id, project.label]));
@@ -178,14 +215,46 @@ export function JournalEditor({
   const balanced = !invalid && difference === 0 && rows.some((row) => row.accountId);
   const outgoing = fixedCents < 0;
   const labels = new Map([...options, ...unavailable].map((option) => [option.id, option.label]));
+  const typeOf = new Map(options.map((option) => [option.id, option.type]));
+  const purposeOptions = options.filter((option) => purposeAccountTypes.includes(option.type));
+  const purposeGroups = Object.entries(bookingAccountTypeLabels)
+    .map(([type, label]) => ({ label, options: purposeOptions.filter((option) => option.type === type) }))
+    .filter((group) => group.options.length);
+  const canSplit = (row: Row) => purposeAccountTypes.includes(typeOf.get(row.accountId)!);
+  const hasPurpose = (row: Row) => splitShareAccountTypes.includes(typeOf.get(row.accountId)!);
+  const shareSuggestion = (cents: number) => (cents < 0 ? shareSuggestions.credit : shareSuggestions.debit);
 
   // Mirrors saveOwnedJournal: one accrual journal per service day, clearing per day and partner, one account per case.
   const rowCents = parsed.map((row) => (row.debit ?? 0) - (row.credit ?? 0));
-  const piecesByRow = rows.map((row, index) => rowPieces(row, rowCents[index], paymentDay, accrualOn));
+  // Aufteilen: cents per participant, or why the split is not complete; only the owner's share takes the Leistungsdatum.
+  const splitResults = rows.map((row, index) => (row.split ? evaluateSplit(row.split, rowCents[index]) : null));
+  const splitErrors = rows.map((row, index) => {
+    const result = splitResults[index];
+    if (!row.split || !result) return null;
+    if (!canSplit(row)) return "Aufteilen ist nur auf Aufwands- und Ertragskonten möglich.";
+    if ("error" in result) return result.error;
+    return row.split.shareAccountId || shareSuggestion(rowCents[index]) ? null : "Bitte wähle das Konto für die Anteile der Partner.";
+  });
+  const ownCents = rows.map((row, index) => {
+    const result = splitResults[index];
+    if (!row.split || !result || "error" in result) return rowCents[index];
+    const owner = row.split.participants.findIndex((item) => item.owner);
+    return owner >= 0 ? result.cents[owner] : 0;
+  });
+  const piecesByRow = rows.map((row, index) => rowPieces(row, ownCents[index], paymentDay, accrualOn));
   const serviceInvalid = piecesByRow.some((pieces) => pieces === null);
   const directLines: PreviewLine[] = [];
   const serviceDays = new Map<string, { lines: PreviewLine[]; clearings: Map<string, { partner: string | null; project: string | null; cents: number }>; net: number }>();
   rows.forEach((row, index) => {
+    const result = splitResults[index];
+    if (row.split && result && "cents" in result) {
+      const shareLabel = labels.get(row.split.shareAccountId || shareSuggestion(rowCents[index]) || "") ?? "Konto wählen…";
+      row.split.participants.forEach((item, position) => {
+        if (!item.owner && result.cents[position] !== 0) {
+          directLines.push({ label: shareLabel, partner: partnerName(item.partner), project: projectName(row.projectId), cents: result.cents[position] });
+        }
+      });
+    }
     for (const piece of piecesByRow[index] ?? []) {
       if (piece.cents === 0) continue;
       const line = { label: labels.get(row.accountId) ?? "Konto wählen…", partner: partnerName(row.partner), project: projectName(row.projectId), cents: piece.cents };
@@ -305,12 +374,19 @@ export function JournalEditor({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    const broken = splitErrors.findIndex(Boolean);
+    if (broken >= 0) {
+      setError(`Zeile ${broken + 1}: ${splitErrors[broken]}`);
+      return;
+    }
     const payload = {
       description: text,
       ...(free ? { date: bookingDay } : {}),
-      lines: rows.map((row) => ({
+      lines: rows.map((row, index) => ({
         accountId: row.accountId, debit: row.debit, credit: row.credit, description: row.description, partner: row.partner, projectId: row.projectId,
         service: showService ? servicePayload(row) : null,
+        purposeAccountId: !row.split && hasPurpose(row) ? row.purposeAccountId : "",
+        split: row.split ? splitPayload(row.split, shareSuggestion(rowCents[index])) : null,
       })),
       accrualAccounts: showService ? Object.fromEntries(usedCases.map((key) => [key, clearingIdFor(key)])) : null,
     };
@@ -365,7 +441,7 @@ export function JournalEditor({
                 {showService && <th scope="col" className="w-80 py-2 pr-3 font-medium">Leistungsdatum</th>}
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Soll ({currency})</th>
                 <th scope="col" className="w-32 py-2 pr-3 text-right font-medium">Haben ({currency})</th>
-                <th scope="col" className="w-20 py-2"><span className="sr-only">Notiz und Aktionen</span></th>
+                <th scope="col" className="w-28 py-2"><span className="sr-only">Aufteilen, Notiz und Aktionen</span></th>
               </tr>
             </thead>
             <tbody>
@@ -391,6 +467,16 @@ export function JournalEditor({
                         {group.options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                       </optgroup>)}
                     </select>
+                    {!row.split && hasPurpose(row) && <select aria-label={`${label}: Zweck`} title="Wofür die Forderung oder Verbindlichkeit entstanden ist, z. B. Restaurant"
+                      value={row.purposeAccountId} onChange={(event) => update(row.key, { purposeAccountId: event.target.value })} className={`mt-1 ${inputClass} text-xs`}>
+                      <option value="">Zweck: keiner (z. B. Zahlung)</option>
+                      {row.purposeAccountId && !purposeOptions.some((option) => option.id === row.purposeAccountId) && <option value={row.purposeAccountId}>Zweck: {labels.get(row.purposeAccountId) ?? "Unbekanntes Konto"}</option>}
+                      {purposeGroups.map((group) => <optgroup key={group.label} label={group.label}>
+                        {group.options.map((option) => <option key={option.id} value={option.id}>Zweck: {option.label}</option>)}
+                      </optgroup>)}
+                    </select>}
+                    {row.split && <SplitSummary split={row.split} result={splitResults[index]} error={splitErrors[index]} money={money}
+                      partnerName={partnerName} onEdit={() => setSplitKey(row.key)} />}
                   </td>
                   <td className="py-2 pr-3">
                     <PartnerCombobox label={`${label}: Partner`} partners={partners} pending={pendingPartners} value={row.partner} onChange={(partner) => update(row.key, { partner })} />
@@ -429,6 +515,14 @@ export function JournalEditor({
                   <td className="py-2 pr-3"><input aria-label={`${label}: Haben`} aria-invalid={rowParsed.credit === null} inputMode="decimal" autoComplete="off" placeholder="0,00" value={row.credit}
                     onChange={(event) => update(row.key, { credit: event.target.value, ...(event.target.value ? { debit: "" } : {}) })} className={`${amountClass} ${rowParsed.credit === null ? "border-red-400" : ""}`} /></td>
                   <td className="whitespace-nowrap py-2 text-right">
+                    <button type="button" aria-label={`${label}: ${row.split ? "Aufteilung bearbeiten" : "Aufteilen"}`} aria-haspopup="dialog" disabled={!row.split && !canSplit(row)}
+                      title={row.split ? "Aufteilung bearbeiten" : canSplit(row) ? "Auf mehrere Personen aufteilen" : "Aufteilen ist auf Aufwands- und Ertragskonten möglich"}
+                      onClick={() => setSplitKey(row.key)}
+                      className={`rounded-lg px-2 py-2 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent ${row.split ? "text-emerald-700" : "text-slate-400 hover:text-slate-700"}`}>
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14.5a5 5 0 0 1 5 5.5" />
+                      </svg>
+                    </button>
                     <button type="button" aria-label={`${label}: Notiz ${row.description.trim() ? "bearbeiten (vorhanden)" : "hinzufügen"}`} aria-haspopup="dialog"
                       title={row.description.trim() ? `Notiz: ${row.description.trim()}` : "Notiz hinzufügen"} onClick={() => openNote(row.key, index)}
                       className={`relative rounded-lg px-2 py-2 hover:bg-slate-100 ${row.description.trim() ? "text-emerald-700" : "text-slate-400 hover:text-slate-700"}`}>
@@ -526,8 +620,43 @@ export function JournalEditor({
           </div>
         </div>}
       </dialog>
+      {splitKey !== null && (() => {
+        const index = rows.findIndex((row) => row.key === splitKey);
+        const row = rows[index];
+        if (!row) return null;
+        return <SplitDialog
+          title={`Zeile ${index + 1}${labels.get(row.accountId) ? ` · ${labels.get(row.accountId)}` : ""}`}
+          totalCents={rowCents[index]} money={money} initial={row.split}
+          defaultPartnerIds={row.projectId ? projectParticipants[row.projectId] ?? [] : []}
+          partners={partners} pendingPartners={pendingPartners} options={options} unavailable={unavailable}
+          suggestedShareAccountId={shareSuggestion(rowCents[index])}
+          onApply={(split) => update(row.key, { split })}
+          onRemove={() => update(row.key, { split: null })}
+          onClose={() => setSplitKey(null)}
+        />;
+      })()}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
     </form>
+  );
+}
+
+/** Who carries how much of a split row, shown below its account. */
+function SplitSummary({ split, result, error, money, partnerName, onEdit }: {
+  split: RowSplit;
+  result: { cents: number[] } | { error: string } | null;
+  error: string | null;
+  money: Intl.NumberFormat;
+  partnerName: (partner: RowSplit["participants"][number]["partner"]) => string | null;
+  onEdit: () => void;
+}) {
+  const cents = result && "cents" in result ? result.cents : null;
+  return (
+    <button type="button" onClick={onEdit} className={`mt-1 block w-full rounded-lg px-2 py-1 text-left text-xs hover:bg-emerald-50 ${error ? "bg-red-50 text-red-700" : "bg-emerald-50/60 text-emerald-900"}`}>
+      <span className="font-medium">Aufgeteilt auf {split.participants.length} {split.participants.length === 1 ? "Person" : "Personen"}</span>
+      {error ? <span className="block">{error}</span> : <span className="block truncate">
+        {split.participants.map((item, index) => `${item.owner ? "ich" : partnerName(item.partner) ?? "?"} ${cents ? money.format(Math.abs(cents[index]) / 100) : ""}`).join(" · ")}
+      </span>}
+    </button>
   );
 }
 

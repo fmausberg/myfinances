@@ -102,20 +102,22 @@ enum PartnerLinkStatus {
 }
 
 model Partner {
-  id           String           @id @default(cuid())
-  number       Int              @unique @default(autoincrement())
+  id           String               @id @default(cuid())
+  number       Int                  @unique @default(autoincrement())
   type         PartnerType
   name         String
   email        String?
   notes        String?
   contactLink  String?
   ownerId      String
-  owner        User             @relation("OwnedPartners", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner        User                 @relation("OwnedPartners", fields: [ownerId], references: [id], onDelete: Cascade)
   userLink     PartnerUserLink?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
   transactions Transaction[]
   journalLines JournalLine[]
+  splitShares  JournalSplitShare[]
+  projects     ProjectParticipant[]
 
   @@index([ownerId])
 }
@@ -207,6 +209,9 @@ model BookingAccount {
   children     BookingAccount[]        @relation("BookingAccountHierarchy")
   bucket       Bucket?
   journalLines JournalLine[]
+  purposeLines JournalLine[]           @relation("JournalLinePurpose")
+  splits       JournalSplit[]          @relation("JournalSplitAccount")
+  shareSplits  JournalSplit[]          @relation("JournalSplitShareAccount")
   createdAt    DateTime                @default(now())
   updatedAt    DateTime                @updatedAt
 
@@ -324,41 +329,42 @@ model BalanceCheckpoint {
 // through their transaction journal (lib/journal-service.ts) and carry no
 // transactionId, so the transaction sync never moves their date.
 model Journal {
-  id            String        @id @default(cuid())
-  number        Int           @unique @default(autoincrement())
+  id            String         @id @default(cuid())
+  number        Int            @unique @default(autoincrement())
   ownerId       String
-  owner         User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   date          DateTime
   description   String?
-  transactionId String?       @unique
-  transaction   Transaction?  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  transactionId String?        @unique
+  transaction   Transaction?   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
   accrualOfId   String?
-  accrualOf     Journal?      @relation("JournalAccruals", fields: [accrualOfId], references: [id], onDelete: Cascade)
-  accruals      Journal[]     @relation("JournalAccruals")
+  accrualOf     Journal?       @relation("JournalAccruals", fields: [accrualOfId], references: [id], onDelete: Cascade)
+  accruals      Journal[]      @relation("JournalAccruals")
   lines         JournalLine[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  splits        JournalSplit[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([ownerId, date])
   @@index([accrualOfId])
 }
 
 model JournalLine {
-  id                String         @id @default(cuid())
-  number            Int            @unique @default(autoincrement())
+  id                String          @id @default(cuid())
+  number            Int             @unique @default(autoincrement())
   journalId         String
-  journal           Journal        @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  journal           Journal         @relation(fields: [journalId], references: [id], onDelete: Cascade)
   bookingAccountId  String
-  bookingAccount    BookingAccount @relation(fields: [bookingAccountId], references: [id], onDelete: Restrict)
-  amount            Decimal        @db.Decimal(19, 2)
+  bookingAccount    BookingAccount  @relation(fields: [bookingAccountId], references: [id], onDelete: Restrict)
+  amount            Decimal         @db.Decimal(19, 2)
   description       String?
-  position          Int            @default(0)
-  isTransactionLine Boolean        @default(false)
+  position          Int             @default(0)
+  isTransactionLine Boolean         @default(false)
   // System line on the accrual account, written together with the accrual journal.
-  isClearingLine    Boolean        @default(false)
+  isClearingLine    Boolean         @default(false)
   // Geschäftspartner of the line, e.g. whom a receivable or liability is owed by/to.
   partnerId         String?
-  partner           Partner?       @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  partner           Partner?        @relation(fields: [partnerId], references: [id], onDelete: SetNull)
   // Gleichmäßig verteilen: first and last month (first day of each) of the editor
   // line this monthly share belongs to; null for lines that are not spread.
   spreadFrom        DateTime?
@@ -366,14 +372,83 @@ model JournalLine {
   // Projekt (Kostenträger) of the line, a dimension across the chart of accounts:
   // e.g. an apartment or a trip. Clearing lines inherit the project of their counter lines.
   projectId         String?
-  project           Project?       @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  project           Project?        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  // Zweck of a receivable or liability line: the income or expense account the
+  // partner's share stands for, e.g. Restaurant for a dinner paid for a friend.
+  purposeAccountId  String?
+  purposeAccount    BookingAccount? @relation("JournalLinePurpose", fields: [purposeAccountId], references: [id], onDelete: Restrict)
+  // Aufteilung the line was generated from (own share or a partner's share).
+  splitId           String?
+  split             JournalSplit?   @relation(fields: [splitId], references: [id], onDelete: SetNull)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   @@index([journalId])
   @@index([bookingAccountId])
   @@index([partnerId])
   @@index([projectId])
+  @@index([purposeAccountId])
+  @@index([splitId])
+}
+
+enum SplitMode {
+  EQUAL
+  AMOUNT
+  SHARES
+  PERCENT
+}
+
+// Aufteilen (Splitwise): one editor line of a journal shared between the owner
+// and partners. The owner's share is booked on bookingAccountId (with the
+// line's Leistungsdatum), every partner's share on shareAccountId (a receivable
+// for an expense, a liability for an income) with the partner, the line's
+// project and bookingAccountId as purpose; partner shares are always dated on
+// the payment day. Leftover cents go to the owner first, further ones to
+// partners chosen by a PRNG seeded with seed, so re-saving keeps the amounts.
+// Written only through the journal (lib/journal-service.ts), see lib/split.ts.
+model JournalSplit {
+  id               String              @id @default(cuid())
+  number           Int                 @unique @default(autoincrement())
+  journalId        String
+  journal          Journal             @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  // Editor line (JournalLine.position) of the split.
+  position         Int
+  bookingAccountId String
+  bookingAccount   BookingAccount      @relation("JournalSplitAccount", fields: [bookingAccountId], references: [id], onDelete: Restrict)
+  shareAccountId   String
+  shareAccount     BookingAccount      @relation("JournalSplitShareAccount", fields: [shareAccountId], references: [id], onDelete: Restrict)
+  // Signed total of the editor line: Soll positive.
+  amount           Decimal             @db.Decimal(19, 2)
+  mode             SplitMode
+  seed             Int
+  // Leistungsdatum of the line: a day, or months (first day of each) spread over; kept for the partner shares as well.
+  serviceDate      DateTime?
+  spreadFrom       DateTime?
+  spreadTo         DateTime?
+  shares           JournalSplitShare[]
+  lines            JournalLine[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([journalId])
+}
+
+model JournalSplitShare {
+  id        String       @id @default(cuid())
+  number    Int          @unique @default(autoincrement())
+  splitId   String
+  split     JournalSplit @relation(fields: [splitId], references: [id], onDelete: Cascade)
+  // null is the owner (ich).
+  partnerId String?
+  partner   Partner?     @relation(fields: [partnerId], references: [id], onDelete: NoAction)
+  position  Int          @default(0)
+  // AMOUNT: the share in the currency (null for the owner, who takes the rest); SHARES: weight; PERCENT: percent; EQUAL: null.
+  value     Decimal?     @db.Decimal(19, 4)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([splitId])
+  @@index([partnerId])
 }
 
 enum ProjectStatus {
@@ -387,23 +462,40 @@ enum ProjectStatus {
 // sheet of a project derives its capital (Einlagen − Entnahmen) as the balance
 // of its lines, since the money usually flows through untagged private buckets.
 model Project {
-  id           String        @id @default(cuid())
-  number       Int           @unique @default(autoincrement())
+  id           String               @id @default(cuid())
+  number       Int                  @unique @default(autoincrement())
   name         String
   description  String?
-  status       ProjectStatus @default(ACTIVE)
+  status       ProjectStatus        @default(ACTIVE)
   startDate    DateTime?
   endDate      DateTime?
-  position     Int           @default(0)
+  position     Int                  @default(0)
   ownerId      String
-  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner        User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   parentId     String?
-  parent       Project?      @relation("ProjectHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
-  children     Project[]     @relation("ProjectHierarchy")
+  parent       Project?             @relation("ProjectHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children     Project[]            @relation("ProjectHierarchy")
   journalLines JournalLine[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  participants ProjectParticipant[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
 
   @@index([ownerId])
   @@index([parentId])
+}
+
+// Teilnehmer of a project (e.g. the friends on a trip), preselected when a line
+// of the project is split.
+model ProjectParticipant {
+  id        String   @id @default(cuid())
+  number    Int      @unique @default(autoincrement())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  partnerId String
+  partner   Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, partnerId])
+  @@index([partnerId])
 }

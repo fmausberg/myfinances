@@ -280,6 +280,7 @@ export type ProjectWhereInput = {
   parent?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null
   children?: Prisma.ProjectListRelationFilter
   journalLines?: Prisma.JournalLineListRelationFilter
+  participants?: Prisma.ProjectParticipantListRelationFilter
 }
 
 export type ProjectOrderByWithRelationInput = {
@@ -299,6 +300,7 @@ export type ProjectOrderByWithRelationInput = {
   parent?: Prisma.ProjectOrderByWithRelationInput
   children?: Prisma.ProjectOrderByRelationAggregateInput
   journalLines?: Prisma.JournalLineOrderByRelationAggregateInput
+  participants?: Prisma.ProjectParticipantOrderByRelationAggregateInput
 }
 
 export type ProjectWhereUniqueInput = Prisma.AtLeast<{
@@ -321,6 +323,7 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
   parent?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null
   children?: Prisma.ProjectListRelationFilter
   journalLines?: Prisma.JournalLineListRelationFilter
+  participants?: Prisma.ProjectParticipantListRelationFilter
 }, "id" | "number">
 
 export type ProjectOrderByWithAggregationInput = {
@@ -376,6 +379,7 @@ export type ProjectCreateInput = {
   parent?: Prisma.ProjectCreateNestedOneWithoutChildrenInput
   children?: Prisma.ProjectCreateNestedManyWithoutParentInput
   journalLines?: Prisma.JournalLineCreateNestedManyWithoutProjectInput
+  participants?: Prisma.ProjectParticipantCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateInput = {
@@ -393,6 +397,7 @@ export type ProjectUncheckedCreateInput = {
   updatedAt?: Date | string
   children?: Prisma.ProjectUncheckedCreateNestedManyWithoutParentInput
   journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutProjectInput
+  participants?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUpdateInput = {
@@ -409,6 +414,7 @@ export type ProjectUpdateInput = {
   parent?: Prisma.ProjectUpdateOneWithoutChildrenNestedInput
   children?: Prisma.ProjectUpdateManyWithoutParentNestedInput
   journalLines?: Prisma.JournalLineUpdateManyWithoutProjectNestedInput
+  participants?: Prisma.ProjectParticipantUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateInput = {
@@ -426,6 +432,7 @@ export type ProjectUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.ProjectUncheckedUpdateManyWithoutParentNestedInput
   journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutProjectNestedInput
+  participants?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyInput = {
@@ -538,6 +545,11 @@ export type ProjectMinOrderByAggregateInput = {
 export type ProjectSumOrderByAggregateInput = {
   number?: Prisma.SortOrder
   position?: Prisma.SortOrder
+}
+
+export type ProjectScalarRelationFilter = {
+  is?: Prisma.ProjectWhereInput
+  isNot?: Prisma.ProjectWhereInput
 }
 
 export type ProjectCreateNestedManyWithoutOwnerInput = {
@@ -660,6 +672,20 @@ export type ProjectUncheckedUpdateManyWithoutParentNestedInput = {
   deleteMany?: Prisma.ProjectScalarWhereInput | Prisma.ProjectScalarWhereInput[]
 }
 
+export type ProjectCreateNestedOneWithoutParticipantsInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutParticipantsInput, Prisma.ProjectUncheckedCreateWithoutParticipantsInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutParticipantsInput
+  connect?: Prisma.ProjectWhereUniqueInput
+}
+
+export type ProjectUpdateOneRequiredWithoutParticipantsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutParticipantsInput, Prisma.ProjectUncheckedCreateWithoutParticipantsInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutParticipantsInput
+  upsert?: Prisma.ProjectUpsertWithoutParticipantsInput
+  connect?: Prisma.ProjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutParticipantsInput, Prisma.ProjectUpdateWithoutParticipantsInput>, Prisma.ProjectUncheckedUpdateWithoutParticipantsInput>
+}
+
 export type ProjectCreateWithoutOwnerInput = {
   id?: string
   number?: number
@@ -674,6 +700,7 @@ export type ProjectCreateWithoutOwnerInput = {
   parent?: Prisma.ProjectCreateNestedOneWithoutChildrenInput
   children?: Prisma.ProjectCreateNestedManyWithoutParentInput
   journalLines?: Prisma.JournalLineCreateNestedManyWithoutProjectInput
+  participants?: Prisma.ProjectParticipantCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutOwnerInput = {
@@ -690,6 +717,7 @@ export type ProjectUncheckedCreateWithoutOwnerInput = {
   updatedAt?: Date | string
   children?: Prisma.ProjectUncheckedCreateNestedManyWithoutParentInput
   journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutProjectInput
+  participants?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutOwnerInput = {
@@ -750,6 +778,7 @@ export type ProjectCreateWithoutJournalLinesInput = {
   owner: Prisma.UserCreateNestedOneWithoutProjectsInput
   parent?: Prisma.ProjectCreateNestedOneWithoutChildrenInput
   children?: Prisma.ProjectCreateNestedManyWithoutParentInput
+  participants?: Prisma.ProjectParticipantCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutJournalLinesInput = {
@@ -766,6 +795,7 @@ export type ProjectUncheckedCreateWithoutJournalLinesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   children?: Prisma.ProjectUncheckedCreateNestedManyWithoutParentInput
+  participants?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutJournalLinesInput = {
@@ -797,6 +827,7 @@ export type ProjectUpdateWithoutJournalLinesInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
   parent?: Prisma.ProjectUpdateOneWithoutChildrenNestedInput
   children?: Prisma.ProjectUpdateManyWithoutParentNestedInput
+  participants?: Prisma.ProjectParticipantUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutJournalLinesInput = {
@@ -813,6 +844,7 @@ export type ProjectUncheckedUpdateWithoutJournalLinesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.ProjectUncheckedUpdateManyWithoutParentNestedInput
+  participants?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutChildrenInput = {
@@ -829,6 +861,7 @@ export type ProjectCreateWithoutChildrenInput = {
   owner: Prisma.UserCreateNestedOneWithoutProjectsInput
   parent?: Prisma.ProjectCreateNestedOneWithoutChildrenInput
   journalLines?: Prisma.JournalLineCreateNestedManyWithoutProjectInput
+  participants?: Prisma.ProjectParticipantCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutChildrenInput = {
@@ -845,6 +878,7 @@ export type ProjectUncheckedCreateWithoutChildrenInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutProjectInput
+  participants?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutChildrenInput = {
@@ -866,6 +900,7 @@ export type ProjectCreateWithoutParentInput = {
   owner: Prisma.UserCreateNestedOneWithoutProjectsInput
   children?: Prisma.ProjectCreateNestedManyWithoutParentInput
   journalLines?: Prisma.JournalLineCreateNestedManyWithoutProjectInput
+  participants?: Prisma.ProjectParticipantCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutParentInput = {
@@ -882,6 +917,7 @@ export type ProjectUncheckedCreateWithoutParentInput = {
   updatedAt?: Date | string
   children?: Prisma.ProjectUncheckedCreateNestedManyWithoutParentInput
   journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutProjectInput
+  participants?: Prisma.ProjectParticipantUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutParentInput = {
@@ -918,6 +954,7 @@ export type ProjectUpdateWithoutChildrenInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
   parent?: Prisma.ProjectUpdateOneWithoutChildrenNestedInput
   journalLines?: Prisma.JournalLineUpdateManyWithoutProjectNestedInput
+  participants?: Prisma.ProjectParticipantUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutChildrenInput = {
@@ -934,6 +971,7 @@ export type ProjectUncheckedUpdateWithoutChildrenInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutProjectNestedInput
+  participants?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUpsertWithWhereUniqueWithoutParentInput = {
@@ -950,6 +988,89 @@ export type ProjectUpdateWithWhereUniqueWithoutParentInput = {
 export type ProjectUpdateManyWithWhereWithoutParentInput = {
   where: Prisma.ProjectScalarWhereInput
   data: Prisma.XOR<Prisma.ProjectUpdateManyMutationInput, Prisma.ProjectUncheckedUpdateManyWithoutParentInput>
+}
+
+export type ProjectCreateWithoutParticipantsInput = {
+  id?: string
+  number?: number
+  name: string
+  description?: string | null
+  status?: $Enums.ProjectStatus
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  position?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutProjectsInput
+  parent?: Prisma.ProjectCreateNestedOneWithoutChildrenInput
+  children?: Prisma.ProjectCreateNestedManyWithoutParentInput
+  journalLines?: Prisma.JournalLineCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutParticipantsInput = {
+  id?: string
+  number?: number
+  name: string
+  description?: string | null
+  status?: $Enums.ProjectStatus
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  position?: number
+  ownerId: string
+  parentId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  children?: Prisma.ProjectUncheckedCreateNestedManyWithoutParentInput
+  journalLines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutParticipantsInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutParticipantsInput, Prisma.ProjectUncheckedCreateWithoutParticipantsInput>
+}
+
+export type ProjectUpsertWithoutParticipantsInput = {
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutParticipantsInput, Prisma.ProjectUncheckedUpdateWithoutParticipantsInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutParticipantsInput, Prisma.ProjectUncheckedCreateWithoutParticipantsInput>
+  where?: Prisma.ProjectWhereInput
+}
+
+export type ProjectUpdateToOneWithWhereWithoutParticipantsInput = {
+  where?: Prisma.ProjectWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutParticipantsInput, Prisma.ProjectUncheckedUpdateWithoutParticipantsInput>
+}
+
+export type ProjectUpdateWithoutParticipantsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
+  parent?: Prisma.ProjectUpdateOneWithoutChildrenNestedInput
+  children?: Prisma.ProjectUpdateManyWithoutParentNestedInput
+  journalLines?: Prisma.JournalLineUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutParticipantsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  children?: Prisma.ProjectUncheckedUpdateManyWithoutParentNestedInput
+  journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyOwnerInput = {
@@ -979,6 +1100,7 @@ export type ProjectUpdateWithoutOwnerInput = {
   parent?: Prisma.ProjectUpdateOneWithoutChildrenNestedInput
   children?: Prisma.ProjectUpdateManyWithoutParentNestedInput
   journalLines?: Prisma.JournalLineUpdateManyWithoutProjectNestedInput
+  participants?: Prisma.ProjectParticipantUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutOwnerInput = {
@@ -995,6 +1117,7 @@ export type ProjectUncheckedUpdateWithoutOwnerInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.ProjectUncheckedUpdateManyWithoutParentNestedInput
   journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutProjectNestedInput
+  participants?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateManyWithoutOwnerInput = {
@@ -1038,6 +1161,7 @@ export type ProjectUpdateWithoutParentInput = {
   owner?: Prisma.UserUpdateOneRequiredWithoutProjectsNestedInput
   children?: Prisma.ProjectUpdateManyWithoutParentNestedInput
   journalLines?: Prisma.JournalLineUpdateManyWithoutProjectNestedInput
+  participants?: Prisma.ProjectParticipantUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutParentInput = {
@@ -1054,6 +1178,7 @@ export type ProjectUncheckedUpdateWithoutParentInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   children?: Prisma.ProjectUncheckedUpdateManyWithoutParentNestedInput
   journalLines?: Prisma.JournalLineUncheckedUpdateManyWithoutProjectNestedInput
+  participants?: Prisma.ProjectParticipantUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateManyWithoutParentInput = {
@@ -1078,11 +1203,13 @@ export type ProjectUncheckedUpdateManyWithoutParentInput = {
 export type ProjectCountOutputType = {
   children: number
   journalLines: number
+  participants: number
 }
 
 export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   children?: boolean | ProjectCountOutputTypeCountChildrenArgs
   journalLines?: boolean | ProjectCountOutputTypeCountJournalLinesArgs
+  participants?: boolean | ProjectCountOutputTypeCountParticipantsArgs
 }
 
 /**
@@ -1109,6 +1236,13 @@ export type ProjectCountOutputTypeCountJournalLinesArgs<ExtArgs extends runtime.
   where?: Prisma.JournalLineWhereInput
 }
 
+/**
+ * ProjectCountOutputType without action
+ */
+export type ProjectCountOutputTypeCountParticipantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectParticipantWhereInput
+}
+
 
 export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1127,6 +1261,7 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   parent?: boolean | Prisma.Project$parentArgs<ExtArgs>
   children?: boolean | Prisma.Project$childrenArgs<ExtArgs>
   journalLines?: boolean | Prisma.Project$journalLinesArgs<ExtArgs>
+  participants?: boolean | Prisma.Project$participantsArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["project"]>
 
@@ -1185,6 +1320,7 @@ export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   parent?: boolean | Prisma.Project$parentArgs<ExtArgs>
   children?: boolean | Prisma.Project$childrenArgs<ExtArgs>
   journalLines?: boolean | Prisma.Project$journalLinesArgs<ExtArgs>
+  participants?: boolean | Prisma.Project$participantsArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1203,6 +1339,7 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     parent: Prisma.$ProjectPayload<ExtArgs> | null
     children: Prisma.$ProjectPayload<ExtArgs>[]
     journalLines: Prisma.$JournalLinePayload<ExtArgs>[]
+    participants: Prisma.$ProjectParticipantPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1615,6 +1752,7 @@ export interface Prisma__ProjectClient<T, Null = never, ExtArgs extends runtime.
   parent<T extends Prisma.Project$parentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$parentArgs<ExtArgs>>): Prisma.Prisma__ProjectClient<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   children<T extends Prisma.Project$childrenArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$childrenArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   journalLines<T extends Prisma.Project$journalLinesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$journalLinesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  participants<T extends Prisma.Project$participantsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$participantsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectParticipantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2121,6 +2259,30 @@ export type Project$journalLinesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.JournalLineScalarFieldEnum | Prisma.JournalLineScalarFieldEnum[]
+}
+
+/**
+ * Project.participants
+ */
+export type Project$participantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectParticipant
+   */
+  select?: Prisma.ProjectParticipantSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectParticipant
+   */
+  omit?: Prisma.ProjectParticipantOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectParticipantInclude<ExtArgs> | null
+  where?: Prisma.ProjectParticipantWhereInput
+  orderBy?: Prisma.ProjectParticipantOrderByWithRelationInput | Prisma.ProjectParticipantOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectParticipantWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectParticipantScalarFieldEnum | Prisma.ProjectParticipantScalarFieldEnum[]
 }
 
 /**

@@ -68,6 +68,16 @@ export const TransactionImportStatus = {
 export type TransactionImportStatus = (typeof TransactionImportStatus)[keyof typeof TransactionImportStatus]
 
 
+export const SplitMode = {
+  EQUAL: 'EQUAL',
+  AMOUNT: 'AMOUNT',
+  SHARES: 'SHARES',
+  PERCENT: 'PERCENT'
+} as const
+
+export type SplitMode = (typeof SplitMode)[keyof typeof SplitMode]
+
+
 export const ProjectStatus = {
   ACTIVE: 'ACTIVE',
   CLOSED: 'CLOSED'

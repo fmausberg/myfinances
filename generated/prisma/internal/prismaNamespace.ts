@@ -412,7 +412,10 @@ export const ModelName = {
   BalanceCheckpoint: 'BalanceCheckpoint',
   Journal: 'Journal',
   JournalLine: 'JournalLine',
-  Project: 'Project'
+  JournalSplit: 'JournalSplit',
+  JournalSplitShare: 'JournalSplitShare',
+  Project: 'Project',
+  ProjectParticipant: 'ProjectParticipant'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -428,7 +431,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "rateLimit" | "partner" | "partnerUserLink" | "bucket" | "bookingAccountTemplate" | "bookingAccount" | "transaction" | "transactionImport" | "balanceCheckpoint" | "journal" | "journalLine" | "project"
+    modelProps: "user" | "session" | "account" | "verification" | "rateLimit" | "partner" | "partnerUserLink" | "bucket" | "bookingAccountTemplate" | "bookingAccount" | "transaction" | "transactionImport" | "balanceCheckpoint" | "journal" | "journalLine" | "journalSplit" | "journalSplitShare" | "project" | "projectParticipant"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1542,6 +1545,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    JournalSplit: {
+      payload: Prisma.$JournalSplitPayload<ExtArgs>
+      fields: Prisma.JournalSplitFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.JournalSplitFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.JournalSplitFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>
+        }
+        findFirst: {
+          args: Prisma.JournalSplitFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.JournalSplitFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>
+        }
+        findMany: {
+          args: Prisma.JournalSplitFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>[]
+        }
+        create: {
+          args: Prisma.JournalSplitCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>
+        }
+        createMany: {
+          args: Prisma.JournalSplitCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.JournalSplitCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>[]
+        }
+        delete: {
+          args: Prisma.JournalSplitDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>
+        }
+        update: {
+          args: Prisma.JournalSplitUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>
+        }
+        deleteMany: {
+          args: Prisma.JournalSplitDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.JournalSplitUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.JournalSplitUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>[]
+        }
+        upsert: {
+          args: Prisma.JournalSplitUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitPayload>
+        }
+        aggregate: {
+          args: Prisma.JournalSplitAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateJournalSplit>
+        }
+        groupBy: {
+          args: Prisma.JournalSplitGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.JournalSplitGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.JournalSplitCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.JournalSplitCountAggregateOutputType> | number
+        }
+      }
+    }
+    JournalSplitShare: {
+      payload: Prisma.$JournalSplitSharePayload<ExtArgs>
+      fields: Prisma.JournalSplitShareFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.JournalSplitShareFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.JournalSplitShareFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>
+        }
+        findFirst: {
+          args: Prisma.JournalSplitShareFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.JournalSplitShareFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>
+        }
+        findMany: {
+          args: Prisma.JournalSplitShareFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>[]
+        }
+        create: {
+          args: Prisma.JournalSplitShareCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>
+        }
+        createMany: {
+          args: Prisma.JournalSplitShareCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.JournalSplitShareCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>[]
+        }
+        delete: {
+          args: Prisma.JournalSplitShareDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>
+        }
+        update: {
+          args: Prisma.JournalSplitShareUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>
+        }
+        deleteMany: {
+          args: Prisma.JournalSplitShareDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.JournalSplitShareUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.JournalSplitShareUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>[]
+        }
+        upsert: {
+          args: Prisma.JournalSplitShareUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JournalSplitSharePayload>
+        }
+        aggregate: {
+          args: Prisma.JournalSplitShareAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateJournalSplitShare>
+        }
+        groupBy: {
+          args: Prisma.JournalSplitShareGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.JournalSplitShareGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.JournalSplitShareCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.JournalSplitShareCountAggregateOutputType> | number
+        }
+      }
+    }
     Project: {
       payload: Prisma.$ProjectPayload<ExtArgs>
       fields: Prisma.ProjectFieldRefs
@@ -1613,6 +1764,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ProjectCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ProjectCountAggregateOutputType> | number
+        }
+      }
+    }
+    ProjectParticipant: {
+      payload: Prisma.$ProjectParticipantPayload<ExtArgs>
+      fields: Prisma.ProjectParticipantFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProjectParticipantFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProjectParticipantFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>
+        }
+        findFirst: {
+          args: Prisma.ProjectParticipantFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProjectParticipantFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>
+        }
+        findMany: {
+          args: Prisma.ProjectParticipantFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>[]
+        }
+        create: {
+          args: Prisma.ProjectParticipantCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>
+        }
+        createMany: {
+          args: Prisma.ProjectParticipantCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ProjectParticipantCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>[]
+        }
+        delete: {
+          args: Prisma.ProjectParticipantDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>
+        }
+        update: {
+          args: Prisma.ProjectParticipantUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>
+        }
+        deleteMany: {
+          args: Prisma.ProjectParticipantDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProjectParticipantUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ProjectParticipantUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>[]
+        }
+        upsert: {
+          args: Prisma.ProjectParticipantUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectParticipantPayload>
+        }
+        aggregate: {
+          args: Prisma.ProjectParticipantAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProjectParticipant>
+        }
+        groupBy: {
+          args: Prisma.ProjectParticipantGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProjectParticipantGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProjectParticipantCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProjectParticipantCountAggregateOutputType> | number
         }
       }
     }
@@ -1903,11 +2128,47 @@ export const JournalLineScalarFieldEnum = {
   spreadFrom: 'spreadFrom',
   spreadTo: 'spreadTo',
   projectId: 'projectId',
+  purposeAccountId: 'purposeAccountId',
+  splitId: 'splitId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type JournalLineScalarFieldEnum = (typeof JournalLineScalarFieldEnum)[keyof typeof JournalLineScalarFieldEnum]
+
+
+export const JournalSplitScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  journalId: 'journalId',
+  position: 'position',
+  bookingAccountId: 'bookingAccountId',
+  shareAccountId: 'shareAccountId',
+  amount: 'amount',
+  mode: 'mode',
+  seed: 'seed',
+  serviceDate: 'serviceDate',
+  spreadFrom: 'spreadFrom',
+  spreadTo: 'spreadTo',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JournalSplitScalarFieldEnum = (typeof JournalSplitScalarFieldEnum)[keyof typeof JournalSplitScalarFieldEnum]
+
+
+export const JournalSplitShareScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  splitId: 'splitId',
+  partnerId: 'partnerId',
+  position: 'position',
+  value: 'value',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JournalSplitShareScalarFieldEnum = (typeof JournalSplitShareScalarFieldEnum)[keyof typeof JournalSplitShareScalarFieldEnum]
 
 
 export const ProjectScalarFieldEnum = {
@@ -1926,6 +2187,18 @@ export const ProjectScalarFieldEnum = {
 } as const
 
 export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const ProjectParticipantScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  projectId: 'projectId',
+  partnerId: 'partnerId',
+  position: 'position',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectParticipantScalarFieldEnum = (typeof ProjectParticipantScalarFieldEnum)[keyof typeof ProjectParticipantScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2151,6 +2424,20 @@ export type ListEnumTransactionImportStatusFieldRefInput<$PrismaModel> = FieldRe
 
 
 /**
+ * Reference to a field of type 'SplitMode'
+ */
+export type EnumSplitModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SplitMode'>
+    
+
+
+/**
+ * Reference to a field of type 'SplitMode[]'
+ */
+export type ListEnumSplitModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SplitMode[]'>
+    
+
+
+/**
  * Reference to a field of type 'ProjectStatus'
  */
 export type EnumProjectStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectStatus'>
@@ -2343,7 +2630,10 @@ export type GlobalOmitConfig = {
   balanceCheckpoint?: Prisma.BalanceCheckpointOmit
   journal?: Prisma.JournalOmit
   journalLine?: Prisma.JournalLineOmit
+  journalSplit?: Prisma.JournalSplitOmit
+  journalSplitShare?: Prisma.JournalSplitShareOmit
   project?: Prisma.ProjectOmit
+  projectParticipant?: Prisma.ProjectParticipantOmit
 }
 
 /* Types for Logging */

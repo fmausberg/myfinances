@@ -58,7 +58,7 @@ export function NavigationShell({ data, children }: { data: NavigationData; chil
   return (
     <div className="flex min-h-dvh flex-1 font-sans">
       <a href="#page-content" className="sr-only z-50 rounded bg-emerald-700 p-3 text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Zum Inhalt springen</a>
-      <aside id="desktop-navigation" aria-label="Seitenleiste" className={`sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-slate-200 bg-emerald-50 text-slate-900 ${expanded ? "md:flex" : "md:hidden"}`}>
+      <aside id="desktop-navigation" aria-label="Seitenleiste" className={`print:!hidden sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-slate-200 bg-emerald-50 text-slate-900 ${expanded ? "md:flex" : "md:hidden"}`}>
         <Link href="/" className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 px-5 font-semibold">
           <span className="rounded-lg bg-emerald-700 p-2 text-white"><NavigationIcon name="coins" /></span>My Finances
         </Link>
@@ -66,7 +66,7 @@ export function NavigationShell({ data, children }: { data: NavigationData; chil
         <UserFooter data={data} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white text-slate-900">
+        <header className="sticky top-0 z-20 border-b print:hidden border-slate-200 bg-white text-slate-900">
           <div className="hidden h-14 items-center gap-4 px-5 md:flex">
             <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} aria-controls="desktop-navigation" aria-label={expanded ? "Navigation einklappen" : "Navigation ausklappen"} className="rounded-md p-2 hover:bg-slate-100 focus-visible:outline-emerald-700"><NavigationIcon name="panel" /></button>
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-3 text-sm">

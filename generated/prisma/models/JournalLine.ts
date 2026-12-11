@@ -52,6 +52,8 @@ export type JournalLineMinAggregateOutputType = {
   spreadFrom: Date | null
   spreadTo: Date | null
   projectId: string | null
+  purposeAccountId: string | null
+  splitId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -70,6 +72,8 @@ export type JournalLineMaxAggregateOutputType = {
   spreadFrom: Date | null
   spreadTo: Date | null
   projectId: string | null
+  purposeAccountId: string | null
+  splitId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -88,6 +92,8 @@ export type JournalLineCountAggregateOutputType = {
   spreadFrom: number
   spreadTo: number
   projectId: number
+  purposeAccountId: number
+  splitId: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -120,6 +126,8 @@ export type JournalLineMinAggregateInputType = {
   spreadFrom?: true
   spreadTo?: true
   projectId?: true
+  purposeAccountId?: true
+  splitId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -138,6 +146,8 @@ export type JournalLineMaxAggregateInputType = {
   spreadFrom?: true
   spreadTo?: true
   projectId?: true
+  purposeAccountId?: true
+  splitId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -156,6 +166,8 @@ export type JournalLineCountAggregateInputType = {
   spreadFrom?: true
   spreadTo?: true
   projectId?: true
+  purposeAccountId?: true
+  splitId?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -261,6 +273,8 @@ export type JournalLineGroupByOutputType = {
   spreadFrom: Date | null
   spreadTo: Date | null
   projectId: string | null
+  purposeAccountId: string | null
+  splitId: string | null
   createdAt: Date
   updatedAt: Date
   _count: JournalLineCountAggregateOutputType | null
@@ -302,12 +316,16 @@ export type JournalLineWhereInput = {
   spreadFrom?: Prisma.DateTimeNullableFilter<"JournalLine"> | Date | string | null
   spreadTo?: Prisma.DateTimeNullableFilter<"JournalLine"> | Date | string | null
   projectId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
+  purposeAccountId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
+  splitId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
   createdAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   journal?: Prisma.XOR<Prisma.JournalScalarRelationFilter, Prisma.JournalWhereInput>
   bookingAccount?: Prisma.XOR<Prisma.BookingAccountScalarRelationFilter, Prisma.BookingAccountWhereInput>
   partner?: Prisma.XOR<Prisma.PartnerNullableScalarRelationFilter, Prisma.PartnerWhereInput> | null
   project?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null
+  purposeAccount?: Prisma.XOR<Prisma.BookingAccountNullableScalarRelationFilter, Prisma.BookingAccountWhereInput> | null
+  split?: Prisma.XOR<Prisma.JournalSplitNullableScalarRelationFilter, Prisma.JournalSplitWhereInput> | null
 }
 
 export type JournalLineOrderByWithRelationInput = {
@@ -324,12 +342,16 @@ export type JournalLineOrderByWithRelationInput = {
   spreadFrom?: Prisma.SortOrderInput | Prisma.SortOrder
   spreadTo?: Prisma.SortOrderInput | Prisma.SortOrder
   projectId?: Prisma.SortOrderInput | Prisma.SortOrder
+  purposeAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
+  splitId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   journal?: Prisma.JournalOrderByWithRelationInput
   bookingAccount?: Prisma.BookingAccountOrderByWithRelationInput
   partner?: Prisma.PartnerOrderByWithRelationInput
   project?: Prisma.ProjectOrderByWithRelationInput
+  purposeAccount?: Prisma.BookingAccountOrderByWithRelationInput
+  split?: Prisma.JournalSplitOrderByWithRelationInput
 }
 
 export type JournalLineWhereUniqueInput = Prisma.AtLeast<{
@@ -349,12 +371,16 @@ export type JournalLineWhereUniqueInput = Prisma.AtLeast<{
   spreadFrom?: Prisma.DateTimeNullableFilter<"JournalLine"> | Date | string | null
   spreadTo?: Prisma.DateTimeNullableFilter<"JournalLine"> | Date | string | null
   projectId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
+  purposeAccountId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
+  splitId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
   createdAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   journal?: Prisma.XOR<Prisma.JournalScalarRelationFilter, Prisma.JournalWhereInput>
   bookingAccount?: Prisma.XOR<Prisma.BookingAccountScalarRelationFilter, Prisma.BookingAccountWhereInput>
   partner?: Prisma.XOR<Prisma.PartnerNullableScalarRelationFilter, Prisma.PartnerWhereInput> | null
   project?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null
+  purposeAccount?: Prisma.XOR<Prisma.BookingAccountNullableScalarRelationFilter, Prisma.BookingAccountWhereInput> | null
+  split?: Prisma.XOR<Prisma.JournalSplitNullableScalarRelationFilter, Prisma.JournalSplitWhereInput> | null
 }, "id" | "number">
 
 export type JournalLineOrderByWithAggregationInput = {
@@ -371,6 +397,8 @@ export type JournalLineOrderByWithAggregationInput = {
   spreadFrom?: Prisma.SortOrderInput | Prisma.SortOrder
   spreadTo?: Prisma.SortOrderInput | Prisma.SortOrder
   projectId?: Prisma.SortOrderInput | Prisma.SortOrder
+  purposeAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
+  splitId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.JournalLineCountOrderByAggregateInput
@@ -397,6 +425,8 @@ export type JournalLineScalarWhereWithAggregatesInput = {
   spreadFrom?: Prisma.DateTimeNullableWithAggregatesFilter<"JournalLine"> | Date | string | null
   spreadTo?: Prisma.DateTimeNullableWithAggregatesFilter<"JournalLine"> | Date | string | null
   projectId?: Prisma.StringNullableWithAggregatesFilter<"JournalLine"> | string | null
+  purposeAccountId?: Prisma.StringNullableWithAggregatesFilter<"JournalLine"> | string | null
+  splitId?: Prisma.StringNullableWithAggregatesFilter<"JournalLine"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"JournalLine"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"JournalLine"> | Date | string
 }
@@ -417,6 +447,8 @@ export type JournalLineCreateInput = {
   bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
   partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
   project?: Prisma.ProjectCreateNestedOneWithoutJournalLinesInput
+  purposeAccount?: Prisma.BookingAccountCreateNestedOneWithoutPurposeLinesInput
+  split?: Prisma.JournalSplitCreateNestedOneWithoutLinesInput
 }
 
 export type JournalLineUncheckedCreateInput = {
@@ -433,6 +465,8 @@ export type JournalLineUncheckedCreateInput = {
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
   projectId?: string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -452,6 +486,8 @@ export type JournalLineUpdateInput = {
   bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
   partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
   project?: Prisma.ProjectUpdateOneWithoutJournalLinesNestedInput
+  purposeAccount?: Prisma.BookingAccountUpdateOneWithoutPurposeLinesNestedInput
+  split?: Prisma.JournalSplitUpdateOneWithoutLinesNestedInput
 }
 
 export type JournalLineUncheckedUpdateInput = {
@@ -468,6 +504,8 @@ export type JournalLineUncheckedUpdateInput = {
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -486,6 +524,8 @@ export type JournalLineCreateManyInput = {
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
   projectId?: string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -517,6 +557,8 @@ export type JournalLineUncheckedUpdateManyInput = {
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -545,6 +587,8 @@ export type JournalLineCountOrderByAggregateInput = {
   spreadFrom?: Prisma.SortOrder
   spreadTo?: Prisma.SortOrder
   projectId?: Prisma.SortOrder
+  purposeAccountId?: Prisma.SortOrder
+  splitId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -569,6 +613,8 @@ export type JournalLineMaxOrderByAggregateInput = {
   spreadFrom?: Prisma.SortOrder
   spreadTo?: Prisma.SortOrder
   projectId?: Prisma.SortOrder
+  purposeAccountId?: Prisma.SortOrder
+  splitId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -587,6 +633,8 @@ export type JournalLineMinOrderByAggregateInput = {
   spreadFrom?: Prisma.SortOrder
   spreadTo?: Prisma.SortOrder
   projectId?: Prisma.SortOrder
+  purposeAccountId?: Prisma.SortOrder
+  splitId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -646,10 +694,24 @@ export type JournalLineCreateNestedManyWithoutBookingAccountInput = {
   connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
 }
 
+export type JournalLineCreateNestedManyWithoutPurposeAccountInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutPurposeAccountInput, Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput> | Prisma.JournalLineCreateWithoutPurposeAccountInput[] | Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutPurposeAccountInput | Prisma.JournalLineCreateOrConnectWithoutPurposeAccountInput[]
+  createMany?: Prisma.JournalLineCreateManyPurposeAccountInputEnvelope
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+}
+
 export type JournalLineUncheckedCreateNestedManyWithoutBookingAccountInput = {
   create?: Prisma.XOR<Prisma.JournalLineCreateWithoutBookingAccountInput, Prisma.JournalLineUncheckedCreateWithoutBookingAccountInput> | Prisma.JournalLineCreateWithoutBookingAccountInput[] | Prisma.JournalLineUncheckedCreateWithoutBookingAccountInput[]
   connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutBookingAccountInput | Prisma.JournalLineCreateOrConnectWithoutBookingAccountInput[]
   createMany?: Prisma.JournalLineCreateManyBookingAccountInputEnvelope
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+}
+
+export type JournalLineUncheckedCreateNestedManyWithoutPurposeAccountInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutPurposeAccountInput, Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput> | Prisma.JournalLineCreateWithoutPurposeAccountInput[] | Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutPurposeAccountInput | Prisma.JournalLineCreateOrConnectWithoutPurposeAccountInput[]
+  createMany?: Prisma.JournalLineCreateManyPurposeAccountInputEnvelope
   connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
 }
 
@@ -667,6 +729,20 @@ export type JournalLineUpdateManyWithoutBookingAccountNestedInput = {
   deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
 }
 
+export type JournalLineUpdateManyWithoutPurposeAccountNestedInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutPurposeAccountInput, Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput> | Prisma.JournalLineCreateWithoutPurposeAccountInput[] | Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutPurposeAccountInput | Prisma.JournalLineCreateOrConnectWithoutPurposeAccountInput[]
+  upsert?: Prisma.JournalLineUpsertWithWhereUniqueWithoutPurposeAccountInput | Prisma.JournalLineUpsertWithWhereUniqueWithoutPurposeAccountInput[]
+  createMany?: Prisma.JournalLineCreateManyPurposeAccountInputEnvelope
+  set?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  disconnect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  delete?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  update?: Prisma.JournalLineUpdateWithWhereUniqueWithoutPurposeAccountInput | Prisma.JournalLineUpdateWithWhereUniqueWithoutPurposeAccountInput[]
+  updateMany?: Prisma.JournalLineUpdateManyWithWhereWithoutPurposeAccountInput | Prisma.JournalLineUpdateManyWithWhereWithoutPurposeAccountInput[]
+  deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
+}
+
 export type JournalLineUncheckedUpdateManyWithoutBookingAccountNestedInput = {
   create?: Prisma.XOR<Prisma.JournalLineCreateWithoutBookingAccountInput, Prisma.JournalLineUncheckedCreateWithoutBookingAccountInput> | Prisma.JournalLineCreateWithoutBookingAccountInput[] | Prisma.JournalLineUncheckedCreateWithoutBookingAccountInput[]
   connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutBookingAccountInput | Prisma.JournalLineCreateOrConnectWithoutBookingAccountInput[]
@@ -678,6 +754,20 @@ export type JournalLineUncheckedUpdateManyWithoutBookingAccountNestedInput = {
   connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
   update?: Prisma.JournalLineUpdateWithWhereUniqueWithoutBookingAccountInput | Prisma.JournalLineUpdateWithWhereUniqueWithoutBookingAccountInput[]
   updateMany?: Prisma.JournalLineUpdateManyWithWhereWithoutBookingAccountInput | Prisma.JournalLineUpdateManyWithWhereWithoutBookingAccountInput[]
+  deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
+}
+
+export type JournalLineUncheckedUpdateManyWithoutPurposeAccountNestedInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutPurposeAccountInput, Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput> | Prisma.JournalLineCreateWithoutPurposeAccountInput[] | Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutPurposeAccountInput | Prisma.JournalLineCreateOrConnectWithoutPurposeAccountInput[]
+  upsert?: Prisma.JournalLineUpsertWithWhereUniqueWithoutPurposeAccountInput | Prisma.JournalLineUpsertWithWhereUniqueWithoutPurposeAccountInput[]
+  createMany?: Prisma.JournalLineCreateManyPurposeAccountInputEnvelope
+  set?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  disconnect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  delete?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  update?: Prisma.JournalLineUpdateWithWhereUniqueWithoutPurposeAccountInput | Prisma.JournalLineUpdateWithWhereUniqueWithoutPurposeAccountInput[]
+  updateMany?: Prisma.JournalLineUpdateManyWithWhereWithoutPurposeAccountInput | Prisma.JournalLineUpdateManyWithWhereWithoutPurposeAccountInput[]
   deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
 }
 
@@ -720,6 +810,48 @@ export type JournalLineUncheckedUpdateManyWithoutJournalNestedInput = {
   connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
   update?: Prisma.JournalLineUpdateWithWhereUniqueWithoutJournalInput | Prisma.JournalLineUpdateWithWhereUniqueWithoutJournalInput[]
   updateMany?: Prisma.JournalLineUpdateManyWithWhereWithoutJournalInput | Prisma.JournalLineUpdateManyWithWhereWithoutJournalInput[]
+  deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
+}
+
+export type JournalLineCreateNestedManyWithoutSplitInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutSplitInput, Prisma.JournalLineUncheckedCreateWithoutSplitInput> | Prisma.JournalLineCreateWithoutSplitInput[] | Prisma.JournalLineUncheckedCreateWithoutSplitInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutSplitInput | Prisma.JournalLineCreateOrConnectWithoutSplitInput[]
+  createMany?: Prisma.JournalLineCreateManySplitInputEnvelope
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+}
+
+export type JournalLineUncheckedCreateNestedManyWithoutSplitInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutSplitInput, Prisma.JournalLineUncheckedCreateWithoutSplitInput> | Prisma.JournalLineCreateWithoutSplitInput[] | Prisma.JournalLineUncheckedCreateWithoutSplitInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutSplitInput | Prisma.JournalLineCreateOrConnectWithoutSplitInput[]
+  createMany?: Prisma.JournalLineCreateManySplitInputEnvelope
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+}
+
+export type JournalLineUpdateManyWithoutSplitNestedInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutSplitInput, Prisma.JournalLineUncheckedCreateWithoutSplitInput> | Prisma.JournalLineCreateWithoutSplitInput[] | Prisma.JournalLineUncheckedCreateWithoutSplitInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutSplitInput | Prisma.JournalLineCreateOrConnectWithoutSplitInput[]
+  upsert?: Prisma.JournalLineUpsertWithWhereUniqueWithoutSplitInput | Prisma.JournalLineUpsertWithWhereUniqueWithoutSplitInput[]
+  createMany?: Prisma.JournalLineCreateManySplitInputEnvelope
+  set?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  disconnect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  delete?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  update?: Prisma.JournalLineUpdateWithWhereUniqueWithoutSplitInput | Prisma.JournalLineUpdateWithWhereUniqueWithoutSplitInput[]
+  updateMany?: Prisma.JournalLineUpdateManyWithWhereWithoutSplitInput | Prisma.JournalLineUpdateManyWithWhereWithoutSplitInput[]
+  deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
+}
+
+export type JournalLineUncheckedUpdateManyWithoutSplitNestedInput = {
+  create?: Prisma.XOR<Prisma.JournalLineCreateWithoutSplitInput, Prisma.JournalLineUncheckedCreateWithoutSplitInput> | Prisma.JournalLineCreateWithoutSplitInput[] | Prisma.JournalLineUncheckedCreateWithoutSplitInput[]
+  connectOrCreate?: Prisma.JournalLineCreateOrConnectWithoutSplitInput | Prisma.JournalLineCreateOrConnectWithoutSplitInput[]
+  upsert?: Prisma.JournalLineUpsertWithWhereUniqueWithoutSplitInput | Prisma.JournalLineUpsertWithWhereUniqueWithoutSplitInput[]
+  createMany?: Prisma.JournalLineCreateManySplitInputEnvelope
+  set?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  disconnect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  delete?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  connect?: Prisma.JournalLineWhereUniqueInput | Prisma.JournalLineWhereUniqueInput[]
+  update?: Prisma.JournalLineUpdateWithWhereUniqueWithoutSplitInput | Prisma.JournalLineUpdateWithWhereUniqueWithoutSplitInput[]
+  updateMany?: Prisma.JournalLineUpdateManyWithWhereWithoutSplitInput | Prisma.JournalLineUpdateManyWithWhereWithoutSplitInput[]
   deleteMany?: Prisma.JournalLineScalarWhereInput | Prisma.JournalLineScalarWhereInput[]
 }
 
@@ -780,6 +912,8 @@ export type JournalLineCreateWithoutPartnerInput = {
   journal: Prisma.JournalCreateNestedOneWithoutLinesInput
   bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
   project?: Prisma.ProjectCreateNestedOneWithoutJournalLinesInput
+  purposeAccount?: Prisma.BookingAccountCreateNestedOneWithoutPurposeLinesInput
+  split?: Prisma.JournalSplitCreateNestedOneWithoutLinesInput
 }
 
 export type JournalLineUncheckedCreateWithoutPartnerInput = {
@@ -795,6 +929,8 @@ export type JournalLineUncheckedCreateWithoutPartnerInput = {
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
   projectId?: string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -842,6 +978,8 @@ export type JournalLineScalarWhereInput = {
   spreadFrom?: Prisma.DateTimeNullableFilter<"JournalLine"> | Date | string | null
   spreadTo?: Prisma.DateTimeNullableFilter<"JournalLine"> | Date | string | null
   projectId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
+  purposeAccountId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
+  splitId?: Prisma.StringNullableFilter<"JournalLine"> | string | null
   createdAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"JournalLine"> | Date | string
 }
@@ -861,6 +999,8 @@ export type JournalLineCreateWithoutBookingAccountInput = {
   journal: Prisma.JournalCreateNestedOneWithoutLinesInput
   partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
   project?: Prisma.ProjectCreateNestedOneWithoutJournalLinesInput
+  purposeAccount?: Prisma.BookingAccountCreateNestedOneWithoutPurposeLinesInput
+  split?: Prisma.JournalSplitCreateNestedOneWithoutLinesInput
 }
 
 export type JournalLineUncheckedCreateWithoutBookingAccountInput = {
@@ -876,6 +1016,8 @@ export type JournalLineUncheckedCreateWithoutBookingAccountInput = {
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
   projectId?: string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -887,6 +1029,54 @@ export type JournalLineCreateOrConnectWithoutBookingAccountInput = {
 
 export type JournalLineCreateManyBookingAccountInputEnvelope = {
   data: Prisma.JournalLineCreateManyBookingAccountInput | Prisma.JournalLineCreateManyBookingAccountInput[]
+  skipDuplicates?: boolean
+}
+
+export type JournalLineCreateWithoutPurposeAccountInput = {
+  id?: string
+  number?: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  spreadFrom?: Date | string | null
+  spreadTo?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  journal: Prisma.JournalCreateNestedOneWithoutLinesInput
+  bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
+  partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
+  project?: Prisma.ProjectCreateNestedOneWithoutJournalLinesInput
+  split?: Prisma.JournalSplitCreateNestedOneWithoutLinesInput
+}
+
+export type JournalLineUncheckedCreateWithoutPurposeAccountInput = {
+  id?: string
+  number?: number
+  journalId: string
+  bookingAccountId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  partnerId?: string | null
+  spreadFrom?: Date | string | null
+  spreadTo?: Date | string | null
+  projectId?: string | null
+  splitId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type JournalLineCreateOrConnectWithoutPurposeAccountInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  create: Prisma.XOR<Prisma.JournalLineCreateWithoutPurposeAccountInput, Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput>
+}
+
+export type JournalLineCreateManyPurposeAccountInputEnvelope = {
+  data: Prisma.JournalLineCreateManyPurposeAccountInput | Prisma.JournalLineCreateManyPurposeAccountInput[]
   skipDuplicates?: boolean
 }
 
@@ -906,6 +1096,22 @@ export type JournalLineUpdateManyWithWhereWithoutBookingAccountInput = {
   data: Prisma.XOR<Prisma.JournalLineUpdateManyMutationInput, Prisma.JournalLineUncheckedUpdateManyWithoutBookingAccountInput>
 }
 
+export type JournalLineUpsertWithWhereUniqueWithoutPurposeAccountInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  update: Prisma.XOR<Prisma.JournalLineUpdateWithoutPurposeAccountInput, Prisma.JournalLineUncheckedUpdateWithoutPurposeAccountInput>
+  create: Prisma.XOR<Prisma.JournalLineCreateWithoutPurposeAccountInput, Prisma.JournalLineUncheckedCreateWithoutPurposeAccountInput>
+}
+
+export type JournalLineUpdateWithWhereUniqueWithoutPurposeAccountInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  data: Prisma.XOR<Prisma.JournalLineUpdateWithoutPurposeAccountInput, Prisma.JournalLineUncheckedUpdateWithoutPurposeAccountInput>
+}
+
+export type JournalLineUpdateManyWithWhereWithoutPurposeAccountInput = {
+  where: Prisma.JournalLineScalarWhereInput
+  data: Prisma.XOR<Prisma.JournalLineUpdateManyMutationInput, Prisma.JournalLineUncheckedUpdateManyWithoutPurposeAccountInput>
+}
+
 export type JournalLineCreateWithoutJournalInput = {
   id?: string
   number?: number
@@ -921,6 +1127,8 @@ export type JournalLineCreateWithoutJournalInput = {
   bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
   partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
   project?: Prisma.ProjectCreateNestedOneWithoutJournalLinesInput
+  purposeAccount?: Prisma.BookingAccountCreateNestedOneWithoutPurposeLinesInput
+  split?: Prisma.JournalSplitCreateNestedOneWithoutLinesInput
 }
 
 export type JournalLineUncheckedCreateWithoutJournalInput = {
@@ -936,6 +1144,8 @@ export type JournalLineUncheckedCreateWithoutJournalInput = {
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
   projectId?: string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -966,6 +1176,70 @@ export type JournalLineUpdateManyWithWhereWithoutJournalInput = {
   data: Prisma.XOR<Prisma.JournalLineUpdateManyMutationInput, Prisma.JournalLineUncheckedUpdateManyWithoutJournalInput>
 }
 
+export type JournalLineCreateWithoutSplitInput = {
+  id?: string
+  number?: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  spreadFrom?: Date | string | null
+  spreadTo?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  journal: Prisma.JournalCreateNestedOneWithoutLinesInput
+  bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
+  partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
+  project?: Prisma.ProjectCreateNestedOneWithoutJournalLinesInput
+  purposeAccount?: Prisma.BookingAccountCreateNestedOneWithoutPurposeLinesInput
+}
+
+export type JournalLineUncheckedCreateWithoutSplitInput = {
+  id?: string
+  number?: number
+  journalId: string
+  bookingAccountId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  partnerId?: string | null
+  spreadFrom?: Date | string | null
+  spreadTo?: Date | string | null
+  projectId?: string | null
+  purposeAccountId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type JournalLineCreateOrConnectWithoutSplitInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  create: Prisma.XOR<Prisma.JournalLineCreateWithoutSplitInput, Prisma.JournalLineUncheckedCreateWithoutSplitInput>
+}
+
+export type JournalLineCreateManySplitInputEnvelope = {
+  data: Prisma.JournalLineCreateManySplitInput | Prisma.JournalLineCreateManySplitInput[]
+  skipDuplicates?: boolean
+}
+
+export type JournalLineUpsertWithWhereUniqueWithoutSplitInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  update: Prisma.XOR<Prisma.JournalLineUpdateWithoutSplitInput, Prisma.JournalLineUncheckedUpdateWithoutSplitInput>
+  create: Prisma.XOR<Prisma.JournalLineCreateWithoutSplitInput, Prisma.JournalLineUncheckedCreateWithoutSplitInput>
+}
+
+export type JournalLineUpdateWithWhereUniqueWithoutSplitInput = {
+  where: Prisma.JournalLineWhereUniqueInput
+  data: Prisma.XOR<Prisma.JournalLineUpdateWithoutSplitInput, Prisma.JournalLineUncheckedUpdateWithoutSplitInput>
+}
+
+export type JournalLineUpdateManyWithWhereWithoutSplitInput = {
+  where: Prisma.JournalLineScalarWhereInput
+  data: Prisma.XOR<Prisma.JournalLineUpdateManyMutationInput, Prisma.JournalLineUncheckedUpdateManyWithoutSplitInput>
+}
+
 export type JournalLineCreateWithoutProjectInput = {
   id?: string
   number?: number
@@ -981,6 +1255,8 @@ export type JournalLineCreateWithoutProjectInput = {
   journal: Prisma.JournalCreateNestedOneWithoutLinesInput
   bookingAccount: Prisma.BookingAccountCreateNestedOneWithoutJournalLinesInput
   partner?: Prisma.PartnerCreateNestedOneWithoutJournalLinesInput
+  purposeAccount?: Prisma.BookingAccountCreateNestedOneWithoutPurposeLinesInput
+  split?: Prisma.JournalSplitCreateNestedOneWithoutLinesInput
 }
 
 export type JournalLineUncheckedCreateWithoutProjectInput = {
@@ -996,6 +1272,8 @@ export type JournalLineUncheckedCreateWithoutProjectInput = {
   partnerId?: string | null
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1039,6 +1317,8 @@ export type JournalLineCreateManyPartnerInput = {
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
   projectId?: string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1057,6 +1337,8 @@ export type JournalLineUpdateWithoutPartnerInput = {
   journal?: Prisma.JournalUpdateOneRequiredWithoutLinesNestedInput
   bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
   project?: Prisma.ProjectUpdateOneWithoutJournalLinesNestedInput
+  purposeAccount?: Prisma.BookingAccountUpdateOneWithoutPurposeLinesNestedInput
+  split?: Prisma.JournalSplitUpdateOneWithoutLinesNestedInput
 }
 
 export type JournalLineUncheckedUpdateWithoutPartnerInput = {
@@ -1072,6 +1354,8 @@ export type JournalLineUncheckedUpdateWithoutPartnerInput = {
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1089,6 +1373,8 @@ export type JournalLineUncheckedUpdateManyWithoutPartnerInput = {
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1106,6 +1392,27 @@ export type JournalLineCreateManyBookingAccountInput = {
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
   projectId?: string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type JournalLineCreateManyPurposeAccountInput = {
+  id?: string
+  number?: number
+  journalId: string
+  bookingAccountId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  partnerId?: string | null
+  spreadFrom?: Date | string | null
+  spreadTo?: Date | string | null
+  projectId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1124,6 +1431,8 @@ export type JournalLineUpdateWithoutBookingAccountInput = {
   journal?: Prisma.JournalUpdateOneRequiredWithoutLinesNestedInput
   partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
   project?: Prisma.ProjectUpdateOneWithoutJournalLinesNestedInput
+  purposeAccount?: Prisma.BookingAccountUpdateOneWithoutPurposeLinesNestedInput
+  split?: Prisma.JournalSplitUpdateOneWithoutLinesNestedInput
 }
 
 export type JournalLineUncheckedUpdateWithoutBookingAccountInput = {
@@ -1139,6 +1448,8 @@ export type JournalLineUncheckedUpdateWithoutBookingAccountInput = {
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1156,6 +1467,64 @@ export type JournalLineUncheckedUpdateManyWithoutBookingAccountInput = {
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type JournalLineUpdateWithoutPurposeAccountInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  journal?: Prisma.JournalUpdateOneRequiredWithoutLinesNestedInput
+  bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
+  partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
+  project?: Prisma.ProjectUpdateOneWithoutJournalLinesNestedInput
+  split?: Prisma.JournalSplitUpdateOneWithoutLinesNestedInput
+}
+
+export type JournalLineUncheckedUpdateWithoutPurposeAccountInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  journalId?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type JournalLineUncheckedUpdateManyWithoutPurposeAccountInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  journalId?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1173,6 +1542,8 @@ export type JournalLineCreateManyJournalInput = {
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
   projectId?: string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1191,6 +1562,8 @@ export type JournalLineUpdateWithoutJournalInput = {
   bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
   partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
   project?: Prisma.ProjectUpdateOneWithoutJournalLinesNestedInput
+  purposeAccount?: Prisma.BookingAccountUpdateOneWithoutPurposeLinesNestedInput
+  split?: Prisma.JournalSplitUpdateOneWithoutLinesNestedInput
 }
 
 export type JournalLineUncheckedUpdateWithoutJournalInput = {
@@ -1206,6 +1579,8 @@ export type JournalLineUncheckedUpdateWithoutJournalInput = {
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1223,6 +1598,83 @@ export type JournalLineUncheckedUpdateManyWithoutJournalInput = {
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type JournalLineCreateManySplitInput = {
+  id?: string
+  number?: number
+  journalId: string
+  bookingAccountId: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: string | null
+  position?: number
+  isTransactionLine?: boolean
+  isClearingLine?: boolean
+  partnerId?: string | null
+  spreadFrom?: Date | string | null
+  spreadTo?: Date | string | null
+  projectId?: string | null
+  purposeAccountId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type JournalLineUpdateWithoutSplitInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  journal?: Prisma.JournalUpdateOneRequiredWithoutLinesNestedInput
+  bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
+  partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
+  project?: Prisma.ProjectUpdateOneWithoutJournalLinesNestedInput
+  purposeAccount?: Prisma.BookingAccountUpdateOneWithoutPurposeLinesNestedInput
+}
+
+export type JournalLineUncheckedUpdateWithoutSplitInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  journalId?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type JournalLineUncheckedUpdateManyWithoutSplitInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  journalId?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  isTransactionLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isClearingLine?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1240,6 +1692,8 @@ export type JournalLineCreateManyProjectInput = {
   partnerId?: string | null
   spreadFrom?: Date | string | null
   spreadTo?: Date | string | null
+  purposeAccountId?: string | null
+  splitId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1258,6 +1712,8 @@ export type JournalLineUpdateWithoutProjectInput = {
   journal?: Prisma.JournalUpdateOneRequiredWithoutLinesNestedInput
   bookingAccount?: Prisma.BookingAccountUpdateOneRequiredWithoutJournalLinesNestedInput
   partner?: Prisma.PartnerUpdateOneWithoutJournalLinesNestedInput
+  purposeAccount?: Prisma.BookingAccountUpdateOneWithoutPurposeLinesNestedInput
+  split?: Prisma.JournalSplitUpdateOneWithoutLinesNestedInput
 }
 
 export type JournalLineUncheckedUpdateWithoutProjectInput = {
@@ -1273,6 +1729,8 @@ export type JournalLineUncheckedUpdateWithoutProjectInput = {
   partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1290,6 +1748,8 @@ export type JournalLineUncheckedUpdateManyWithoutProjectInput = {
   partnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   spreadFrom?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   spreadTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purposeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  splitId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1310,12 +1770,16 @@ export type JournalLineSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   spreadFrom?: boolean
   spreadTo?: boolean
   projectId?: boolean
+  purposeAccountId?: boolean
+  splitId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
   project?: boolean | Prisma.JournalLine$projectArgs<ExtArgs>
+  purposeAccount?: boolean | Prisma.JournalLine$purposeAccountArgs<ExtArgs>
+  split?: boolean | Prisma.JournalLine$splitArgs<ExtArgs>
 }, ExtArgs["result"]["journalLine"]>
 
 export type JournalLineSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1332,12 +1796,16 @@ export type JournalLineSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   spreadFrom?: boolean
   spreadTo?: boolean
   projectId?: boolean
+  purposeAccountId?: boolean
+  splitId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
   project?: boolean | Prisma.JournalLine$projectArgs<ExtArgs>
+  purposeAccount?: boolean | Prisma.JournalLine$purposeAccountArgs<ExtArgs>
+  split?: boolean | Prisma.JournalLine$splitArgs<ExtArgs>
 }, ExtArgs["result"]["journalLine"]>
 
 export type JournalLineSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1354,12 +1822,16 @@ export type JournalLineSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   spreadFrom?: boolean
   spreadTo?: boolean
   projectId?: boolean
+  purposeAccountId?: boolean
+  splitId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
   project?: boolean | Prisma.JournalLine$projectArgs<ExtArgs>
+  purposeAccount?: boolean | Prisma.JournalLine$purposeAccountArgs<ExtArgs>
+  split?: boolean | Prisma.JournalLine$splitArgs<ExtArgs>
 }, ExtArgs["result"]["journalLine"]>
 
 export type JournalLineSelectScalar = {
@@ -1376,28 +1848,36 @@ export type JournalLineSelectScalar = {
   spreadFrom?: boolean
   spreadTo?: boolean
   projectId?: boolean
+  purposeAccountId?: boolean
+  splitId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type JournalLineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "number" | "journalId" | "bookingAccountId" | "amount" | "description" | "position" | "isTransactionLine" | "isClearingLine" | "partnerId" | "spreadFrom" | "spreadTo" | "projectId" | "createdAt" | "updatedAt", ExtArgs["result"]["journalLine"]>
+export type JournalLineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "number" | "journalId" | "bookingAccountId" | "amount" | "description" | "position" | "isTransactionLine" | "isClearingLine" | "partnerId" | "spreadFrom" | "spreadTo" | "projectId" | "purposeAccountId" | "splitId" | "createdAt" | "updatedAt", ExtArgs["result"]["journalLine"]>
 export type JournalLineInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
   project?: boolean | Prisma.JournalLine$projectArgs<ExtArgs>
+  purposeAccount?: boolean | Prisma.JournalLine$purposeAccountArgs<ExtArgs>
+  split?: boolean | Prisma.JournalLine$splitArgs<ExtArgs>
 }
 export type JournalLineIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
   project?: boolean | Prisma.JournalLine$projectArgs<ExtArgs>
+  purposeAccount?: boolean | Prisma.JournalLine$purposeAccountArgs<ExtArgs>
+  split?: boolean | Prisma.JournalLine$splitArgs<ExtArgs>
 }
 export type JournalLineIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   journal?: boolean | Prisma.JournalDefaultArgs<ExtArgs>
   bookingAccount?: boolean | Prisma.BookingAccountDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.JournalLine$partnerArgs<ExtArgs>
   project?: boolean | Prisma.JournalLine$projectArgs<ExtArgs>
+  purposeAccount?: boolean | Prisma.JournalLine$purposeAccountArgs<ExtArgs>
+  split?: boolean | Prisma.JournalLine$splitArgs<ExtArgs>
 }
 
 export type $JournalLinePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1407,6 +1887,8 @@ export type $JournalLinePayload<ExtArgs extends runtime.Types.Extensions.Interna
     bookingAccount: Prisma.$BookingAccountPayload<ExtArgs>
     partner: Prisma.$PartnerPayload<ExtArgs> | null
     project: Prisma.$ProjectPayload<ExtArgs> | null
+    purposeAccount: Prisma.$BookingAccountPayload<ExtArgs> | null
+    split: Prisma.$JournalSplitPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1422,6 +1904,8 @@ export type $JournalLinePayload<ExtArgs extends runtime.Types.Extensions.Interna
     spreadFrom: Date | null
     spreadTo: Date | null
     projectId: string | null
+    purposeAccountId: string | null
+    splitId: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["journalLine"]>
@@ -1822,6 +2306,8 @@ export interface Prisma__JournalLineClient<T, Null = never, ExtArgs extends runt
   bookingAccount<T extends Prisma.BookingAccountDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingAccountDefaultArgs<ExtArgs>>): Prisma.Prisma__BookingAccountClient<runtime.Types.Result.GetResult<Prisma.$BookingAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   partner<T extends Prisma.JournalLine$partnerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.JournalLine$partnerArgs<ExtArgs>>): Prisma.Prisma__PartnerClient<runtime.Types.Result.GetResult<Prisma.$PartnerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   project<T extends Prisma.JournalLine$projectArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.JournalLine$projectArgs<ExtArgs>>): Prisma.Prisma__ProjectClient<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  purposeAccount<T extends Prisma.JournalLine$purposeAccountArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.JournalLine$purposeAccountArgs<ExtArgs>>): Prisma.Prisma__BookingAccountClient<runtime.Types.Result.GetResult<Prisma.$BookingAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  split<T extends Prisma.JournalLine$splitArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.JournalLine$splitArgs<ExtArgs>>): Prisma.Prisma__JournalSplitClient<runtime.Types.Result.GetResult<Prisma.$JournalSplitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1864,6 +2350,8 @@ export interface JournalLineFieldRefs {
   readonly spreadFrom: Prisma.FieldRef<"JournalLine", 'DateTime'>
   readonly spreadTo: Prisma.FieldRef<"JournalLine", 'DateTime'>
   readonly projectId: Prisma.FieldRef<"JournalLine", 'String'>
+  readonly purposeAccountId: Prisma.FieldRef<"JournalLine", 'String'>
+  readonly splitId: Prisma.FieldRef<"JournalLine", 'String'>
   readonly createdAt: Prisma.FieldRef<"JournalLine", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"JournalLine", 'DateTime'>
 }
@@ -2302,6 +2790,44 @@ export type JournalLine$projectArgs<ExtArgs extends runtime.Types.Extensions.Int
    */
   include?: Prisma.ProjectInclude<ExtArgs> | null
   where?: Prisma.ProjectWhereInput
+}
+
+/**
+ * JournalLine.purposeAccount
+ */
+export type JournalLine$purposeAccountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BookingAccount
+   */
+  select?: Prisma.BookingAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BookingAccount
+   */
+  omit?: Prisma.BookingAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BookingAccountInclude<ExtArgs> | null
+  where?: Prisma.BookingAccountWhereInput
+}
+
+/**
+ * JournalLine.split
+ */
+export type JournalLine$splitArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the JournalSplit
+   */
+  select?: Prisma.JournalSplitSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the JournalSplit
+   */
+  omit?: Prisma.JournalSplitOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JournalSplitInclude<ExtArgs> | null
+  where?: Prisma.JournalSplitWhereInput
 }
 
 /**
