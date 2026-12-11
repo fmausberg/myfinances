@@ -342,6 +342,8 @@ model Journal {
   accruals      Journal[]      @relation("JournalAccruals")
   lines         JournalLine[]
   splits        JournalSplit[]
+  // Anmeldung whose Anzahlung this journal books.
+  registration  ProjectParticipant?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
@@ -485,16 +487,23 @@ model Project {
 }
 
 // Teilnehmer of a project (e.g. the friends on a trip), preselected when a line
-// of the project is split.
+// of the project is split. An Anmeldung is a Teilnehmer with a registration day
+// and optionally an Anzahlung, which journalId books (Forderung an Erhaltene
+// Anzahlungen, both lines with the partner and the project); written only
+// through lib/project-registration.ts.
 model ProjectParticipant {
-  id        String   @id @default(cuid())
-  number    Int      @unique @default(autoincrement())
-  projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  partnerId String
-  partner   Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
-  position  Int      @default(0)
-  createdAt DateTime @default(now())
+  id           String    @id @default(cuid())
+  number       Int       @unique @default(autoincrement())
+  projectId    String
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  partnerId    String
+  partner      Partner   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  position     Int       @default(0)
+  registeredAt DateTime?
+  deposit      Decimal?  @db.Decimal(19, 2)
+  journalId    String?   @unique
+  journal      Journal?  @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
 
   @@unique([projectId, partnerId])
   @@index([partnerId])

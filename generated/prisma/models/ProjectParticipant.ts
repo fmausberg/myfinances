@@ -29,11 +29,13 @@ export type AggregateProjectParticipant = {
 export type ProjectParticipantAvgAggregateOutputType = {
   number: number | null
   position: number | null
+  deposit: runtime.Decimal | null
 }
 
 export type ProjectParticipantSumAggregateOutputType = {
   number: number | null
   position: number | null
+  deposit: runtime.Decimal | null
 }
 
 export type ProjectParticipantMinAggregateOutputType = {
@@ -42,6 +44,9 @@ export type ProjectParticipantMinAggregateOutputType = {
   projectId: string | null
   partnerId: string | null
   position: number | null
+  registeredAt: Date | null
+  deposit: runtime.Decimal | null
+  journalId: string | null
   createdAt: Date | null
 }
 
@@ -51,6 +56,9 @@ export type ProjectParticipantMaxAggregateOutputType = {
   projectId: string | null
   partnerId: string | null
   position: number | null
+  registeredAt: Date | null
+  deposit: runtime.Decimal | null
+  journalId: string | null
   createdAt: Date | null
 }
 
@@ -60,6 +68,9 @@ export type ProjectParticipantCountAggregateOutputType = {
   projectId: number
   partnerId: number
   position: number
+  registeredAt: number
+  deposit: number
+  journalId: number
   createdAt: number
   _all: number
 }
@@ -68,11 +79,13 @@ export type ProjectParticipantCountAggregateOutputType = {
 export type ProjectParticipantAvgAggregateInputType = {
   number?: true
   position?: true
+  deposit?: true
 }
 
 export type ProjectParticipantSumAggregateInputType = {
   number?: true
   position?: true
+  deposit?: true
 }
 
 export type ProjectParticipantMinAggregateInputType = {
@@ -81,6 +94,9 @@ export type ProjectParticipantMinAggregateInputType = {
   projectId?: true
   partnerId?: true
   position?: true
+  registeredAt?: true
+  deposit?: true
+  journalId?: true
   createdAt?: true
 }
 
@@ -90,6 +106,9 @@ export type ProjectParticipantMaxAggregateInputType = {
   projectId?: true
   partnerId?: true
   position?: true
+  registeredAt?: true
+  deposit?: true
+  journalId?: true
   createdAt?: true
 }
 
@@ -99,6 +118,9 @@ export type ProjectParticipantCountAggregateInputType = {
   projectId?: true
   partnerId?: true
   position?: true
+  registeredAt?: true
+  deposit?: true
+  journalId?: true
   createdAt?: true
   _all?: true
 }
@@ -195,6 +217,9 @@ export type ProjectParticipantGroupByOutputType = {
   projectId: string
   partnerId: string
   position: number
+  registeredAt: Date | null
+  deposit: runtime.Decimal | null
+  journalId: string | null
   createdAt: Date
   _count: ProjectParticipantCountAggregateOutputType | null
   _avg: ProjectParticipantAvgAggregateOutputType | null
@@ -227,9 +252,13 @@ export type ProjectParticipantWhereInput = {
   projectId?: Prisma.StringFilter<"ProjectParticipant"> | string
   partnerId?: Prisma.StringFilter<"ProjectParticipant"> | string
   position?: Prisma.IntFilter<"ProjectParticipant"> | number
+  registeredAt?: Prisma.DateTimeNullableFilter<"ProjectParticipant"> | Date | string | null
+  deposit?: Prisma.DecimalNullableFilter<"ProjectParticipant"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.StringNullableFilter<"ProjectParticipant"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ProjectParticipant"> | Date | string
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
   partner?: Prisma.XOR<Prisma.PartnerScalarRelationFilter, Prisma.PartnerWhereInput>
+  journal?: Prisma.XOR<Prisma.JournalNullableScalarRelationFilter, Prisma.JournalWhereInput> | null
 }
 
 export type ProjectParticipantOrderByWithRelationInput = {
@@ -238,14 +267,19 @@ export type ProjectParticipantOrderByWithRelationInput = {
   projectId?: Prisma.SortOrder
   partnerId?: Prisma.SortOrder
   position?: Prisma.SortOrder
+  registeredAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  deposit?: Prisma.SortOrderInput | Prisma.SortOrder
+  journalId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   project?: Prisma.ProjectOrderByWithRelationInput
   partner?: Prisma.PartnerOrderByWithRelationInput
+  journal?: Prisma.JournalOrderByWithRelationInput
 }
 
 export type ProjectParticipantWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   number?: number
+  journalId?: string
   projectId_partnerId?: Prisma.ProjectParticipantProjectIdPartnerIdCompoundUniqueInput
   AND?: Prisma.ProjectParticipantWhereInput | Prisma.ProjectParticipantWhereInput[]
   OR?: Prisma.ProjectParticipantWhereInput[]
@@ -253,10 +287,13 @@ export type ProjectParticipantWhereUniqueInput = Prisma.AtLeast<{
   projectId?: Prisma.StringFilter<"ProjectParticipant"> | string
   partnerId?: Prisma.StringFilter<"ProjectParticipant"> | string
   position?: Prisma.IntFilter<"ProjectParticipant"> | number
+  registeredAt?: Prisma.DateTimeNullableFilter<"ProjectParticipant"> | Date | string | null
+  deposit?: Prisma.DecimalNullableFilter<"ProjectParticipant"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFilter<"ProjectParticipant"> | Date | string
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
   partner?: Prisma.XOR<Prisma.PartnerScalarRelationFilter, Prisma.PartnerWhereInput>
-}, "id" | "number" | "projectId_partnerId">
+  journal?: Prisma.XOR<Prisma.JournalNullableScalarRelationFilter, Prisma.JournalWhereInput> | null
+}, "id" | "number" | "journalId" | "projectId_partnerId">
 
 export type ProjectParticipantOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -264,6 +301,9 @@ export type ProjectParticipantOrderByWithAggregationInput = {
   projectId?: Prisma.SortOrder
   partnerId?: Prisma.SortOrder
   position?: Prisma.SortOrder
+  registeredAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  deposit?: Prisma.SortOrderInput | Prisma.SortOrder
+  journalId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.ProjectParticipantCountOrderByAggregateInput
   _avg?: Prisma.ProjectParticipantAvgOrderByAggregateInput
@@ -281,6 +321,9 @@ export type ProjectParticipantScalarWhereWithAggregatesInput = {
   projectId?: Prisma.StringWithAggregatesFilter<"ProjectParticipant"> | string
   partnerId?: Prisma.StringWithAggregatesFilter<"ProjectParticipant"> | string
   position?: Prisma.IntWithAggregatesFilter<"ProjectParticipant"> | number
+  registeredAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ProjectParticipant"> | Date | string | null
+  deposit?: Prisma.DecimalNullableWithAggregatesFilter<"ProjectParticipant"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.StringNullableWithAggregatesFilter<"ProjectParticipant"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ProjectParticipant"> | Date | string
 }
 
@@ -288,9 +331,12 @@ export type ProjectParticipantCreateInput = {
   id?: string
   number?: number
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutParticipantsInput
   partner: Prisma.PartnerCreateNestedOneWithoutProjectsInput
+  journal?: Prisma.JournalCreateNestedOneWithoutRegistrationInput
 }
 
 export type ProjectParticipantUncheckedCreateInput = {
@@ -299,15 +345,21 @@ export type ProjectParticipantUncheckedCreateInput = {
   projectId: string
   partnerId: string
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: string | null
   createdAt?: Date | string
 }
 
 export type ProjectParticipantUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutParticipantsNestedInput
   partner?: Prisma.PartnerUpdateOneRequiredWithoutProjectsNestedInput
+  journal?: Prisma.JournalUpdateOneWithoutRegistrationNestedInput
 }
 
 export type ProjectParticipantUncheckedUpdateInput = {
@@ -316,6 +368,9 @@ export type ProjectParticipantUncheckedUpdateInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   partnerId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -325,12 +380,17 @@ export type ProjectParticipantCreateManyInput = {
   projectId: string
   partnerId: string
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: string | null
   createdAt?: Date | string
 }
 
 export type ProjectParticipantUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -340,6 +400,9 @@ export type ProjectParticipantUncheckedUpdateManyInput = {
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   partnerId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -353,6 +416,11 @@ export type ProjectParticipantOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type ProjectParticipantNullableScalarRelationFilter = {
+  is?: Prisma.ProjectParticipantWhereInput | null
+  isNot?: Prisma.ProjectParticipantWhereInput | null
+}
+
 export type ProjectParticipantProjectIdPartnerIdCompoundUniqueInput = {
   projectId: string
   partnerId: string
@@ -364,12 +432,16 @@ export type ProjectParticipantCountOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   partnerId?: Prisma.SortOrder
   position?: Prisma.SortOrder
+  registeredAt?: Prisma.SortOrder
+  deposit?: Prisma.SortOrder
+  journalId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type ProjectParticipantAvgOrderByAggregateInput = {
   number?: Prisma.SortOrder
   position?: Prisma.SortOrder
+  deposit?: Prisma.SortOrder
 }
 
 export type ProjectParticipantMaxOrderByAggregateInput = {
@@ -378,6 +450,9 @@ export type ProjectParticipantMaxOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   partnerId?: Prisma.SortOrder
   position?: Prisma.SortOrder
+  registeredAt?: Prisma.SortOrder
+  deposit?: Prisma.SortOrder
+  journalId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -387,12 +462,16 @@ export type ProjectParticipantMinOrderByAggregateInput = {
   projectId?: Prisma.SortOrder
   partnerId?: Prisma.SortOrder
   position?: Prisma.SortOrder
+  registeredAt?: Prisma.SortOrder
+  deposit?: Prisma.SortOrder
+  journalId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type ProjectParticipantSumOrderByAggregateInput = {
   number?: Prisma.SortOrder
   position?: Prisma.SortOrder
+  deposit?: Prisma.SortOrder
 }
 
 export type ProjectParticipantCreateNestedManyWithoutPartnerInput = {
@@ -435,6 +514,38 @@ export type ProjectParticipantUncheckedUpdateManyWithoutPartnerNestedInput = {
   update?: Prisma.ProjectParticipantUpdateWithWhereUniqueWithoutPartnerInput | Prisma.ProjectParticipantUpdateWithWhereUniqueWithoutPartnerInput[]
   updateMany?: Prisma.ProjectParticipantUpdateManyWithWhereWithoutPartnerInput | Prisma.ProjectParticipantUpdateManyWithWhereWithoutPartnerInput[]
   deleteMany?: Prisma.ProjectParticipantScalarWhereInput | Prisma.ProjectParticipantScalarWhereInput[]
+}
+
+export type ProjectParticipantCreateNestedOneWithoutJournalInput = {
+  create?: Prisma.XOR<Prisma.ProjectParticipantCreateWithoutJournalInput, Prisma.ProjectParticipantUncheckedCreateWithoutJournalInput>
+  connectOrCreate?: Prisma.ProjectParticipantCreateOrConnectWithoutJournalInput
+  connect?: Prisma.ProjectParticipantWhereUniqueInput
+}
+
+export type ProjectParticipantUncheckedCreateNestedOneWithoutJournalInput = {
+  create?: Prisma.XOR<Prisma.ProjectParticipantCreateWithoutJournalInput, Prisma.ProjectParticipantUncheckedCreateWithoutJournalInput>
+  connectOrCreate?: Prisma.ProjectParticipantCreateOrConnectWithoutJournalInput
+  connect?: Prisma.ProjectParticipantWhereUniqueInput
+}
+
+export type ProjectParticipantUpdateOneWithoutJournalNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectParticipantCreateWithoutJournalInput, Prisma.ProjectParticipantUncheckedCreateWithoutJournalInput>
+  connectOrCreate?: Prisma.ProjectParticipantCreateOrConnectWithoutJournalInput
+  upsert?: Prisma.ProjectParticipantUpsertWithoutJournalInput
+  disconnect?: Prisma.ProjectParticipantWhereInput | boolean
+  delete?: Prisma.ProjectParticipantWhereInput | boolean
+  connect?: Prisma.ProjectParticipantWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectParticipantUpdateToOneWithWhereWithoutJournalInput, Prisma.ProjectParticipantUpdateWithoutJournalInput>, Prisma.ProjectParticipantUncheckedUpdateWithoutJournalInput>
+}
+
+export type ProjectParticipantUncheckedUpdateOneWithoutJournalNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectParticipantCreateWithoutJournalInput, Prisma.ProjectParticipantUncheckedCreateWithoutJournalInput>
+  connectOrCreate?: Prisma.ProjectParticipantCreateOrConnectWithoutJournalInput
+  upsert?: Prisma.ProjectParticipantUpsertWithoutJournalInput
+  disconnect?: Prisma.ProjectParticipantWhereInput | boolean
+  delete?: Prisma.ProjectParticipantWhereInput | boolean
+  connect?: Prisma.ProjectParticipantWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectParticipantUpdateToOneWithWhereWithoutJournalInput, Prisma.ProjectParticipantUpdateWithoutJournalInput>, Prisma.ProjectParticipantUncheckedUpdateWithoutJournalInput>
 }
 
 export type ProjectParticipantCreateNestedManyWithoutProjectInput = {
@@ -483,8 +594,11 @@ export type ProjectParticipantCreateWithoutPartnerInput = {
   id?: string
   number?: number
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   project: Prisma.ProjectCreateNestedOneWithoutParticipantsInput
+  journal?: Prisma.JournalCreateNestedOneWithoutRegistrationInput
 }
 
 export type ProjectParticipantUncheckedCreateWithoutPartnerInput = {
@@ -492,6 +606,9 @@ export type ProjectParticipantUncheckedCreateWithoutPartnerInput = {
   number?: number
   projectId: string
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: string | null
   createdAt?: Date | string
 }
 
@@ -530,15 +647,80 @@ export type ProjectParticipantScalarWhereInput = {
   projectId?: Prisma.StringFilter<"ProjectParticipant"> | string
   partnerId?: Prisma.StringFilter<"ProjectParticipant"> | string
   position?: Prisma.IntFilter<"ProjectParticipant"> | number
+  registeredAt?: Prisma.DateTimeNullableFilter<"ProjectParticipant"> | Date | string | null
+  deposit?: Prisma.DecimalNullableFilter<"ProjectParticipant"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.StringNullableFilter<"ProjectParticipant"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ProjectParticipant"> | Date | string
+}
+
+export type ProjectParticipantCreateWithoutJournalInput = {
+  id?: string
+  number?: number
+  position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Date | string
+  project: Prisma.ProjectCreateNestedOneWithoutParticipantsInput
+  partner: Prisma.PartnerCreateNestedOneWithoutProjectsInput
+}
+
+export type ProjectParticipantUncheckedCreateWithoutJournalInput = {
+  id?: string
+  number?: number
+  projectId: string
+  partnerId: string
+  position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Date | string
+}
+
+export type ProjectParticipantCreateOrConnectWithoutJournalInput = {
+  where: Prisma.ProjectParticipantWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectParticipantCreateWithoutJournalInput, Prisma.ProjectParticipantUncheckedCreateWithoutJournalInput>
+}
+
+export type ProjectParticipantUpsertWithoutJournalInput = {
+  update: Prisma.XOR<Prisma.ProjectParticipantUpdateWithoutJournalInput, Prisma.ProjectParticipantUncheckedUpdateWithoutJournalInput>
+  create: Prisma.XOR<Prisma.ProjectParticipantCreateWithoutJournalInput, Prisma.ProjectParticipantUncheckedCreateWithoutJournalInput>
+  where?: Prisma.ProjectParticipantWhereInput
+}
+
+export type ProjectParticipantUpdateToOneWithWhereWithoutJournalInput = {
+  where?: Prisma.ProjectParticipantWhereInput
+  data: Prisma.XOR<Prisma.ProjectParticipantUpdateWithoutJournalInput, Prisma.ProjectParticipantUncheckedUpdateWithoutJournalInput>
+}
+
+export type ProjectParticipantUpdateWithoutJournalInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  project?: Prisma.ProjectUpdateOneRequiredWithoutParticipantsNestedInput
+  partner?: Prisma.PartnerUpdateOneRequiredWithoutProjectsNestedInput
+}
+
+export type ProjectParticipantUncheckedUpdateWithoutJournalInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  partnerId?: Prisma.StringFieldUpdateOperationsInput | string
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ProjectParticipantCreateWithoutProjectInput = {
   id?: string
   number?: number
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   partner: Prisma.PartnerCreateNestedOneWithoutProjectsInput
+  journal?: Prisma.JournalCreateNestedOneWithoutRegistrationInput
 }
 
 export type ProjectParticipantUncheckedCreateWithoutProjectInput = {
@@ -546,6 +728,9 @@ export type ProjectParticipantUncheckedCreateWithoutProjectInput = {
   number?: number
   partnerId: string
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: string | null
   createdAt?: Date | string
 }
 
@@ -580,14 +765,20 @@ export type ProjectParticipantCreateManyPartnerInput = {
   number?: number
   projectId: string
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: string | null
   createdAt?: Date | string
 }
 
 export type ProjectParticipantUpdateWithoutPartnerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   project?: Prisma.ProjectUpdateOneRequiredWithoutParticipantsNestedInput
+  journal?: Prisma.JournalUpdateOneWithoutRegistrationNestedInput
 }
 
 export type ProjectParticipantUncheckedUpdateWithoutPartnerInput = {
@@ -595,6 +786,9 @@ export type ProjectParticipantUncheckedUpdateWithoutPartnerInput = {
   number?: Prisma.IntFieldUpdateOperationsInput | number
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -603,6 +797,9 @@ export type ProjectParticipantUncheckedUpdateManyWithoutPartnerInput = {
   number?: Prisma.IntFieldUpdateOperationsInput | number
   projectId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -611,14 +808,20 @@ export type ProjectParticipantCreateManyProjectInput = {
   number?: number
   partnerId: string
   position?: number
+  registeredAt?: Date | string | null
+  deposit?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: string | null
   createdAt?: Date | string
 }
 
 export type ProjectParticipantUpdateWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partner?: Prisma.PartnerUpdateOneRequiredWithoutProjectsNestedInput
+  journal?: Prisma.JournalUpdateOneWithoutRegistrationNestedInput
 }
 
 export type ProjectParticipantUncheckedUpdateWithoutProjectInput = {
@@ -626,6 +829,9 @@ export type ProjectParticipantUncheckedUpdateWithoutProjectInput = {
   number?: Prisma.IntFieldUpdateOperationsInput | number
   partnerId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -634,6 +840,9 @@ export type ProjectParticipantUncheckedUpdateManyWithoutProjectInput = {
   number?: Prisma.IntFieldUpdateOperationsInput | number
   partnerId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
+  registeredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deposit?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  journalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -645,9 +854,13 @@ export type ProjectParticipantSelect<ExtArgs extends runtime.Types.Extensions.In
   projectId?: boolean
   partnerId?: boolean
   position?: boolean
+  registeredAt?: boolean
+  deposit?: boolean
+  journalId?: boolean
   createdAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.PartnerDefaultArgs<ExtArgs>
+  journal?: boolean | Prisma.ProjectParticipant$journalArgs<ExtArgs>
 }, ExtArgs["result"]["projectParticipant"]>
 
 export type ProjectParticipantSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -656,9 +869,13 @@ export type ProjectParticipantSelectCreateManyAndReturn<ExtArgs extends runtime.
   projectId?: boolean
   partnerId?: boolean
   position?: boolean
+  registeredAt?: boolean
+  deposit?: boolean
+  journalId?: boolean
   createdAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.PartnerDefaultArgs<ExtArgs>
+  journal?: boolean | Prisma.ProjectParticipant$journalArgs<ExtArgs>
 }, ExtArgs["result"]["projectParticipant"]>
 
 export type ProjectParticipantSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -667,9 +884,13 @@ export type ProjectParticipantSelectUpdateManyAndReturn<ExtArgs extends runtime.
   projectId?: boolean
   partnerId?: boolean
   position?: boolean
+  registeredAt?: boolean
+  deposit?: boolean
+  journalId?: boolean
   createdAt?: boolean
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.PartnerDefaultArgs<ExtArgs>
+  journal?: boolean | Prisma.ProjectParticipant$journalArgs<ExtArgs>
 }, ExtArgs["result"]["projectParticipant"]>
 
 export type ProjectParticipantSelectScalar = {
@@ -678,21 +899,27 @@ export type ProjectParticipantSelectScalar = {
   projectId?: boolean
   partnerId?: boolean
   position?: boolean
+  registeredAt?: boolean
+  deposit?: boolean
+  journalId?: boolean
   createdAt?: boolean
 }
 
-export type ProjectParticipantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "number" | "projectId" | "partnerId" | "position" | "createdAt", ExtArgs["result"]["projectParticipant"]>
+export type ProjectParticipantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "number" | "projectId" | "partnerId" | "position" | "registeredAt" | "deposit" | "journalId" | "createdAt", ExtArgs["result"]["projectParticipant"]>
 export type ProjectParticipantInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.PartnerDefaultArgs<ExtArgs>
+  journal?: boolean | Prisma.ProjectParticipant$journalArgs<ExtArgs>
 }
 export type ProjectParticipantIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.PartnerDefaultArgs<ExtArgs>
+  journal?: boolean | Prisma.ProjectParticipant$journalArgs<ExtArgs>
 }
 export type ProjectParticipantIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   partner?: boolean | Prisma.PartnerDefaultArgs<ExtArgs>
+  journal?: boolean | Prisma.ProjectParticipant$journalArgs<ExtArgs>
 }
 
 export type $ProjectParticipantPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -700,6 +927,7 @@ export type $ProjectParticipantPayload<ExtArgs extends runtime.Types.Extensions.
   objects: {
     project: Prisma.$ProjectPayload<ExtArgs>
     partner: Prisma.$PartnerPayload<ExtArgs>
+    journal: Prisma.$JournalPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -707,6 +935,9 @@ export type $ProjectParticipantPayload<ExtArgs extends runtime.Types.Extensions.
     projectId: string
     partnerId: string
     position: number
+    registeredAt: Date | null
+    deposit: runtime.Decimal | null
+    journalId: string | null
     createdAt: Date
   }, ExtArgs["result"]["projectParticipant"]>
   composites: {}
@@ -1104,6 +1335,7 @@ export interface Prisma__ProjectParticipantClient<T, Null = never, ExtArgs exten
   readonly [Symbol.toStringTag]: "PrismaPromise"
   project<T extends Prisma.ProjectDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProjectDefaultArgs<ExtArgs>>): Prisma.Prisma__ProjectClient<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   partner<T extends Prisma.PartnerDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PartnerDefaultArgs<ExtArgs>>): Prisma.Prisma__PartnerClient<runtime.Types.Result.GetResult<Prisma.$PartnerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  journal<T extends Prisma.ProjectParticipant$journalArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProjectParticipant$journalArgs<ExtArgs>>): Prisma.Prisma__JournalClient<runtime.Types.Result.GetResult<Prisma.$JournalPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1138,6 +1370,9 @@ export interface ProjectParticipantFieldRefs {
   readonly projectId: Prisma.FieldRef<"ProjectParticipant", 'String'>
   readonly partnerId: Prisma.FieldRef<"ProjectParticipant", 'String'>
   readonly position: Prisma.FieldRef<"ProjectParticipant", 'Int'>
+  readonly registeredAt: Prisma.FieldRef<"ProjectParticipant", 'DateTime'>
+  readonly deposit: Prisma.FieldRef<"ProjectParticipant", 'Decimal'>
+  readonly journalId: Prisma.FieldRef<"ProjectParticipant", 'String'>
   readonly createdAt: Prisma.FieldRef<"ProjectParticipant", 'DateTime'>
 }
     
@@ -1537,6 +1772,25 @@ export type ProjectParticipantDeleteManyArgs<ExtArgs extends runtime.Types.Exten
    * Limit how many ProjectParticipants to delete.
    */
   limit?: number
+}
+
+/**
+ * ProjectParticipant.journal
+ */
+export type ProjectParticipant$journalArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Journal
+   */
+  select?: Prisma.JournalSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Journal
+   */
+  omit?: Prisma.JournalOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JournalInclude<ExtArgs> | null
+  where?: Prisma.JournalWhereInput
 }
 
 /**

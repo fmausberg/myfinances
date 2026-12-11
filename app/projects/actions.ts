@@ -11,11 +11,12 @@ import { isProjectDescendant } from "@/lib/project";
 import { readPartnerChoice, type PartnerChoice } from "@/lib/partner-choice";
 import { resolvePartnerChoices } from "@/lib/partner-service";
 import { MAX_SPLIT_PARTICIPANTS } from "@/lib/split";
+import { RegistrationError, deleteProjectRegistration, saveProjectRegistration } from "@/lib/project-registration";
 
 const transactionOptions = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 30000 } as const;
 
 function revalidate() {
-  revalidatePath("/projects");
+  revalidatePath("/projects", "layout");
   revalidatePath("/partners", "layout");
   revalidatePath("/journal", "layout");
   revalidatePath("/income-statement");
@@ -88,8 +89,17 @@ export async function saveProject(id: string | null, formData: FormData): Promis
         // Thrown, not returned, so the project changes above are rolled back as well.
         if (partnerIds.some((partnerId) => !partnerId)) throw new ParticipantError();
         const unique = [...new Set(partnerIds as string[])];
-        await tx.projectParticipant.deleteMany({ where: { projectId } });
-        if (unique.length) await tx.projectParticipant.createMany({ data: unique.map((partnerId, position) => ({ projectId, partnerId, position })) });
+        // Kept Teilnehmer keep their Anmeldung; removed ones lose it together with its Anzahlung journal.
+        const existing = await tx.projectParticipant.findMany({ where: { projectId }, select: { id: true, partnerId: true, journalId: true } });
+        const removed = existing.filter((item) => !unique.includes(item.partnerId));
+        await tx.projectParticipant.deleteMany({ where: { id: { in: removed.map((item) => item.id) } } });
+        const journalIds = removed.flatMap((item) => (item.journalId ? [item.journalId] : []));
+        if (journalIds.length) await tx.journal.deleteMany({ where: { id: { in: journalIds }, ownerId: user.id } });
+        for (const [position, partnerId] of unique.entries()) {
+          const kept = existing.find((item) => item.partnerId === partnerId);
+          if (kept) await tx.projectParticipant.update({ where: { id: kept.id }, data: { position } });
+          else await tx.projectParticipant.create({ data: { projectId, partnerId, position } });
+        }
       }
       return { success: true };
     }, transactionOptions);
@@ -116,6 +126,38 @@ export async function deleteProject(id: string): Promise<ActionResult> {
     await prisma.project.delete({ where: { id, ownerId: user.id } });
   } catch (error) {
     return failure(error, "Das Projekt konnte nicht gelöscht werden. Bitte versuche es erneut.");
+  }
+  revalidate();
+  return { success: true };
+}
+
+function registrationFailure(error: unknown, message: string): ActionResult {
+  if (error instanceof RegistrationError) return { error: error.message };
+  return failure(error, message);
+}
+
+/** Creates (registrationId null) or changes an Anmeldung with its Anzahlung journal. */
+export async function saveRegistration(projectId: string, registrationId: string | null, input: unknown): Promise<ActionResult> {
+  const { user } = await requireSession();
+  if (typeof projectId !== "string" || !projectId || (registrationId !== null && (typeof registrationId !== "string" || !registrationId))) {
+    return { error: "Ungültige Anmeldung." };
+  }
+  try {
+    await saveProjectRegistration(user.id, projectId, registrationId, input);
+  } catch (error) {
+    return registrationFailure(error, "Die Anmeldung konnte nicht gespeichert werden. Bitte versuche es erneut.");
+  }
+  revalidate();
+  return { success: true };
+}
+
+export async function deleteRegistration(registrationId: string): Promise<ActionResult> {
+  const { user } = await requireSession();
+  if (typeof registrationId !== "string" || !registrationId) return { error: "Ungültige Anmeldung." };
+  try {
+    await deleteProjectRegistration(user.id, registrationId);
+  } catch (error) {
+    return registrationFailure(error, "Die Anmeldung konnte nicht gelöscht werden. Bitte versuche es erneut.");
   }
   revalidate();
   return { success: true };

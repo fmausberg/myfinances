@@ -254,6 +254,7 @@ export type JournalWhereInput = {
   accruals?: Prisma.JournalListRelationFilter
   lines?: Prisma.JournalLineListRelationFilter
   splits?: Prisma.JournalSplitListRelationFilter
+  registration?: Prisma.XOR<Prisma.ProjectParticipantNullableScalarRelationFilter, Prisma.ProjectParticipantWhereInput> | null
 }
 
 export type JournalOrderByWithRelationInput = {
@@ -272,6 +273,7 @@ export type JournalOrderByWithRelationInput = {
   accruals?: Prisma.JournalOrderByRelationAggregateInput
   lines?: Prisma.JournalLineOrderByRelationAggregateInput
   splits?: Prisma.JournalSplitOrderByRelationAggregateInput
+  registration?: Prisma.ProjectParticipantOrderByWithRelationInput
 }
 
 export type JournalWhereUniqueInput = Prisma.AtLeast<{
@@ -293,6 +295,7 @@ export type JournalWhereUniqueInput = Prisma.AtLeast<{
   accruals?: Prisma.JournalListRelationFilter
   lines?: Prisma.JournalLineListRelationFilter
   splits?: Prisma.JournalSplitListRelationFilter
+  registration?: Prisma.XOR<Prisma.ProjectParticipantNullableScalarRelationFilter, Prisma.ProjectParticipantWhereInput> | null
 }, "id" | "number" | "transactionId">
 
 export type JournalOrderByWithAggregationInput = {
@@ -340,6 +343,7 @@ export type JournalCreateInput = {
   accruals?: Prisma.JournalCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantCreateNestedOneWithoutJournalInput
 }
 
 export type JournalUncheckedCreateInput = {
@@ -355,6 +359,7 @@ export type JournalUncheckedCreateInput = {
   accruals?: Prisma.JournalUncheckedCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitUncheckedCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantUncheckedCreateNestedOneWithoutJournalInput
 }
 
 export type JournalUpdateInput = {
@@ -369,6 +374,7 @@ export type JournalUpdateInput = {
   accruals?: Prisma.JournalUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateInput = {
@@ -384,6 +390,7 @@ export type JournalUncheckedUpdateInput = {
   accruals?: Prisma.JournalUncheckedUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUncheckedUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUncheckedUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUncheckedUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalCreateManyInput = {
@@ -642,6 +649,22 @@ export type JournalUpdateOneRequiredWithoutSplitsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.JournalUpdateToOneWithWhereWithoutSplitsInput, Prisma.JournalUpdateWithoutSplitsInput>, Prisma.JournalUncheckedUpdateWithoutSplitsInput>
 }
 
+export type JournalCreateNestedOneWithoutRegistrationInput = {
+  create?: Prisma.XOR<Prisma.JournalCreateWithoutRegistrationInput, Prisma.JournalUncheckedCreateWithoutRegistrationInput>
+  connectOrCreate?: Prisma.JournalCreateOrConnectWithoutRegistrationInput
+  connect?: Prisma.JournalWhereUniqueInput
+}
+
+export type JournalUpdateOneWithoutRegistrationNestedInput = {
+  create?: Prisma.XOR<Prisma.JournalCreateWithoutRegistrationInput, Prisma.JournalUncheckedCreateWithoutRegistrationInput>
+  connectOrCreate?: Prisma.JournalCreateOrConnectWithoutRegistrationInput
+  upsert?: Prisma.JournalUpsertWithoutRegistrationInput
+  disconnect?: Prisma.JournalWhereInput | boolean
+  delete?: Prisma.JournalWhereInput | boolean
+  connect?: Prisma.JournalWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.JournalUpdateToOneWithWhereWithoutRegistrationInput, Prisma.JournalUpdateWithoutRegistrationInput>, Prisma.JournalUncheckedUpdateWithoutRegistrationInput>
+}
+
 export type JournalCreateWithoutOwnerInput = {
   id?: string
   number?: number
@@ -654,6 +677,7 @@ export type JournalCreateWithoutOwnerInput = {
   accruals?: Prisma.JournalCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantCreateNestedOneWithoutJournalInput
 }
 
 export type JournalUncheckedCreateWithoutOwnerInput = {
@@ -668,6 +692,7 @@ export type JournalUncheckedCreateWithoutOwnerInput = {
   accruals?: Prisma.JournalUncheckedCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitUncheckedCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantUncheckedCreateNestedOneWithoutJournalInput
 }
 
 export type JournalCreateOrConnectWithoutOwnerInput = {
@@ -723,6 +748,7 @@ export type JournalCreateWithoutTransactionInput = {
   accruals?: Prisma.JournalCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantCreateNestedOneWithoutJournalInput
 }
 
 export type JournalUncheckedCreateWithoutTransactionInput = {
@@ -737,6 +763,7 @@ export type JournalUncheckedCreateWithoutTransactionInput = {
   accruals?: Prisma.JournalUncheckedCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitUncheckedCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantUncheckedCreateNestedOneWithoutJournalInput
 }
 
 export type JournalCreateOrConnectWithoutTransactionInput = {
@@ -766,6 +793,7 @@ export type JournalUpdateWithoutTransactionInput = {
   accruals?: Prisma.JournalUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateWithoutTransactionInput = {
@@ -780,6 +808,7 @@ export type JournalUncheckedUpdateWithoutTransactionInput = {
   accruals?: Prisma.JournalUncheckedUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUncheckedUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUncheckedUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUncheckedUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalCreateWithoutAccrualsInput = {
@@ -794,6 +823,7 @@ export type JournalCreateWithoutAccrualsInput = {
   accrualOf?: Prisma.JournalCreateNestedOneWithoutAccrualsInput
   lines?: Prisma.JournalLineCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantCreateNestedOneWithoutJournalInput
 }
 
 export type JournalUncheckedCreateWithoutAccrualsInput = {
@@ -808,6 +838,7 @@ export type JournalUncheckedCreateWithoutAccrualsInput = {
   updatedAt?: Date | string
   lines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitUncheckedCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantUncheckedCreateNestedOneWithoutJournalInput
 }
 
 export type JournalCreateOrConnectWithoutAccrualsInput = {
@@ -827,6 +858,7 @@ export type JournalCreateWithoutAccrualOfInput = {
   accruals?: Prisma.JournalCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantCreateNestedOneWithoutJournalInput
 }
 
 export type JournalUncheckedCreateWithoutAccrualOfInput = {
@@ -841,6 +873,7 @@ export type JournalUncheckedCreateWithoutAccrualOfInput = {
   accruals?: Prisma.JournalUncheckedCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutJournalInput
   splits?: Prisma.JournalSplitUncheckedCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantUncheckedCreateNestedOneWithoutJournalInput
 }
 
 export type JournalCreateOrConnectWithoutAccrualOfInput = {
@@ -875,6 +908,7 @@ export type JournalUpdateWithoutAccrualsInput = {
   accrualOf?: Prisma.JournalUpdateOneWithoutAccrualsNestedInput
   lines?: Prisma.JournalLineUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateWithoutAccrualsInput = {
@@ -889,6 +923,7 @@ export type JournalUncheckedUpdateWithoutAccrualsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lines?: Prisma.JournalLineUncheckedUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUncheckedUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUncheckedUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUpsertWithWhereUniqueWithoutAccrualOfInput = {
@@ -919,6 +954,7 @@ export type JournalCreateWithoutLinesInput = {
   accrualOf?: Prisma.JournalCreateNestedOneWithoutAccrualsInput
   accruals?: Prisma.JournalCreateNestedManyWithoutAccrualOfInput
   splits?: Prisma.JournalSplitCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantCreateNestedOneWithoutJournalInput
 }
 
 export type JournalUncheckedCreateWithoutLinesInput = {
@@ -933,6 +969,7 @@ export type JournalUncheckedCreateWithoutLinesInput = {
   updatedAt?: Date | string
   accruals?: Prisma.JournalUncheckedCreateNestedManyWithoutAccrualOfInput
   splits?: Prisma.JournalSplitUncheckedCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantUncheckedCreateNestedOneWithoutJournalInput
 }
 
 export type JournalCreateOrConnectWithoutLinesInput = {
@@ -962,6 +999,7 @@ export type JournalUpdateWithoutLinesInput = {
   accrualOf?: Prisma.JournalUpdateOneWithoutAccrualsNestedInput
   accruals?: Prisma.JournalUpdateManyWithoutAccrualOfNestedInput
   splits?: Prisma.JournalSplitUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateWithoutLinesInput = {
@@ -976,6 +1014,7 @@ export type JournalUncheckedUpdateWithoutLinesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   accruals?: Prisma.JournalUncheckedUpdateManyWithoutAccrualOfNestedInput
   splits?: Prisma.JournalSplitUncheckedUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUncheckedUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalCreateWithoutSplitsInput = {
@@ -990,6 +1029,7 @@ export type JournalCreateWithoutSplitsInput = {
   accrualOf?: Prisma.JournalCreateNestedOneWithoutAccrualsInput
   accruals?: Prisma.JournalCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantCreateNestedOneWithoutJournalInput
 }
 
 export type JournalUncheckedCreateWithoutSplitsInput = {
@@ -1004,6 +1044,7 @@ export type JournalUncheckedCreateWithoutSplitsInput = {
   updatedAt?: Date | string
   accruals?: Prisma.JournalUncheckedCreateNestedManyWithoutAccrualOfInput
   lines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutJournalInput
+  registration?: Prisma.ProjectParticipantUncheckedCreateNestedOneWithoutJournalInput
 }
 
 export type JournalCreateOrConnectWithoutSplitsInput = {
@@ -1033,6 +1074,7 @@ export type JournalUpdateWithoutSplitsInput = {
   accrualOf?: Prisma.JournalUpdateOneWithoutAccrualsNestedInput
   accruals?: Prisma.JournalUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateWithoutSplitsInput = {
@@ -1047,6 +1089,82 @@ export type JournalUncheckedUpdateWithoutSplitsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   accruals?: Prisma.JournalUncheckedUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUncheckedUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUncheckedUpdateOneWithoutJournalNestedInput
+}
+
+export type JournalCreateWithoutRegistrationInput = {
+  id?: string
+  number?: number
+  date: Date | string
+  description?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  owner: Prisma.UserCreateNestedOneWithoutJournalsInput
+  transaction?: Prisma.TransactionCreateNestedOneWithoutJournalInput
+  accrualOf?: Prisma.JournalCreateNestedOneWithoutAccrualsInput
+  accruals?: Prisma.JournalCreateNestedManyWithoutAccrualOfInput
+  lines?: Prisma.JournalLineCreateNestedManyWithoutJournalInput
+  splits?: Prisma.JournalSplitCreateNestedManyWithoutJournalInput
+}
+
+export type JournalUncheckedCreateWithoutRegistrationInput = {
+  id?: string
+  number?: number
+  ownerId: string
+  date: Date | string
+  description?: string | null
+  transactionId?: string | null
+  accrualOfId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accruals?: Prisma.JournalUncheckedCreateNestedManyWithoutAccrualOfInput
+  lines?: Prisma.JournalLineUncheckedCreateNestedManyWithoutJournalInput
+  splits?: Prisma.JournalSplitUncheckedCreateNestedManyWithoutJournalInput
+}
+
+export type JournalCreateOrConnectWithoutRegistrationInput = {
+  where: Prisma.JournalWhereUniqueInput
+  create: Prisma.XOR<Prisma.JournalCreateWithoutRegistrationInput, Prisma.JournalUncheckedCreateWithoutRegistrationInput>
+}
+
+export type JournalUpsertWithoutRegistrationInput = {
+  update: Prisma.XOR<Prisma.JournalUpdateWithoutRegistrationInput, Prisma.JournalUncheckedUpdateWithoutRegistrationInput>
+  create: Prisma.XOR<Prisma.JournalCreateWithoutRegistrationInput, Prisma.JournalUncheckedCreateWithoutRegistrationInput>
+  where?: Prisma.JournalWhereInput
+}
+
+export type JournalUpdateToOneWithWhereWithoutRegistrationInput = {
+  where?: Prisma.JournalWhereInput
+  data: Prisma.XOR<Prisma.JournalUpdateWithoutRegistrationInput, Prisma.JournalUncheckedUpdateWithoutRegistrationInput>
+}
+
+export type JournalUpdateWithoutRegistrationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owner?: Prisma.UserUpdateOneRequiredWithoutJournalsNestedInput
+  transaction?: Prisma.TransactionUpdateOneWithoutJournalNestedInput
+  accrualOf?: Prisma.JournalUpdateOneWithoutAccrualsNestedInput
+  accruals?: Prisma.JournalUpdateManyWithoutAccrualOfNestedInput
+  lines?: Prisma.JournalLineUpdateManyWithoutJournalNestedInput
+  splits?: Prisma.JournalSplitUpdateManyWithoutJournalNestedInput
+}
+
+export type JournalUncheckedUpdateWithoutRegistrationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accrualOfId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accruals?: Prisma.JournalUncheckedUpdateManyWithoutAccrualOfNestedInput
+  lines?: Prisma.JournalLineUncheckedUpdateManyWithoutJournalNestedInput
+  splits?: Prisma.JournalSplitUncheckedUpdateManyWithoutJournalNestedInput
 }
 
 export type JournalCreateManyOwnerInput = {
@@ -1071,6 +1189,7 @@ export type JournalUpdateWithoutOwnerInput = {
   accruals?: Prisma.JournalUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateWithoutOwnerInput = {
@@ -1085,6 +1204,7 @@ export type JournalUncheckedUpdateWithoutOwnerInput = {
   accruals?: Prisma.JournalUncheckedUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUncheckedUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUncheckedUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUncheckedUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateManyWithoutOwnerInput = {
@@ -1120,6 +1240,7 @@ export type JournalUpdateWithoutAccrualOfInput = {
   accruals?: Prisma.JournalUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateWithoutAccrualOfInput = {
@@ -1134,6 +1255,7 @@ export type JournalUncheckedUpdateWithoutAccrualOfInput = {
   accruals?: Prisma.JournalUncheckedUpdateManyWithoutAccrualOfNestedInput
   lines?: Prisma.JournalLineUncheckedUpdateManyWithoutJournalNestedInput
   splits?: Prisma.JournalSplitUncheckedUpdateManyWithoutJournalNestedInput
+  registration?: Prisma.ProjectParticipantUncheckedUpdateOneWithoutJournalNestedInput
 }
 
 export type JournalUncheckedUpdateManyWithoutAccrualOfInput = {
@@ -1212,6 +1334,7 @@ export type JournalSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   accruals?: boolean | Prisma.Journal$accrualsArgs<ExtArgs>
   lines?: boolean | Prisma.Journal$linesArgs<ExtArgs>
   splits?: boolean | Prisma.Journal$splitsArgs<ExtArgs>
+  registration?: boolean | Prisma.Journal$registrationArgs<ExtArgs>
   _count?: boolean | Prisma.JournalCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["journal"]>
 
@@ -1265,6 +1388,7 @@ export type JournalInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   accruals?: boolean | Prisma.Journal$accrualsArgs<ExtArgs>
   lines?: boolean | Prisma.Journal$linesArgs<ExtArgs>
   splits?: boolean | Prisma.Journal$splitsArgs<ExtArgs>
+  registration?: boolean | Prisma.Journal$registrationArgs<ExtArgs>
   _count?: boolean | Prisma.JournalCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type JournalIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1287,6 +1411,7 @@ export type $JournalPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     accruals: Prisma.$JournalPayload<ExtArgs>[]
     lines: Prisma.$JournalLinePayload<ExtArgs>[]
     splits: Prisma.$JournalSplitPayload<ExtArgs>[]
+    registration: Prisma.$ProjectParticipantPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1698,6 +1823,7 @@ export interface Prisma__JournalClient<T, Null = never, ExtArgs extends runtime.
   accruals<T extends Prisma.Journal$accrualsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Journal$accrualsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   lines<T extends Prisma.Journal$linesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Journal$linesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   splits<T extends Prisma.Journal$splitsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Journal$splitsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JournalSplitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  registration<T extends Prisma.Journal$registrationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Journal$registrationArgs<ExtArgs>>): Prisma.Prisma__ProjectParticipantClient<runtime.Types.Result.GetResult<Prisma.$ProjectParticipantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2244,6 +2370,25 @@ export type Journal$splitsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.JournalSplitScalarFieldEnum | Prisma.JournalSplitScalarFieldEnum[]
+}
+
+/**
+ * Journal.registration
+ */
+export type Journal$registrationArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectParticipant
+   */
+  select?: Prisma.ProjectParticipantSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectParticipant
+   */
+  omit?: Prisma.ProjectParticipantOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectParticipantInclude<ExtArgs> | null
+  where?: Prisma.ProjectParticipantWhereInput
 }
 
 /**

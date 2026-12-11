@@ -5,6 +5,8 @@ import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { loadProjectSettlement } from "@/lib/project-settlement";
 import { bookingAccountTypeLabels } from "@/lib/booking-account-types";
+import { loadProjectRegistrations } from "@/lib/project-registration";
+import { Registrations } from "./registrations";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">): Promise<Metadata> {
   const { user } = await requireSession();
@@ -33,7 +35,11 @@ function balanceText(name: string, cents: number) {
 export default async function ProjectSettlementPage({ params }: PageProps<"/projects/[id]">) {
   const { user } = await requireSession();
   const { id } = await params;
-  const data = await loadProjectSettlement(user.id, id);
+  const [data, registrations, partnerOptions] = await Promise.all([
+    loadProjectSettlement(user.id, id),
+    loadProjectRegistrations(user.id, id),
+    prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
+  ]);
   if (!data) notFound();
   const { project, columns, partners, unassigned } = data;
   const open = partners.filter((partner) => partner.settlementLines > 0);
@@ -72,6 +78,8 @@ export default async function ProjectSettlementPage({ params }: PageProps<"/proj
             </div>
           ))}
         </dl>
+
+        <Registrations projectId={project.id} registrations={registrations.rows} partners={partnerOptions} suggestedDeposit={registrations.suggestedDeposit} />
 
         <section className="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="settlement-heading">
           <div className="flex flex-wrap items-start justify-between gap-4 px-5 pt-5">

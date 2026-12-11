@@ -403,6 +403,9 @@ export const ProjectParticipantScalarFieldEnum = {
   projectId: 'projectId',
   partnerId: 'partnerId',
   position: 'position',
+  registeredAt: 'registeredAt',
+  deposit: 'deposit',
+  journalId: 'journalId',
   createdAt: 'createdAt'
 } as const
 
