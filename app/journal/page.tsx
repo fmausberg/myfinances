@@ -51,6 +51,7 @@ export default async function JournalsPage() {
                   <th scope="col" className="px-4 py-3 font-medium">Buchungstext</th>
                   <th scope="col" className="px-4 py-3 font-medium">Soll an Haben</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">Betrag</th>
+                  <th scope="col" className="w-12 px-2 py-3"><span className="sr-only">Aktionen</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -68,6 +69,15 @@ export default async function JournalsPage() {
                     </td>
                     <td className="px-4 py-3 text-slate-600">{names(debit)} <span className="text-slate-400">an</span> {names(credit)}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{money.format(total)}</td>
+                    <td className="px-2 py-3 text-right">
+                      <Link href={`/journal/new?from=${journal.id}`} title="Als Vorlage für einen neuen Buchungssatz verwenden" aria-label={`Buchungssatz Nr. ${journal.number} kopieren`}
+                        className="inline-flex rounded-lg p-1.5 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700">
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4">
+                          <rect x="7" y="7" width="10" height="10" rx="2" />
+                          <path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+                        </svg>
+                      </Link>
+                    </td>
                   </tr>;
                 })}
               </tbody>
