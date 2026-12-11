@@ -653,8 +653,11 @@ function SplitSummary({ split, result, error, money, partnerName, onEdit }: {
   return (
     <button type="button" onClick={onEdit} className={`mt-1 block w-full rounded-lg px-2 py-1 text-left text-xs hover:bg-emerald-50 ${error ? "bg-red-50 text-red-700" : "bg-emerald-50/60 text-emerald-900"}`}>
       <span className="font-medium">Aufgeteilt auf {split.participants.length} {split.participants.length === 1 ? "Person" : "Personen"}</span>
-      {error ? <span className="block">{error}</span> : <span className="block truncate">
-        {split.participants.map((item, index) => `${item.owner ? "ich" : partnerName(item.partner) ?? "?"} ${cents ? money.format(Math.abs(cents[index]) / 100) : ""}`).join(" · ")}
+      {error ? <span className="block">{error}</span> : <span className="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 leading-5">
+        {split.participants.map((item, index) => <span key={index} className="contents">
+          <span className="text-right tabular-nums">{cents ? money.format(Math.abs(cents[index]) / 100) : ""}</span>
+          <span className="truncate">{item.owner ? "ich" : partnerName(item.partner) ?? "?"}</span>
+        </span>)}
       </span>}
     </button>
   );
