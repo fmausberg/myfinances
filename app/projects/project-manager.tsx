@@ -167,7 +167,7 @@ function ProjectTableRow({ project, onEdit, onAddChild, onDeleted }: {
   return (
     <tr className={`border-t border-slate-100 align-top hover:bg-slate-50 ${project.status === "CLOSED" ? "text-slate-500" : ""}`}>
       <th scope="row" className="px-4 py-3 text-left font-normal" style={{ paddingLeft: `${1 + project.depth * 1.5}rem` }}>
-        <span className={`block max-w-72 truncate ${project.hasChildren ? "font-semibold" : "font-medium"}`} title={project.path}>{project.name}</span>
+        <Link href={`/projects/${project.id}`} className={`block max-w-72 truncate hover:text-emerald-700 hover:underline ${project.hasChildren ? "font-semibold" : "font-medium"}`} title={project.path}>{project.name}</Link>
         <span className="mt-0.5 block text-xs text-slate-500">
           Nr. {project.number}{period && <> · {period}</>}{project.status === "CLOSED" && <> · abgeschlossen</>}
         </span>
@@ -186,6 +186,7 @@ function ProjectTableRow({ project, onEdit, onAddChild, onDeleted }: {
       <td className="px-4 py-3 text-right tabular-nums" title="Saldo aller Projektbuchungen: eingelegt (positiv) oder entnommen (negativ)">{amount(project.capital)}</td>
       <td className="px-4 py-3">
         <div className="flex flex-wrap justify-end gap-x-3 gap-y-1 whitespace-nowrap text-sm">
+          <Link href={`/projects/${project.id}`} className="font-semibold text-emerald-700 hover:underline" title="Offene Posten je Partner und Abrechnung">Auswertung</Link>
           <Link href={`/income-statement?${reportQuery(project)}`} className="text-emerald-700 hover:underline">Erfolgsrechnung</Link>
           <Link href={`/balance-sheet?${reportQuery(project)}`} className="text-emerald-700 hover:underline">Vermögen</Link>
         </div>
