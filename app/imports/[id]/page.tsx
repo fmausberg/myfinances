@@ -73,12 +73,14 @@ export default async function ImportPage({ params }: PageProps<"/imports/[id]">)
       where: { importId: record.id, bucketId: record.bucketId },
       orderBy: [{ occurredAt: "asc" }, { number: "asc" }],
       take: 200,
-      select: { id: true, occurredAt: true, amount: true, counterpartyName: true, description: true },
+      select: { id: true, occurredAt: true, amount: true, counterpartyName: true, description: true, mergedAt: true },
     });
+    const mergedCount = await prisma.transaction.count({ where: { importId: record.id, bucketId: record.bucketId, mergedAt: { not: null } } });
     body = <>
-      <dl className="mt-8 grid gap-4 sm:grid-cols-3">
+      <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Importiert", record.importedCount, "text-emerald-700"],
+          ["Mit manuellen Buchungen abgeglichen", mergedCount, "text-sky-700"],
           ["Duplikate übersprungen", record.duplicateCount, "text-slate-700"],
           ["Fehlerhafte Zeilen", record.errorCount, record.errorCount ? "text-red-700" : "text-slate-700"],
         ].map(([label, value, color]) => <div key={label as string} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -95,7 +97,7 @@ export default async function ImportPage({ params }: PageProps<"/imports/[id]">)
         <IssueTable issues={duplicates} />
       </details>}
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Importierte Buchungen{record.importedCount > transactions.length ? ` (erste ${transactions.length} von ${record.importedCount})` : ""}</h2>
+        <h2 className="text-lg font-semibold">Importierte und abgeglichene Buchungen{record.importedCount + mergedCount > transactions.length ? ` (erste ${transactions.length} von ${record.importedCount + mergedCount})` : ""}</h2>
         {transactions.length === 0 ? <p className="mt-2 text-sm text-slate-600">Keine neuen Buchungen.</p> :
           <div role="region" aria-label="Importierte Buchungen" tabIndex={0} className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-sm">
@@ -103,7 +105,7 @@ export default async function ImportPage({ params }: PageProps<"/imports/[id]">)
               <tbody>{transactions.map((item) => <tr key={item.id} className="border-t border-slate-100 align-top">
                 <td className="whitespace-nowrap px-4 py-2">{day.format(item.occurredAt)}</td>
                 <td className={`whitespace-nowrap px-4 py-2 text-right tabular-nums ${item.amount.isNegative() ? "text-red-700" : "text-emerald-700"}`}>{currency.format(item.amount.toNumber())}</td>
-                <td className="px-4 py-2">{item.counterpartyName ?? "—"}</td>
+                <td className="px-4 py-2"><Link href={`/transactions/${item.id}`} className="hover:underline">{item.counterpartyName ?? "—"}</Link>{item.mergedAt && <span className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-xs text-sky-800">abgeglichen</span>}</td>
                 <td className="max-w-md px-4 py-2 text-slate-600">{item.description ?? "—"}</td>
               </tr>)}</tbody>
             </table>
@@ -124,7 +126,8 @@ export default async function ImportPage({ params }: PageProps<"/imports/[id]">)
               {record.completedAt && <> · importiert am {day.format(record.completedAt)}</>}
             </p>
           </div>
-          <DeleteImportButton importId={record.id} importedCount={record.status === "COMPLETED" ? record.importedCount : null} />
+          <DeleteImportButton importId={record.id} importedCount={record.status === "COMPLETED" ? record.importedCount : null}
+            mergedCount={record.status === "COMPLETED" ? await prisma.transaction.count({ where: { importId: record.id, mergedAt: { not: null } } }) : 0} />
         </div>
         {body}
       </div>

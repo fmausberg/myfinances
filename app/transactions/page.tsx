@@ -58,12 +58,14 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
 
   // Ownership is enforced through the bucket relation on every query.
   const where = { bucketId: selected.id, bucket: { ownerId: user.id } };
-  const [total, sum, matches, firstCheckpoint, partners] = await Promise.all([
+  const [total, sum, matches, firstCheckpoint, partners, imported] = await Promise.all([
     prisma.transaction.count({ where }),
     prisma.transaction.aggregate({ where, _sum: { amount: true } }),
     filtered ? summarizeTransactions(user.id, selected.id, filters) : null,
     prisma.balanceCheckpoint.findFirst({ where: { bucketId: selected.id }, orderBy: { date: "asc" }, select: { id: true } }),
     prisma.partner.findMany({ where: { ownerId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, type: true } }),
+    // Only in buckets fed by imports a manual booking is still waiting for its bank row.
+    prisma.transaction.findFirst({ where: { bucketId: selected.id, source: { in: ["FILE_IMPORT", "API_IMPORT"] } }, select: { id: true } }),
   ]);
   const currentBalance = sum._sum.amount?.toNumber() ?? 0;
   const count = matches?.count ?? total;
@@ -87,6 +89,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
       id: item.id, amount: item.amount.toFixed(2), occurredAt: item.occurredAt.toISOString(),
       description: item.description, counterpartyName: item.counterpartyName,
       manual: item.source === "MANUAL",
+      unconfirmed: item.source === "MANUAL" && !!imported,
       balanceAfter: Number(balanceAfter).toFixed(2),
       checkpoint: item.balanceCheckpoint ? {
         balance: item.balanceCheckpoint.balance.toFixed(2), note: item.balanceCheckpoint.note,

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { deleteImport } from "../actions";
 
 /** importedCount null = import not executed yet (discard), number = undo a completed import. */
-export function DeleteImportButton({ importId, importedCount }: { importId: string; importedCount: number | null }) {
+export function DeleteImportButton({ importId, importedCount, mergedCount = 0 }: { importId: string; importedCount: number | null; mergedCount?: number }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -14,7 +14,8 @@ export function DeleteImportButton({ importId, importedCount }: { importId: stri
   function remove() {
     const question = importedCount === null
       ? "Hochgeladene Datei verwerfen?"
-      : `Import rückgängig machen? Die ${importedCount} mit diesem Import angelegten Buchungen werden unwiderruflich gelöscht.`;
+      : `Import rückgängig machen? Die ${importedCount} mit diesem Import angelegten Buchungen werden unwiderruflich gelöscht.`
+        + (mergedCount ? ` ${mergedCount} abgeglichene ${mergedCount === 1 ? "Buchung wird wieder zur manuellen Buchung" : "Buchungen werden wieder zu manuellen Buchungen"} (mit ihrem Buchungssatz).` : "");
     if (pending || !window.confirm(question)) return;
     setError("");
     startTransition(async () => {

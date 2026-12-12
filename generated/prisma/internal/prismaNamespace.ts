@@ -2054,6 +2054,8 @@ export const TransactionScalarFieldEnum = {
   source: 'source',
   externalId: 'externalId',
   importId: 'importId',
+  mergedAt: 'mergedAt',
+  manualData: 'manualData',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

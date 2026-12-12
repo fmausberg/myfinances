@@ -29,6 +29,7 @@
     "test:project-settlement": "node --conditions=react-server --import tsx --test scripts/project-settlement.test.ts",
     "test:project-registrations": "node --conditions=react-server --import tsx --test scripts/project-registrations.test.ts",
     "test:report-lines": "node --conditions=react-server --import tsx --test scripts/report-lines.test.ts",
+    "test:merges": "node --conditions=react-server --import tsx --test scripts/merges.test.ts",
     "test:history": "node --import tsx --test scripts/history.test.ts"
   },
   "dependencies": {

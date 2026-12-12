@@ -12,6 +12,8 @@ import { BookButton } from "../book-button";
 import { EditCheckpoint } from "../checkpoint-form";
 import { EditTransaction } from "../transaction-form";
 import { PartnerAssignment } from "../partner-assignment";
+import { MergeTransaction } from "../merge-transaction";
+import { findMergeCandidates, type ManualSnapshot } from "@/lib/transaction-merge";
 
 export async function generateMetadata({ params }: PageProps<"/transactions/[id]">): Promise<Metadata> {
   const { user } = await requireSession();
@@ -36,7 +38,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
       select: {
         number: true, amount: true, occurredAt: true, valueDate: true, description: true,
         counterpartyName: true, reference: true, source: true, externalId: true, importData: true,
-        createdAt: true, updatedAt: true, bucketId: true, counterpartyId: true,
+        createdAt: true, updatedAt: true, bucketId: true, counterpartyId: true, mergedAt: true, manualData: true,
         bucket: { select: { name: true, currency: true } },
         counterparty: { select: { name: true } },
         import: { select: { id: true, fileName: true } },
@@ -58,6 +60,14 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
   const derivation = checkpoint ? await explainCheckpoint(transaction.bucketId, checkpoint) : null;
   const title = derivation ? (derivation.previous ? "Saldodifferenz" : "Anfangsbestand")
     : transaction.counterpartyName ?? transaction.counterparty?.name ?? "Ohne Partner";
+  const mergeable = !transaction.mergedAt && transaction.source !== "BALANCE_ADJUSTMENT";
+  const mergeOptions = mergeable ? (await findMergeCandidates(user.id, id)).map((item) => ({
+    id: item.id, number: item.number, occurredAt: item.occurredAt.toISOString(), amount: item.amount.toFixed(2),
+    label: [item.counterpartyName, item.description].filter(Boolean).join(" · ").slice(0, 120) || "ohne Beschreibung",
+    journal: item.journal ? { balanced: isJournalBalanced(item.journal.lines) } : null,
+    sameAmount: item.sameAmount,
+  })) : [];
+  const before = transaction.manualData as ManualSnapshot | null;
   const importData = transaction.importData && typeof transaction.importData === "object" && !Array.isArray(transaction.importData)
     ? Object.entries(transaction.importData).map(([key, value]) => [key, String(value ?? "")] as const)
     : [];
@@ -118,6 +128,30 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
           />
         </Collapsible>}
 
+        {mergeable && <Collapsible title={transaction.source === "MANUAL" ? "Mit Bankbuchung abgleichen" : "Mit manueller Buchung zusammenführen"}
+          open={mergeOptions.some((item) => item.sameAmount)}>
+          <MergeTransaction
+            transactionId={id}
+            manual={transaction.source === "MANUAL"}
+            ownJournal={transaction.journal ? { balanced: isJournalBalanced(transaction.journal.lines) } : null}
+            options={mergeOptions}
+            currency={transaction.bucket.currency}
+          />
+        </Collapsible>}
+
+        {transaction.mergedAt && before && <Collapsible title="Abgleich">
+          <p className="text-sm text-slate-600">
+            Manuell erfasst und am {dateTime.format(transaction.mergedAt)} mit der Bankbuchung abgeglichen. Betrag, Datum und Bankdaten stammen aus dem Import.
+            Wird der Import rückgängig gemacht, wird sie wieder zur manuellen Buchung mit diesen Werten:
+          </p>
+          <dl className="mt-4 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <Detail label="Datum (manuell)">{day.format(new Date(before.occurredAt))}</Detail>
+            <Detail label="Betrag (manuell)">{money.format(Number(before.amount))}</Detail>
+            <Detail label="Partnername (manuell)">{before.counterpartyName ?? "—"}</Detail>
+            <Detail label="Referenz (manuell)">{before.reference ?? "—"}</Detail>
+          </dl>
+        </Collapsible>}
+
         <Collapsible title="Details" open>
           <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <Detail label="Bucket"><Link href={backHref} className="text-emerald-700 hover:underline">{transaction.bucket.name}</Link></Detail>
@@ -129,7 +163,7 @@ export default async function TransactionPage({ params }: PageProps<"/transactio
             <Detail label="Referenz">{transaction.reference ?? "—"}</Detail>
             <Detail label="Transaktions-ID der Bank">{bankId ?? "—"}</Detail>
             <Detail label="Quelle">
-              {SOURCES[transaction.source]}
+              {SOURCES[transaction.source]}{transaction.mergedAt && " · abgeglichen mit manueller Buchung"}
               {transaction.import && <> · <Link href={`/imports/${transaction.import.id}`} className="text-emerald-700 hover:underline">{transaction.import.fileName}</Link></>}
             </Detail>
             <Detail label="Erfasst am">{dateTime.format(transaction.createdAt)}</Detail>

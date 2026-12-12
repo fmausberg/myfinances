@@ -248,6 +248,12 @@ model Transaction {
   externalId        String?
   importId          String?
   import            TransactionImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+  // Abgleich: a manual booking that was merged with its bank row keeps its id,
+  // journal and relations and takes the bank's values. manualData holds its
+  // values from before (ManualSnapshot, lib/transaction-merge.ts), so undoing
+  // the import turns it back into the manual booking instead of deleting it.
+  mergedAt          DateTime?
+  manualData        Json?              @db.JsonB
   balanceCheckpoint BalanceCheckpoint?
   journal           Journal?
   createdAt         DateTime           @default(now())

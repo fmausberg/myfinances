@@ -50,6 +50,7 @@ export type TransactionMinAggregateOutputType = {
   source: $Enums.TransactionSource | null
   externalId: string | null
   importId: string | null
+  mergedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -68,6 +69,7 @@ export type TransactionMaxAggregateOutputType = {
   source: $Enums.TransactionSource | null
   externalId: string | null
   importId: string | null
+  mergedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -87,6 +89,8 @@ export type TransactionCountAggregateOutputType = {
   source: number
   externalId: number
   importId: number
+  mergedAt: number
+  manualData: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -117,6 +121,7 @@ export type TransactionMinAggregateInputType = {
   source?: true
   externalId?: true
   importId?: true
+  mergedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -135,6 +140,7 @@ export type TransactionMaxAggregateInputType = {
   source?: true
   externalId?: true
   importId?: true
+  mergedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -154,6 +160,8 @@ export type TransactionCountAggregateInputType = {
   source?: true
   externalId?: true
   importId?: true
+  mergedAt?: true
+  manualData?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -260,6 +268,8 @@ export type TransactionGroupByOutputType = {
   source: $Enums.TransactionSource
   externalId: string | null
   importId: string | null
+  mergedAt: Date | null
+  manualData: runtime.JsonValue | null
   createdAt: Date
   updatedAt: Date
   _count: TransactionCountAggregateOutputType | null
@@ -302,6 +312,8 @@ export type TransactionWhereInput = {
   source?: Prisma.EnumTransactionSourceFilter<"Transaction"> | $Enums.TransactionSource
   externalId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   importId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  mergedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  manualData?: Prisma.JsonNullableFilter<"Transaction">
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   bucket?: Prisma.XOR<Prisma.BucketScalarRelationFilter, Prisma.BucketWhereInput>
@@ -326,6 +338,8 @@ export type TransactionOrderByWithRelationInput = {
   source?: Prisma.SortOrder
   externalId?: Prisma.SortOrderInput | Prisma.SortOrder
   importId?: Prisma.SortOrderInput | Prisma.SortOrder
+  mergedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  manualData?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   bucket?: Prisma.BucketOrderByWithRelationInput
@@ -354,6 +368,8 @@ export type TransactionWhereUniqueInput = Prisma.AtLeast<{
   source?: Prisma.EnumTransactionSourceFilter<"Transaction"> | $Enums.TransactionSource
   externalId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   importId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  mergedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  manualData?: Prisma.JsonNullableFilter<"Transaction">
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   bucket?: Prisma.XOR<Prisma.BucketScalarRelationFilter, Prisma.BucketWhereInput>
@@ -378,6 +394,8 @@ export type TransactionOrderByWithAggregationInput = {
   source?: Prisma.SortOrder
   externalId?: Prisma.SortOrderInput | Prisma.SortOrder
   importId?: Prisma.SortOrderInput | Prisma.SortOrder
+  mergedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  manualData?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.TransactionCountOrderByAggregateInput
@@ -405,6 +423,8 @@ export type TransactionScalarWhereWithAggregatesInput = {
   source?: Prisma.EnumTransactionSourceWithAggregatesFilter<"Transaction"> | $Enums.TransactionSource
   externalId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
   importId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  mergedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
+  manualData?: Prisma.JsonNullableWithAggregatesFilter<"Transaction">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Transaction"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Transaction"> | Date | string
 }
@@ -421,6 +441,8 @@ export type TransactionCreateInput = {
   reference?: string | null
   source?: $Enums.TransactionSource
   externalId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
@@ -445,6 +467,8 @@ export type TransactionUncheckedCreateInput = {
   source?: $Enums.TransactionSource
   externalId?: string | null
   importId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
@@ -462,6 +486,8 @@ export type TransactionUpdateInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
@@ -486,6 +512,8 @@ export type TransactionUncheckedUpdateInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
@@ -507,6 +535,8 @@ export type TransactionCreateManyInput = {
   source?: $Enums.TransactionSource
   externalId?: string | null
   importId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -522,6 +552,8 @@ export type TransactionUpdateManyMutationInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -541,6 +573,8 @@ export type TransactionUncheckedUpdateManyInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -575,6 +609,8 @@ export type TransactionCountOrderByAggregateInput = {
   source?: Prisma.SortOrder
   externalId?: Prisma.SortOrder
   importId?: Prisma.SortOrder
+  mergedAt?: Prisma.SortOrder
+  manualData?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -598,6 +634,7 @@ export type TransactionMaxOrderByAggregateInput = {
   source?: Prisma.SortOrder
   externalId?: Prisma.SortOrder
   importId?: Prisma.SortOrder
+  mergedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -616,6 +653,7 @@ export type TransactionMinOrderByAggregateInput = {
   source?: Prisma.SortOrder
   externalId?: Prisma.SortOrder
   importId?: Prisma.SortOrder
+  mergedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -815,6 +853,8 @@ export type TransactionCreateWithoutCounterpartyInput = {
   reference?: string | null
   source?: $Enums.TransactionSource
   externalId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
@@ -837,6 +877,8 @@ export type TransactionUncheckedCreateWithoutCounterpartyInput = {
   source?: $Enums.TransactionSource
   externalId?: string | null
   importId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
@@ -887,6 +929,8 @@ export type TransactionScalarWhereInput = {
   source?: Prisma.EnumTransactionSourceFilter<"Transaction"> | $Enums.TransactionSource
   externalId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   importId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  mergedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  manualData?: Prisma.JsonNullableFilter<"Transaction">
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
 }
@@ -903,6 +947,8 @@ export type TransactionCreateWithoutBucketInput = {
   reference?: string | null
   source?: $Enums.TransactionSource
   externalId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   counterparty?: Prisma.PartnerCreateNestedOneWithoutTransactionsInput
@@ -925,6 +971,8 @@ export type TransactionUncheckedCreateWithoutBucketInput = {
   source?: $Enums.TransactionSource
   externalId?: string | null
   importId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
@@ -969,6 +1017,8 @@ export type TransactionCreateWithoutImportInput = {
   reference?: string | null
   source?: $Enums.TransactionSource
   externalId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
@@ -991,6 +1041,8 @@ export type TransactionUncheckedCreateWithoutImportInput = {
   reference?: string | null
   source?: $Enums.TransactionSource
   externalId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
@@ -1035,6 +1087,8 @@ export type TransactionCreateWithoutBalanceCheckpointInput = {
   reference?: string | null
   source?: $Enums.TransactionSource
   externalId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
@@ -1058,6 +1112,8 @@ export type TransactionUncheckedCreateWithoutBalanceCheckpointInput = {
   source?: $Enums.TransactionSource
   externalId?: string | null
   importId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   journal?: Prisma.JournalUncheckedCreateNestedOneWithoutTransactionInput
@@ -1090,6 +1146,8 @@ export type TransactionUpdateWithoutBalanceCheckpointInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
@@ -1113,6 +1171,8 @@ export type TransactionUncheckedUpdateWithoutBalanceCheckpointInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journal?: Prisma.JournalUncheckedUpdateOneWithoutTransactionNestedInput
@@ -1130,6 +1190,8 @@ export type TransactionCreateWithoutJournalInput = {
   reference?: string | null
   source?: $Enums.TransactionSource
   externalId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   bucket: Prisma.BucketCreateNestedOneWithoutTransactionsInput
@@ -1153,6 +1215,8 @@ export type TransactionUncheckedCreateWithoutJournalInput = {
   source?: $Enums.TransactionSource
   externalId?: string | null
   importId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedCreateNestedOneWithoutAdjustmentInput
@@ -1185,6 +1249,8 @@ export type TransactionUpdateWithoutJournalInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
@@ -1208,6 +1274,8 @@ export type TransactionUncheckedUpdateWithoutJournalInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
@@ -1227,6 +1295,8 @@ export type TransactionCreateManyCounterpartyInput = {
   source?: $Enums.TransactionSource
   externalId?: string | null
   importId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1242,6 +1312,8 @@ export type TransactionUpdateWithoutCounterpartyInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
@@ -1264,6 +1336,8 @@ export type TransactionUncheckedUpdateWithoutCounterpartyInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
@@ -1284,6 +1358,8 @@ export type TransactionUncheckedUpdateManyWithoutCounterpartyInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1302,6 +1378,8 @@ export type TransactionCreateManyBucketInput = {
   source?: $Enums.TransactionSource
   externalId?: string | null
   importId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1317,6 +1395,8 @@ export type TransactionUpdateWithoutBucketInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   counterparty?: Prisma.PartnerUpdateOneWithoutTransactionsNestedInput
@@ -1339,6 +1419,8 @@ export type TransactionUncheckedUpdateWithoutBucketInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
@@ -1359,6 +1441,8 @@ export type TransactionUncheckedUpdateManyWithoutBucketInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1377,6 +1461,8 @@ export type TransactionCreateManyImportInput = {
   reference?: string | null
   source?: $Enums.TransactionSource
   externalId?: string | null
+  mergedAt?: Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1392,6 +1478,8 @@ export type TransactionUpdateWithoutImportInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   bucket?: Prisma.BucketUpdateOneRequiredWithoutTransactionsNestedInput
@@ -1414,6 +1502,8 @@ export type TransactionUncheckedUpdateWithoutImportInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   balanceCheckpoint?: Prisma.BalanceCheckpointUncheckedUpdateOneWithoutAdjustmentNestedInput
@@ -1434,6 +1524,8 @@ export type TransactionUncheckedUpdateManyWithoutImportInput = {
   reference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mergedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  manualData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1455,6 +1547,8 @@ export type TransactionSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   source?: boolean
   externalId?: boolean
   importId?: boolean
+  mergedAt?: boolean
+  manualData?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   bucket?: boolean | Prisma.BucketDefaultArgs<ExtArgs>
@@ -1479,6 +1573,8 @@ export type TransactionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   source?: boolean
   externalId?: boolean
   importId?: boolean
+  mergedAt?: boolean
+  manualData?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   bucket?: boolean | Prisma.BucketDefaultArgs<ExtArgs>
@@ -1501,6 +1597,8 @@ export type TransactionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   source?: boolean
   externalId?: boolean
   importId?: boolean
+  mergedAt?: boolean
+  manualData?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   bucket?: boolean | Prisma.BucketDefaultArgs<ExtArgs>
@@ -1523,11 +1621,13 @@ export type TransactionSelectScalar = {
   source?: boolean
   externalId?: boolean
   importId?: boolean
+  mergedAt?: boolean
+  manualData?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TransactionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "number" | "bucketId" | "amount" | "occurredAt" | "importData" | "valueDate" | "description" | "counterpartyName" | "counterpartyId" | "reference" | "source" | "externalId" | "importId" | "createdAt" | "updatedAt", ExtArgs["result"]["transaction"]>
+export type TransactionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "number" | "bucketId" | "amount" | "occurredAt" | "importData" | "valueDate" | "description" | "counterpartyName" | "counterpartyId" | "reference" | "source" | "externalId" | "importId" | "mergedAt" | "manualData" | "createdAt" | "updatedAt", ExtArgs["result"]["transaction"]>
 export type TransactionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   bucket?: boolean | Prisma.BucketDefaultArgs<ExtArgs>
   counterparty?: boolean | Prisma.Transaction$counterpartyArgs<ExtArgs>
@@ -1570,6 +1670,8 @@ export type $TransactionPayload<ExtArgs extends runtime.Types.Extensions.Interna
     source: $Enums.TransactionSource
     externalId: string | null
     importId: string | null
+    mergedAt: Date | null
+    manualData: runtime.JsonValue | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["transaction"]>
@@ -2014,6 +2116,8 @@ export interface TransactionFieldRefs {
   readonly source: Prisma.FieldRef<"Transaction", 'TransactionSource'>
   readonly externalId: Prisma.FieldRef<"Transaction", 'String'>
   readonly importId: Prisma.FieldRef<"Transaction", 'String'>
+  readonly mergedAt: Prisma.FieldRef<"Transaction", 'DateTime'>
+  readonly manualData: Prisma.FieldRef<"Transaction", 'Json'>
   readonly createdAt: Prisma.FieldRef<"Transaction", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Transaction", 'DateTime'>
 }

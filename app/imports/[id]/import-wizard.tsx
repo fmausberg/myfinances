@@ -5,7 +5,8 @@ import {
   DATE_FORMATS, EXTRA_LABELS, FIELD_LABELS, TIME_FIELD, columnLabel, detectHeaderRow, hasTimeOfDay, mapRows, parseCsv, suggestMapping, validateMapping,
   type CsvMapping, type Delimiter, type ExtraField, type MappedField,
 } from "@/lib/csv-import";
-import { runImport } from "../actions";
+import type { ImportMatch } from "@/lib/transaction-import-service";
+import { previewImportMatches, runImport } from "../actions";
 
 const inputClass = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 const DELIMITER_LABELS: Record<Delimiter, string> = { ";": "Semikolon ( ; )", ",": "Komma ( , )", "\t": "Tabulator", "|": "Senkrechter Strich ( | )" };
@@ -45,6 +46,10 @@ export function ImportWizard({ importId, preview, lineCount, currency, initialMa
   const [opened, setOpened] = useState<ExtraField[]>([]);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  // Abgleich step: the matches found for exactly this mapping; any change to the mapping discards them.
+  const [review, setReview] = useState<{ mapping: CsvMapping; matches: ImportMatch[] } | null>(null);
+  const [choice, setChoice] = useState<Record<number, string>>({});
+  const matches = review?.mapping === mapping ? review.matches : null;
   const rows = useMemo(() => parseCsv(preview, mapping.delimiter), [preview, mapping.delimiter]);
   const headers = rows[mapping.headerRow] ?? [];
   const firstData = rows.slice(mapping.headerRow + 1).find((row) => row.some((cell) => cell.trim())) ?? [];
@@ -73,18 +78,38 @@ export function ImportWizard({ importId, preview, lineCount, currency, initialMa
     const parsed = parseCsv(preview, delimiter);
     setMapping(suggestMapping(parsed, detectHeaderRow(parsed), delimiter));
   }
+  function execute(merges: { line: number; transactionId: string }[]) {
+    return runImport(importId, mapping, merges).then((result) => { if (result.error) setError(result.error); });
+  }
+  /** First looks for manual bookings the rows fit; only when there are none it imports right away. */
   function submit() {
     if (pending || problem) return;
     setError("");
     startTransition(async () => {
       try {
-        const result = await runImport(importId, mapping);
-        if (result.error) setError(result.error);
+        const result = await previewImportMatches(importId, mapping);
+        if (!result.matches) return setError(result.error);
+        if (result.matches.length === 0) return await execute([]);
+        setReview({ mapping, matches: result.matches });
+        setChoice(Object.fromEntries(result.matches.flatMap((match) => match.suggested ? [[match.line, match.suggested]] : [])));
       } catch {
         setError("Import nicht möglich. Bitte lade die Seite neu und versuche es erneut.");
       }
     });
   }
+  function confirm() {
+    if (pending || !matches) return;
+    setError("");
+    startTransition(async () => {
+      try {
+        await execute(Object.entries(choice).filter(([, id]) => id).map(([line, transactionId]) => ({ line: Number(line), transactionId })));
+      } catch {
+        setError("Import nicht möglich. Bitte lade die Seite neu und versuche es erneut.");
+      }
+    });
+  }
+  const chosenIds = new Set(Object.values(choice).filter(Boolean));
+  const mergeCount = matches ? matches.filter((match) => choice[match.line]).length : 0;
 
   return (
     <div aria-busy={pending}>
@@ -185,10 +210,46 @@ export function ImportWizard({ importId, preview, lineCount, currency, initialMa
         </div>
       </section>
 
-      <div className="mt-6 flex flex-wrap items-center gap-4">
-        <button type="button" onClick={submit} disabled={pending || !!problem} className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">{pending ? "Wird importiert…" : "Importieren"}</button>
+      {!matches && <div className="mt-6 flex flex-wrap items-center gap-4">
+        <button type="button" onClick={submit} disabled={pending || !!problem} className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">{pending ? "Wird geprüft…" : "Weiter"}</button>
         {problem && <p role="status" className="text-sm text-amber-800">{problem}</p>}
-      </div>
+      </div>}
+
+      {matches && <section className="mt-8 rounded-xl border border-emerald-200 bg-white p-6 shadow-sm" aria-labelledby={prefix + "-match"}>
+        <h2 id={prefix + "-match"} className="text-lg font-semibold">5. Abgleich mit manuellen Buchungen</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          {matches.length === 1 ? "Eine Zeile der Datei passt" : `${matches.length} Zeilen der Datei passen`} zu manuell erfassten Buchungen (gleicher Betrag, höchstens 5 Tage auseinander).
+          Eine abgeglichene Buchung behält ihren Buchungssatz, Partner und deine Beschreibung; Betrag, Datum und Bankdaten kommen aus der Datei.
+          Eindeutige Treffer sind vorausgewählt.
+        </p>
+        <fieldset disabled={pending} className="mt-4 disabled:opacity-60">
+          <div role="region" aria-label="Abgleich" tabIndex={0} className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr>{["Zeile", "Datum", "Betrag", "Aus der Datei", "Abgleichen mit"].map((label) => <th scope="col" key={label} className="px-3 py-3 font-medium">{label}</th>)}</tr></thead>
+              <tbody>{matches.map((match) => <tr key={match.line} className="border-t border-slate-100 align-top">
+                <td className="px-3 py-2 tabular-nums text-slate-500">{match.line}</td>
+                <td className="whitespace-nowrap px-3 py-2">{formatDate(new Date(match.occurredAt))}</td>
+                <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${match.amount.startsWith("-") ? "text-red-700" : "text-emerald-700"}`}>{money.format(Number(match.amount))}</td>
+                <td className="max-w-xs px-3 py-2"><span className="line-clamp-2">{[match.counterpartyName, match.description].filter(Boolean).join(" · ") || "—"}</span></td>
+                <td className="px-3 py-2">
+                  <label className="sr-only" htmlFor={`${prefix}-match-${match.line}`}>Zeile {match.line} abgleichen mit</label>
+                  <select id={`${prefix}-match-${match.line}`} value={choice[match.line] ?? ""} onChange={(event) => setChoice((current) => ({ ...current, [match.line]: event.target.value }))} className={inputClass.replace("mt-1 ", "") + " min-w-72"}>
+                    <option value="">Nicht abgleichen – neu anlegen</option>
+                    {match.candidates.map((candidate) => <option key={candidate.id} value={candidate.id} disabled={chosenIds.has(candidate.id) && choice[match.line] !== candidate.id}>
+                      Nr. {candidate.number} · {day.format(new Date(candidate.occurredAt))} · {[candidate.counterpartyName, candidate.description].filter(Boolean).join(" · ").slice(0, 60) || "ohne Beschreibung"}{candidate.hasJournal ? " · gebucht" : ""}
+                    </option>)}
+                  </select>
+                  {match.candidates.length > 1 && <p className="mt-1 text-xs text-amber-800">{match.candidates.length} mögliche Buchungen – bitte wählen.</p>}
+                </td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </fieldset>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button type="button" onClick={confirm} disabled={pending} className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">{pending ? "Wird importiert…" : mergeCount ? `Importieren und ${mergeCount} abgleichen` : "Importieren ohne Abgleich"}</button>
+          <button type="button" onClick={() => setReview(null)} disabled={pending} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm hover:bg-slate-50 disabled:opacity-50">Zurück zur Zuordnung</button>
+        </div>
+      </section>}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
     </div>
   );
